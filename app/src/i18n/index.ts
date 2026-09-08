@@ -11,6 +11,7 @@ import ptBR from './locales/pt-BR/translation.json';
 import vi from './locales/vi/translation.json';
 import zhCN from './locales/zh-CN/translation.json';
 import zhTW from './locales/zh-TW/translation.json';
+import bn from './locales/bn/translation.json';
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -23,6 +24,7 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'fr', label: 'Français' },
   { code: 'it', label: 'Italiano' },
   { code: 'vi', label: 'Tiếng Việt' },
+  { code: 'bn', label: 'বাংলা' },
 ] as const;
 
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]['code'];
@@ -42,6 +44,7 @@ i18n
       fr: { translation: fr },
       it: { translation: it },
       vi: { translation: vi },
+      bn: { translation: bn },
     },
     fallbackLng: 'en',
     supportedLngs: SUPPORTED_LANGUAGES.map((l) => l.code),
