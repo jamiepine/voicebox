@@ -120,6 +120,8 @@ export interface GenerationResponse {
   active_version_id?: string;
   /** How long the last successful run took, in seconds (includes model loading). */
   generation_seconds?: number | null;
+  /** Jobs ahead of this one in the generation queue; 0 while running. */
+  queue_position?: number | null;
 }
 
 export interface HistoryQuery {

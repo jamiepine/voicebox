@@ -160,6 +160,8 @@ class HistoryResponse(BaseModel):
     active_version_id: Optional[str] = None
     # How long the last successful run took, in seconds.
     generation_seconds: Optional[float] = None
+    # Jobs ahead of this one in the generation queue; 0 while running.
+    queue_position: Optional[int] = None
 
     class Config:
         from_attributes = True
