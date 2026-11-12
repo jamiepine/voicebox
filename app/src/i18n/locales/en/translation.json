@@ -668,6 +668,23 @@
     "tookHint": "Time it took to generate, including loading the model",
     "queued_one": "Queued, {{count}} ahead",
     "queued_other": "Queued, {{count}} ahead",
+    "selection": {
+      "select": "Select",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "selectAllShown": "Select all shown",
+      "deleteSelected": "Delete selected",
+      "done": "Done"
+    },
+    "bulkDelete": {
+      "title_one": "Delete {{count}} generation?",
+      "title_other": "Delete {{count}} generations?",
+      "body": "The selected audio is removed permanently. This cannot be undone.",
+      "deleted_one": "Deleted {{count}} generation",
+      "deleted_other": "Deleted {{count}} generations",
+      "someFailed_one": "{{count}} could not be deleted.",
+      "someFailed_other": "{{count}} could not be deleted."
+    },
     "actions": {
       "menu": "Actions",
       "play": "Play",
