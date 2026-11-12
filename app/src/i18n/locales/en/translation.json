@@ -666,6 +666,8 @@
     "empty": "No voice generations, yet…",
     "took": "took {{time}}",
     "tookHint": "Time it took to generate, including loading the model",
+    "queued_one": "Queued, {{count}} ahead",
+    "queued_other": "Queued, {{count}} ahead",
     "actions": {
       "menu": "Actions",
       "play": "Play",
