@@ -106,7 +106,7 @@ export function CloudSection() {
             >
               {disconnect.isPending ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                   Disconnecting…
                 </>
               ) : (
@@ -117,12 +117,12 @@ export function CloudSection() {
             <Button disabled={busy} onClick={() => startLogin.mutate()} size="sm">
               {busy ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 me-1.5 animate-spin" />
                   {polling ? 'Waiting for browser…' : 'Opening…'}
                 </>
               ) : (
                 <>
-                  <Cloud className="h-3.5 w-3.5 mr-1.5" />
+                  <Cloud className="h-3.5 w-3.5 me-1.5" />
                   Log in with browser
                 </>
               )}
