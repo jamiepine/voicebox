@@ -14,6 +14,7 @@ from .. import config, models
 from ..services import tts
 from ..database import get_db
 from ..utils.platform_detect import get_backend_type, is_amd_rocm_capable
+from ..utils.torch_compat import is_mps_available
 
 router = APIRouter()
 
@@ -63,7 +64,7 @@ async def health():
     backend_type = get_backend_type()
 
     has_cuda = torch.cuda.is_available()
-    has_mps = hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
+    has_mps = is_mps_available(torch)
 
     has_xpu = False
     xpu_name = None
