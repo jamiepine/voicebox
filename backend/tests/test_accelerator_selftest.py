@@ -278,6 +278,7 @@ def use_mlx(monkeypatch, *, broken=False):
         sum=lambda t: t.sum(),
         eval=lambda _t: None,
         stream=stream,
+        new_stream=lambda device: f"{device}-stream",
         cpu="cpu",
         gpu="gpu",
         set_default_device=lambda d: state["defaults"].append((d, threading.current_thread().name)),
@@ -289,7 +290,7 @@ def use_mlx(monkeypatch, *, broken=False):
     return state
 
 
-def test_mlx_failure_pins_mlx_to_cpu_on_the_mlx_thread(monkeypatch):
+def test_mlx_failure_falls_back_to_cpu_at_load(monkeypatch):
     use_torch(monkeypatch, cuda_available=False)
     state = use_mlx(monkeypatch, broken=True)
 
@@ -297,28 +298,47 @@ def test_mlx_failure_pins_mlx_to_cpu_on_the_mlx_thread(monkeypatch):
 
     assert report["status"] == "failed"
     assert report["self_tests"][0]["kind"] == "mlx"
-    assert state["streams"] == ["gpu"]
+    assert state["streams"] == ["gpu-stream"]
+    # The probe never runs on the MLX worker, so a hung GPU can't block it.
+    assert not any(name.startswith("mlx-worker") for name in state["threads"])
+    assert accelerator.mlx_device_wanted() == "cpu"
+
+    accelerator.apply_mlx_device()  # what each MLX loader does first
     assert [d for d, _ in state["defaults"]] == ["cpu"]
-    # Metal's stream registry is per thread: every MLX call uses the one worker.
-    assert all(name.startswith("mlx-worker") for name in state["threads"])
-    assert all(name.startswith("mlx-worker") for _, name in state["defaults"])
+
+
+def test_hung_mlx_probe_does_not_hold_the_mlx_worker(monkeypatch):
+    from backend.backends.mlx_thread import _mlx_executor
+
+    use_torch(monkeypatch, cuda_available=False)
+    state = use_mlx(monkeypatch)
+    sys.modules["mlx.core"].ones = lambda _shape: time.sleep(5)
+
+    report = accelerator.run_self_test(timeout=0.2)
+
+    assert report["reason_code"] == "timeout"
+    assert _mlx_executor.submit(lambda: "free").result(timeout=1) == "free"
+    accelerator.apply_mlx_device()
+    assert [d for d, _ in state["defaults"]] == ["cpu"]
 
 
 def test_mlx_retest_probes_gpu_and_restores_it(monkeypatch):
-    """After a CPU fallback, a passing re-test must run on the GPU stream and
-    move the default back to the GPU."""
+    """After a CPU fallback, a passing re-test must run on a GPU stream and
+    the next load must move the default back to the GPU."""
     use_torch(monkeypatch, cuda_available=False)
     accelerator.set_settings_preference("cpu")
     state = use_mlx(monkeypatch)
     accelerator.run_self_test()
+    accelerator.apply_mlx_device()
     assert [d for d, _ in state["defaults"]] == ["cpu"]
 
     accelerator.set_settings_preference("auto")
     report = accelerator.run_self_test()
+    accelerator.apply_mlx_device()
 
     assert report["status"] == "passed"
     assert report["selected"] == "mlx"
-    assert state["streams"] == ["gpu"]
+    assert state["streams"] == ["gpu-stream"]
     assert [d for d, _ in state["defaults"]] == ["cpu", "gpu"]
 
 
@@ -326,6 +346,7 @@ def test_mlx_loaders_honour_runtime_cpu_preference(monkeypatch):
     use_torch(monkeypatch, cuda_available=False)
     state = use_mlx(monkeypatch)
     accelerator.run_self_test()
+    accelerator.apply_mlx_device()
     accelerator.set_settings_preference("cpu")
 
     accelerator.apply_mlx_device()
