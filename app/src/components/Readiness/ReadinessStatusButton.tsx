@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { CapabilityId, CapabilityReadiness } from '@/lib/api/types';
 import { isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useServerHealth } from '@/lib/hooks/useServer';
+import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { cn } from '@/lib/utils/cn';
 
 /** Where each capability's fix lives: the page that shows its banner. */
@@ -31,6 +32,11 @@ export function ReadinessStatusButton() {
   const { isError: serverDown } = useServerHealth();
   const readiness = useReadiness();
   const capabilities = readiness.capabilities;
+  // Captures only shows the Writing help banner while auto-refine is on;
+  // otherwise its fix lives on the Models page.
+  const { settings: captureSettings } = useCaptureSettings();
+  const fixPath = (id: CapabilityId) =>
+    id === 'writing_help' && !(captureSettings?.auto_refine ?? true) ? '/models' : FIX_PATH[id];
 
   const worst = serverDown
     ? undefined
@@ -74,7 +80,7 @@ export function ReadinessStatusButton() {
               type="button"
               onClick={() => {
                 setOpen(false);
-                navigate({ to: FIX_PATH[capability.id] });
+                navigate({ to: fixPath(capability.id) });
               }}
               className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted/60"
             >

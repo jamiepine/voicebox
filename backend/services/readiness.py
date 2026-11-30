@@ -70,7 +70,7 @@ def _size_text(size_mb: Optional[int]) -> str:
 def model_capability(capability: str, cfg, *, loading: Optional[set[str]] = None) -> dict[str, Any]:
     """Readiness of one capability backed by the local model ``cfg``."""
     from ..backends import engine_unavailable_reason
-    from ..backends.base import models_loading
+    from ..backends.base import model_load_error, models_loading
 
     label = CAPABILITY_LABELS[capability]
     entry: dict[str, Any] = {
@@ -118,6 +118,15 @@ def model_capability(capability: str, cfg, *, loading: Optional[set[str]] = None
             state="not_downloaded",
             reason=f"{label} isn't ready: {cfg.display_name} isn't downloaded{_size_text(cfg.size_mb)}.",
             fix="download",
+        )
+        return entry
+
+    load_error = model_load_error(cfg.model_name)
+    if load_error and cfg.model_name not in (loading if loading is not None else models_loading()):
+        entry.update(
+            state="error",
+            reason=f"{label} isn't ready: {cfg.display_name} failed to load. {load_error}".strip(),
+            fix="retry",
         )
         return entry
 
