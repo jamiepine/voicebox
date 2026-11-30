@@ -83,6 +83,7 @@ _AUTOLINK_RE = re.compile(r"<((?:https?|ftp)://[^>\s]+)>", re.IGNORECASE)
 _URL_RE = re.compile(r"\b(?:https?|ftp)://([^\s/?#<>()\[\]]+)[^\s<>]*", re.IGNORECASE)
 _URL_TRAILING = ".,;:!?\"')]}"
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_COMMENT_OPEN_RE = re.compile(r"(?<!\\)<!--")
 _HTML_TAGS = (
     "a|abbr|audio|b|big|blockquote|body|br|caption|center|cite|code|col|colgroup|dd|del|details|"
     "div|dl|dt|em|figcaption|figure|font|footer|h[1-6]|head|header|hr|html|i|img|ins|kbd|li|mark|"
@@ -190,6 +191,18 @@ def _closing_fence(marker: str) -> re.Pattern:
     return re.compile(rf"^ {{0,3}}{re.escape(marker[0])}{{{len(marker)},}}[ \t]*$")
 
 
+def _open_comment_start(line: str) -> int:
+    """Index of an HTML comment opener left unclosed on ``line``, or -1.
+
+    Openers inside inline code or escaped with a backslash are literal text.
+    """
+    masked = _CODE_SPAN_RE.sub(lambda m: " " * len(m.group(0)), line)
+    match = _COMMENT_OPEN_RE.search(masked)
+    if match is None or "-->" in masked[match.start() :]:
+        return -1
+    return match.start()
+
+
 def _blocks(lines: list[str]) -> list[str]:
     out: list[str] = []
     i, n = 0, len(lines)
@@ -206,8 +219,8 @@ def _blocks(lines: list[str]) -> list[str]:
             out.append("")
             continue
 
-        comment_start = line.find("<!--")
-        if comment_start != -1 and "-->" not in line[comment_start:]:
+        comment_start = _open_comment_start(line)
+        if comment_start != -1:
             before = line[:comment_start]
             i += 1
             while i < n and "-->" not in lines[i]:
