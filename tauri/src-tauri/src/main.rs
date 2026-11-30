@@ -1527,10 +1527,11 @@ fn default_webkit_renderer() {
     }
 }
 
-/// The in-app updater replaces the running AppImage. A deb install
-/// (`APPIMAGE` unset) asks for the `linux-<arch>-deb` entry instead, which
-/// `latest.json` does not carry, so it reports no update rather than
-/// downloading an AppImage archive the deb installer would reject.
+/// An AppImage install updates from `latest.json`'s `linux-<arch>` entry,
+/// which points at the AppImage archive. A deb install (`APPIMAGE` unset)
+/// asks for the `linux-<arch>-deb` entry instead, which points at the `.deb`,
+/// so the updater installs it with `pkexec dpkg -i` rather than downloading
+/// an AppImage archive the deb installer would reject.
 fn updater_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry, tauri_plugin_updater::Config> {
     let builder = tauri_plugin_updater::Builder::new();
     #[cfg(target_os = "linux")]
