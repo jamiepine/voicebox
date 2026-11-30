@@ -68,6 +68,7 @@ class FakeMcpServer:
         self.counter = 0
         self.offline_posts = 0
         self.always_404 = False
+        self.drop_next_response = False
         self.posts: list[tuple[str | None, dict]] = []
 
     def restart(self):
@@ -82,6 +83,11 @@ class FakeMcpServer:
         body = json.loads(request.content)
         sid = request.headers.get(shim.SESSION_HEADER)
         self.posts.append((sid, body))
+        if self.drop_next_response:
+            self.drop_next_response = False
+            raise httpx.RemoteProtocolError(
+                "Server disconnected without sending a response.", request=request
+            )
         if body.get("method") == "initialize":
             self.counter += 1
             new_sid = f"s{self.counter}"
@@ -252,3 +258,49 @@ class TestSessionRecovery(unittest.IsolatedAsyncioTestCase):
         assert self.out[0]["id"] == 1
         assert "error" in self.out[0]
         assert self.server.methods() == [("stale", "tools/list")]
+
+    async def test_next_request_recovers_after_failed_recovery(self):
+        await self.handshake()
+        self.server.restart()
+        self.server.offline_posts = 10
+
+        await self.send(TOOLS_LIST)
+        assert len(self.out) == 1 and "error" in self.out[0]
+
+        self.server.offline_posts = 0
+        self.out.clear()
+        self.server.posts.clear()
+        await self.send(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}))
+
+        assert self.out == [{"jsonrpc": "2.0", "id": 2, "result": {"session": "s2"}}]
+        assert self.server.methods() == [
+            (None, "initialize"),
+            ("s2", "notifications/initialized"),
+            ("s2", "tools/list"),
+        ]
+        assert self.session.stale is False
+
+        self.out.clear()
+        self.server.posts.clear()
+        await self.send(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}))
+        assert self.server.methods() == [("s2", "tools/list")]
+
+    async def test_protocol_error_is_not_retried(self):
+        await self.handshake()
+        self.server.drop_next_response = True
+
+        await self.send(
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 7,
+                    "method": "tools/call",
+                    "params": {"name": "voicebox_speak", "arguments": {"text": "hi"}},
+                }
+            )
+        )
+
+        assert len(self.out) == 1
+        assert self.out[0]["id"] == 7
+        assert "error" in self.out[0]
+        assert self.server.methods() == [("s1", "tools/call")]
