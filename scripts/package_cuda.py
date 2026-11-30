@@ -7,6 +7,10 @@ Takes the PyInstaller --onedir output directory and splits it into
   2. cuda-libs-{platform}-{version}.tar.gz   — NVIDIA runtime libraries only
   3. cuda-libs.json                          — version manifest for the CUDA libs
 
+An archive larger than RELEASE_PART_BYTES (1900 MiB) is replaced by
+<archive>.part001, .part002, ... because GitHub rejects release assets of
+2 GiB or more. Its .sha256 still covers the whole archive.
+
 Usage:
     python scripts/package_cuda.py backend/dist/voicebox-server-cuda/
     python scripts/package_cuda.py backend/dist/voicebox-server-cuda/ --output release-assets/
@@ -101,6 +105,32 @@ def sha256_file(path: Path) -> str:
                 break
             h.update(chunk)
     return h.hexdigest()
+
+
+# GitHub rejects release assets of 2 GiB or more. Archives above this size are
+# published as numbered parts that the app joins back together before
+# checking the whole archive's .sha256 (backend/utils/release_assets.py).
+RELEASE_PART_BYTES = 1900 * 1024**2
+
+
+def split_for_release(archive: Path, part_bytes: int = RELEASE_PART_BYTES) -> list[Path]:
+    """Split ``archive`` into ``<name>.part001``, ``.part002``, ... when it is too
+    large for a GitHub release asset, removing the whole file. Returns the
+    files to upload in place of ``archive``."""
+    if archive.stat().st_size <= part_bytes:
+        return [archive]
+    parts = []
+    with open(archive, "rb") as src:
+        while True:
+            data = src.read(part_bytes)
+            if not data:
+                break
+            part = archive.with_name(f"{archive.name}.part{len(parts) + 1:03d}")
+            part.write_bytes(data)
+            parts.append(part)
+    archive.unlink()
+    print(f"  Split {archive.name} into {len(parts)} parts for upload")
+    return parts
 
 
 def package(
@@ -199,6 +229,9 @@ def package(
     print(
         f"CUDA libs:    {cuda_libs_archive.stat().st_size / (1024**2):.1f} MB (cached until CUDA toolkit bump)"
     )
+
+    split_for_release(server_archive)
+    split_for_release(cuda_libs_archive)
 
 
 def main():

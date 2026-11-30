@@ -327,12 +327,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-assets/voicebox-server-cuda-windows-x86_64.tar.gz
-            release-assets/voicebox-server-cuda-windows-x86_64.tar.gz.sha256
-            release-assets/cuda-libs-windows-x86_64-cu128-v1.tar.gz
-            release-assets/cuda-libs-windows-x86_64-cu128-v1.tar.gz.sha256
+            release-assets/voicebox-server-cuda-windows-x86_64.tar.gz*
+            release-assets/cuda-libs-windows-x86_64-cu128-v1.tar.gz*
             release-assets/cuda-libs.json
           draft: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -422,11 +421,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-assets/voicebox-server-${{ matrix.backend }}-linux-x86_64.tar.gz
-            release-assets/voicebox-server-${{ matrix.backend }}-linux-x86_64.tar.gz.sha256
-            release-assets/${{ matrix.backend }}-libs-linux-x86_64-${{ matrix.libs_version }}.tar.gz
-            release-assets/${{ matrix.backend }}-libs-linux-x86_64-${{ matrix.libs_version }}.tar.gz.sha256
+            release-assets/voicebox-server-${{ matrix.backend }}-linux-x86_64.tar.gz*
+            release-assets/${{ matrix.backend }}-libs-linux-x86_64-${{ matrix.libs_version }}.tar.gz*
           draft: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -475,12 +473,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-assets/voicebox-server-rocm-windows-x86_64.tar.gz
-            release-assets/voicebox-server-rocm-windows-x86_64.tar.gz.sha256
-            release-assets/rocm-libs-windows-x86_64-rocm7.2-v1.tar.gz
-            release-assets/rocm-libs-windows-x86_64-rocm7.2-v1.tar.gz.sha256
+            release-assets/voicebox-server-rocm-windows-x86_64.tar.gz*
+            release-assets/rocm-libs-windows-x86_64-rocm7.2-v1.tar.gz*
             release-assets/rocm-libs.json
           draft: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

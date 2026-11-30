@@ -185,6 +185,45 @@ async def test_download_rocm_binary_progress_reporting(mock_backends_dir, fake_t
 
 
 @pytest.mark.asyncio
+async def test_download_rocm_binary_joins_split_libs_archive(mock_backends_dir, fake_tar_gz):
+    """A libs archive published as .partNNN pieces is joined before the
+    whole-archive checksum is checked and the archive is extracted."""
+    import hashlib
+
+    plat = "linux-x86_64"
+    base = "https://github.com/jamiepine/voicebox/releases/download/v0.2.3"
+    server_name = f"voicebox-server-rocm-{plat}.tar.gz"
+    libs_name = f"rocm-libs-{plat}-{rocm.ROCM_LIBS_VERSION}.tar.gz"
+    sha = hashlib.sha256(fake_tar_gz).hexdigest()
+    cut = len(fake_tar_gz) // 3
+    pieces = [fake_tar_gz[:cut], fake_tar_gz[cut : 2 * cut], fake_tar_gz[2 * cut :]]
+    responses = {
+        f"{base}/{server_name}": FakeResponse(
+            content=fake_tar_gz,
+            headers={"content-length": str(len(fake_tar_gz))},
+        ),
+        f"{base}/{server_name}.sha256": FakeResponse(content=f"{sha}  {server_name}\n".encode()),
+        f"{base}/{libs_name}.sha256": FakeResponse(content=f"{sha}  {libs_name}\n".encode()),
+    }
+    for i, piece in enumerate(pieces, start=1):
+        responses[f"{base}/{libs_name}.part{i:03d}"] = FakeResponse(
+            content=piece,
+            headers={"content-length": str(len(piece))},
+        )
+
+    with (
+        patch("httpx.AsyncClient", return_value=FakeHttpxClient(responses)),
+        patch.object(rocm, "server_asset_platform", return_value=plat),
+    ):
+        await rocm.download_rocm_binary(version="v0.2.3")
+
+    assert (rocm.get_rocm_dir() / "voicebox-server-rocm.exe").exists()
+    assert json.loads(rocm.get_rocm_libs_manifest_path().read_text())["version"] == rocm.ROCM_LIBS_VERSION
+    progress = get_progress_manager().get_progress("rocm-backend")
+    assert progress["status"] == "complete"
+
+
+@pytest.mark.asyncio
 async def test_is_rocm_active(mock_backends_dir, monkeypatch):
     monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
     assert rocm.is_rocm_active() is True
