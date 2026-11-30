@@ -855,6 +855,11 @@
           "profiles": "Danh sách giọng",
           "history": "Các lượt tạo trước"
         }
+      },
+      "runSetup": {
+        "title": "Thiết lập lần đầu",
+        "description": "Kiểm tra máy tính này, chọn giọng khởi đầu và nghe lại.",
+        "action": "Chạy lại thiết lập"
       }
     },
     "generation": {
@@ -1335,5 +1340,111 @@
     "retry": "Thử lại",
     "retrying": "Đang thử…",
     "openSettings": "Mở cài đặt quyền riêng tư"
+  },
+  "setup": {
+    "title": "Thiết lập Voicebox",
+    "subtitle": "Vài bước nhanh để có giọng đầu tiên. Bạn có thể bỏ qua bất kỳ bước nào.",
+    "stepOf": "Bước {{current}}/{{total}}",
+    "steps": {
+      "check": "Kiểm tra",
+      "starter": "Giọng khởi đầu",
+      "privacy": "Quyền riêng tư",
+      "try": "Thử ngay"
+    },
+    "actions": {
+      "skip": "Bỏ qua thiết lập",
+      "back": "Quay lại",
+      "continue": "Tiếp tục",
+      "finish": "Mở Voicebox",
+      "recheck": "Kiểm tra lại",
+      "download": "Tải về {{size}}",
+      "useVoice": "Dùng giọng này",
+      "cancel": "Hủy",
+      "retry": "Thử lại",
+      "changeFolder": "Đổi thư mục",
+      "openLogs": "Mở nhật ký"
+    },
+    "check": {
+      "title": "Đang kiểm tra máy tính này",
+      "description": "Voicebox xem xét phần cứng của bạn để chọn engine giọng chạy tốt trên máy này.",
+      "running": "Đang kiểm tra…",
+      "failed": "Không chạy được bước kiểm tra: {{error}}",
+      "probe": {
+        "os": "Hệ thống",
+        "ram": "Bộ nhớ",
+        "disk": "Dung lượng trống",
+        "cache": "Thư mục mô hình",
+        "accelerator": "Bộ tăng tốc",
+        "network": "Tải mô hình"
+      },
+      "ramLow": "{{value}} · dưới 8 GB, nên chúng tôi sẽ dùng engine nhẹ",
+      "cacheWritable": "Ghi được",
+      "cacheNotWritable": "Không ghi được vào đây: {{error}}",
+      "diskLow": "{{value}} · hơi chật để tải mô hình",
+      "cpuOnly": "Chạy bằng CPU. Mỗi câu sẽ mất vài giây. Chúng tôi đã chọn engine nhẹ cho bạn.",
+      "selfTestFailed": "GPU không vượt qua bài tự kiểm tra, nên Voicebox dùng CPU. {{reason}}",
+      "selfTestPending": "Đang kiểm tra GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, tải về có thể chậm",
+      "networkOffline": "Không kết nối được tới {{host}}. Bạn vẫn có thể dùng các mô hình đã tải về."
+    },
+    "starter": {
+      "title": "Chọn giọng khởi đầu",
+      "description": "Chúng tôi đã chọn mức phù hợp với máy tính này. Mọi giọng khởi đầu đều được cấp phép dùng cho mục đích thương mại.",
+      "recommended": "Đề xuất",
+      "tiers": {
+        "light": {
+          "name": "Nhẹ",
+          "summary": "Nhanh trên mọi máy tính, kể cả máy chỉ có CPU."
+        },
+        "balanced": {
+          "name": "Cân bằng",
+          "summary": "Giọng nói tự nhiên hơn. Tốt nhất khi có GPU."
+        },
+        "best": {
+          "name": "Tốt nhất",
+          "summary": "Chất lượng cao nhất. Cần GPU mạnh và nhiều dung lượng ổ đĩa hơn."
+        }
+      },
+      "voice": "Giọng: {{name}}",
+      "commercialOk": "Dùng thương mại được",
+      "nonCommercial": "Phi thương mại",
+      "totalDownload": "Tải về: {{size}}",
+      "alreadyDownloaded": "Đã tải về",
+      "needsDisk": "Cần {{needed}}, bạn còn {{free}}",
+      "needsNetwork": "Cần kết nối mạng để tải về",
+      "unavailable": "Không dùng được trên máy tính này",
+      "offlineNothing": "Bạn đang ngoại tuyến và chưa tải giọng khởi đầu nào. Hãy bỏ qua bây giờ và tải một giọng sau trong Mô hình.",
+      "downloading": "Đang tải {{name}}…",
+      "progress": "{{percent}}% · {{done}}/{{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "Còn {{eta}}",
+      "connecting": "Đang kết nối…",
+      "downloadDone": "Đã tải xong. Giọng khởi đầu của bạn đã sẵn sàng.",
+      "downloadFailed": "Tải thất bại",
+      "folderHint": "Mô hình được lưu tại {{path}}. Nhật ký nằm trong Cài đặt → Nhật ký máy chủ.",
+      "continueWhileDownloading": "Bạn có thể tiếp tục trong lúc tải."
+    },
+    "privacy": {
+      "title": "Giọng của bạn ở lại trên máy tính này",
+      "local": "Văn bản, bản ghi âm và giọng đều được xử lý và lưu trên máy tính này. Không có gì được tải lên.",
+      "network": "Voicebox chỉ kết nối mạng để tải các mô hình bạn chọn và, trong ứng dụng máy tính, để kiểm tra bản cập nhật.",
+      "noAccount": "Không cần tạo tài khoản và không có tính năng theo dõi sử dụng nào cần tắt."
+    },
+    "try": {
+      "title": "Chào một tiếng",
+      "description": "Giọng khởi đầu của bạn sẽ đọc một lời chào ngắn.",
+      "waitingDownload": "Đang chờ tải giọng xong…",
+      "preparing": "Đang chuẩn bị giọng…",
+      "generating": "Đang đọc…",
+      "renderedIn": "Tạo trong {{seconds}} giây",
+      "play": "Phát lại",
+      "failed": "Không thành công: {{error}}",
+      "noVoice": "Chưa có giọng khởi đầu. Quay lại để chọn một giọng, hoặc mở Voicebox và tải sau.",
+      "sttTitle": "Kiểm tra đọc chính tả",
+      "sttAction": "Phát lại một mẫu",
+      "sttRunning": "Đang chép lời…",
+      "sttResult": "Đã nghe: “{{text}}”"
+    }
   }
 }
