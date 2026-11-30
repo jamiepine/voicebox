@@ -132,7 +132,7 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 
 > **[View all binaries →](https://github.com/jamiepine/voicebox/releases/latest)**
 
-> **Linux** — Download `Voicebox_<version>_amd64.AppImage` (any distribution with glibc 2.35 or newer: `chmod +x` it and run it) or `Voicebox_<version>_amd64.deb` (Debian and Ubuntu: `sudo apt install ./Voicebox_<version>_amd64.deb`) from the [latest release](https://github.com/jamiepine/voicebox/releases/latest). The AppImage updates itself from inside the app. To update a deb install, download and install the next `.deb`. To build from source instead, see [voicebox.sh/linux-install](https://voicebox.sh/linux-install).
+> **Linux** — Download `Voicebox_<version>_amd64.AppImage` (any distribution with glibc 2.35 or newer: `chmod +x` it and run it) or `Voicebox_<version>_amd64.deb` (Debian and Ubuntu: `sudo apt install ./Voicebox_<version>_amd64.deb`) from the [latest release](https://github.com/jamiepine/voicebox/releases/latest). Both update from inside the app; a deb update asks for your password to run `dpkg`. To build from source instead, see [voicebox.sh/linux-install](https://voicebox.sh/linux-install).
 
 > **Having trouble?** See the [Troubleshooting Guide](docs/content/docs/overview/troubleshooting.mdx) for common install, generation, model-download, and GPU issues.
 

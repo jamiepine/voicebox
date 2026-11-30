@@ -81,7 +81,7 @@ Download `Voicebox_<version>_amd64.AppImage` or `Voicebox_<version>_amd64.deb` f
     sudo apt install ./Voicebox_*_amd64.deb
     ```
 
-    Then start **Voicebox** from your application menu, or run `voicebox`. The app does not update a deb install. To update, download and install the next `.deb`.
+    Then start **Voicebox** from your application menu, or run `voicebox`. The app updates a deb install too: it downloads the next `.deb` and installs it with `dpkg`, asking for your password through `pkexec`.
   </Tab>
 </Tabs>
 
