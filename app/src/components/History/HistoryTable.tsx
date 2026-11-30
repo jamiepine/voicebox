@@ -65,6 +65,8 @@ import { formatDate, formatDuration, formatElapsed, formatEngineName } from '@/l
 import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
 
+const isRunning = (g: HistoryResponse) => g.status === 'loading_model' || g.status === 'generating';
+
 export function HistoryTable() {
   const { t } = useTranslation();
   const [page, setPage] = useState(0);
@@ -159,6 +161,21 @@ export function HistoryTable() {
 
   // Reset to page 0 when deletions, imports, or generation completions occur
   const pendingCount = useGenerationStore((state) => state.pendingGenerationIds.size);
+  const pendingGenerationIds = useGenerationStore((state) => state.pendingGenerationIds);
+  // Active rows (running, or just retried or regenerated) can't be bulk-deleted.
+  const isActive = (g: HistoryResponse) => isRunning(g) || pendingGenerationIds.has(g.id);
+
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const next = new Set(
+        [...prev].filter((id) => {
+          const gen = allHistory.find((g) => g.id === id);
+          return !pendingGenerationIds.has(id) && !(gen && isRunning(gen));
+        }),
+      );
+      return next.size === prev.size ? prev : next;
+    });
+  }, [allHistory, pendingGenerationIds]);
   const prevPendingCountRef = useRef(pendingCount);
   useEffect(() => {
     if (deleteGeneration.isSuccess || importGeneration.isSuccess || clearFailed.isSuccess) {
@@ -293,8 +310,11 @@ export function HistoryTable() {
 
   const handleBulkDeleteConfirm = async () => {
     setBulkDeleting(true);
+    const idsToDelete = allHistory
+      .filter((g) => selectedIds.has(g.id) && !isActive(g))
+      .map((g) => g.id);
     const deletedIds = new Set<string>();
-    for (const id of selectedIds) {
+    for (const id of idsToDelete) {
       try {
         await apiClient.deleteGeneration(id);
         deletedIds.add(id);
@@ -302,7 +322,7 @@ export function HistoryTable() {
         console.error('Failed to delete generation', id, error);
       }
     }
-    const failed = selectedIds.size - deletedIds.size;
+    const failed = idsToDelete.length - deletedIds.size;
     setBulkDeleting(false);
     setBulkDeleteOpen(false);
     exitSelectMode();
@@ -466,8 +486,6 @@ export function HistoryTable() {
   const history = allHistory;
   const hasMore = allHistory.length < total;
   const failedCount = history.filter((g) => g.status === 'failed').length;
-  const isActive = (g: HistoryResponse) =>
-    g.status === 'loading_model' || g.status === 'generating';
   const selectAllShown = () =>
     setSelectedIds(new Set(history.filter((g) => !isActive(g)).map((g) => g.id)));
 
@@ -576,9 +594,9 @@ export function HistoryTable() {
           >
             {history.map((gen) => {
               const isCurrentlyPlaying = currentAudioId === gen.id && isPlaying;
-              const isInProgress = isActive(gen);
+              const isInProgress = isRunning(gen);
               const isSelected = selectedIds.has(gen.id);
-              const isSelectable = selectMode && !isInProgress;
+              const isSelectable = selectMode && !isActive(gen);
               const isGenerating = isInProgress;
               const isQueued = isInProgress && (gen.queue_position ?? 0) > 0;
               const isFailed = gen.status === 'failed';
@@ -662,6 +680,10 @@ export function HistoryTable() {
                           checked={isSelected}
                           disabled={!isSelectable}
                           onCheckedChange={() => toggleSelected(gen.id)}
+                          aria-label={t('history.selection.checkboxLabel', {
+                            name: gen.profile_name,
+                            date: formatDate(gen.created_at),
+                          })}
                         />
                       </div>
                     )}

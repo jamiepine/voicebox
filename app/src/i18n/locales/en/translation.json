@@ -676,7 +676,8 @@
       "deleteSelected": "Delete selected",
       "done": "Done",
       "rowLabelSelected": "{{name}}, {{date}}. Selected. Press Enter to deselect.",
-      "rowLabelUnselected": "{{name}}, {{date}}. Not selected. Press Enter to select."
+      "rowLabelUnselected": "{{name}}, {{date}}. Not selected. Press Enter to select.",
+      "checkboxLabel": "Select generation from {{name}}, {{date}}"
     },
     "bulkDelete": {
       "title_one": "Delete {{count}} generation?",
