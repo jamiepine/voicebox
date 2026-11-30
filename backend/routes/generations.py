@@ -88,6 +88,11 @@ async def generate_speech(
 
     model_size = (data.model_size or "1.7B") if engine_has_model_sizes(engine) else None
 
+    if data.require_downloaded:
+        from ..services.readiness import require_speech_model_downloaded
+
+        require_speech_model_downloaded(engine, model_size)
+
     text = data.text
     resolved_source: models.GenerationSource = source or "manual"
     if data.personality and getattr(profile, "personality", None):

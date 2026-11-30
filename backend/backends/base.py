@@ -322,6 +322,16 @@ async def combine_voice_prompts(
     return mixed, combined_text
 
 
+# Model names currently inside model_load_progress (downloading or loading
+# weights). Read by services/readiness to report the "loading" state.
+_models_loading: set[str] = set()
+
+
+def models_loading() -> set[str]:
+    """Names of models whose load is in progress right now."""
+    return set(_models_loading)
+
+
 @contextmanager
 def model_load_progress(
     model_name: str,
@@ -370,6 +380,7 @@ def model_load_progress(
             status="downloading",
         )
 
+    _models_loading.add(model_name)
     try:
         with force_offline_if_cached(is_cached, model_name):
             yield tracker_context
@@ -384,6 +395,7 @@ def model_load_progress(
             progress_manager.mark_complete(model_name)
             task_manager.complete_download(model_name)
     finally:
+        _models_loading.discard(model_name)
         tracker_context.__exit__(None, None, None)
 
 
