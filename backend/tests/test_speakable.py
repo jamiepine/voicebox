@@ -189,6 +189,8 @@ def test_tables(text, expected):
         ("Before\n<!--\nhidden text\n-->\nAfter", "Before\n\nAfter"),
         ("Keep <!-- start\nhidden\nend --> this", "Keep this"),
         ("Unclosed <!-- comment\nhidden", "Unclosed"),
+        ("Use `<!--` to start a comment.\nThen continue.", "Use <!-- to start a comment.\nThen continue."),
+        ("Write \\<!-- literally.\nThen continue.", "Write <!-- literally.\nThen continue."),
         ("Fish &amp; chips &lt;3", "Fish & chips <3"),
         ("Before\n\n---\n\nAfter", "Before\n\nAfter"),
         ("Before\n***\nAfter", "Before\n\nAfter"),
