@@ -16,6 +16,7 @@ type Phase = 'waiting' | 'preparing' | 'generating' | 'done' | 'error';
 
 export interface WelcomeResult {
   tierId: SetupTier['id'];
+  profileId: string;
   audioUrl: string;
   seconds: number;
 }
@@ -118,7 +119,7 @@ export function TryStep({ tier, download, onProfile, result, onResult }: TryStep
       setSeconds(elapsed);
       setAudioUrl(url);
       setPhase('done');
-      onResult({ tierId: tier.id, audioUrl: url, seconds: elapsed });
+      onResult({ tierId: tier.id, profileId: profile.id, audioUrl: url, seconds: elapsed });
       play(url);
     } catch (e) {
       if (!alive()) return;
@@ -126,6 +127,10 @@ export function TryStep({ tier, download, onProfile, result, onResult }: TryStep
       setPhase('error');
     }
   }, [tier, onProfile, onResult, play]);
+
+  useEffect(() => {
+    if (previous) onProfile(previous.profileId);
+  }, [previous, onProfile]);
 
   useEffect(() => {
     if (ready && !startedRef.current) {
