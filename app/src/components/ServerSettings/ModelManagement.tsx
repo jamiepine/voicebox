@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { ModelLicenceBadge } from '@/components/ModelLicenceBadge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -442,10 +443,11 @@ export function ModelManagement() {
       ? modelStatus.models.find((m) => m.model_name === selectedModel.model_name) || selectedModel
       : selectedModel;
 
-  // Derive license from HF data
+  // Derive license from HF data unless the backend already names the weights licence
   const license =
-    hfModelInfo?.cardData?.license ||
-    hfModelInfo?.tags?.find((tag) => tag.startsWith('license:'))?.replace('license:', '');
+    !freshSelectedModel?.licence &&
+    (hfModelInfo?.cardData?.license ||
+      hfModelInfo?.tags?.find((tag) => tag.startsWith('license:'))?.replace('license:', ''));
 
   return (
     <div className="flex flex-col h-full">
@@ -569,7 +571,13 @@ export function ModelManagement() {
 
                       {/* Name + inline progress */}
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm font-medium">{model.display_name}</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-sm font-medium">{model.display_name}</span>
+                          <ModelLicenceBadge
+                            licence={model.licence}
+                            commercialUse={model.commercial_use}
+                          />
+                        </div>
                         {model.unavailable_reason && (
                           <div className="text-xs text-muted-foreground">
                             {model.unavailable_reason}
@@ -710,6 +718,11 @@ export function ModelManagement() {
               <div className="space-y-4 pt-2">
                 {/* Status badges */}
                 <div className="flex items-center gap-2 flex-wrap">
+                  <ModelLicenceBadge
+                    licence={freshSelectedModel.licence}
+                    commercialUse={freshSelectedModel.commercial_use}
+                    className="h-5 text-xs"
+                  />
                   {freshSelectedModel.loaded && (
                     <Badge className="text-xs bg-accent/15 text-accent border-accent/30 hover:bg-accent/15">
                       <CircleCheck className="h-3 w-3 mr-1" />

@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
+import { ModelLicenceBadge } from '@/components/ModelLicenceBadge';
 import { FormControl } from '@/components/ui/form';
 import {
   Select,
@@ -8,7 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { VoiceProfileResponse } from '@/lib/api/types';
+import { apiClient } from '@/lib/api/client';
+import type { ModelStatus, VoiceProfileResponse } from '@/lib/api/types';
 import { getLanguageOptionsForEngine } from '@/lib/constants/languages';
 import type { GenerationFormValues } from '@/lib/hooks/useGenerationForm';
 import { useUnavailableEngines } from '@/lib/hooks/useUnavailableEngines';
@@ -18,18 +21,43 @@ import { useUnavailableEngines } from '@/lib/hooks/useUnavailableEngines';
  * Adding a new engine means adding one entry here.
  */
 const ENGINE_OPTIONS = [
-  { value: 'qwen:1.7B', label: 'Qwen3-TTS 1.7B', engine: 'qwen' },
-  { value: 'qwen:0.6B', label: 'Qwen3-TTS 0.6B', engine: 'qwen' },
-  { value: 'qwen_custom_voice:1.7B', label: 'Qwen CustomVoice 1.7B', engine: 'qwen_custom_voice' },
-  { value: 'qwen_custom_voice:0.6B', label: 'Qwen CustomVoice 0.6B', engine: 'qwen_custom_voice' },
-  { value: 'qwen_voice_design', label: 'Qwen VoiceDesign 1.7B', engine: 'qwen_voice_design' },
-  { value: 'luxtts', label: 'LuxTTS', engine: 'luxtts' },
-  { value: 'chatterbox', label: 'Chatterbox', engine: 'chatterbox' },
-  { value: 'chatterbox_turbo', label: 'Chatterbox Turbo', engine: 'chatterbox_turbo' },
-  { value: 'tada:1B', label: 'TADA 1B', engine: 'tada' },
-  { value: 'tada:3B', label: 'TADA 3B Multilingual', engine: 'tada' },
-  { value: 'kokoro', label: 'Kokoro 82M', engine: 'kokoro' },
-  { value: 'omnivoice', label: 'OmniVoice (non-commercial)', engine: 'omnivoice' },
+  { value: 'qwen:1.7B', label: 'Qwen3-TTS 1.7B', engine: 'qwen', modelName: 'qwen-tts-1.7B' },
+  { value: 'qwen:0.6B', label: 'Qwen3-TTS 0.6B', engine: 'qwen', modelName: 'qwen-tts-0.6B' },
+  {
+    value: 'qwen_custom_voice:1.7B',
+    label: 'Qwen CustomVoice 1.7B',
+    engine: 'qwen_custom_voice',
+    modelName: 'qwen-custom-voice-1.7B',
+  },
+  {
+    value: 'qwen_custom_voice:0.6B',
+    label: 'Qwen CustomVoice 0.6B',
+    engine: 'qwen_custom_voice',
+    modelName: 'qwen-custom-voice-0.6B',
+  },
+  {
+    value: 'qwen_voice_design',
+    label: 'Qwen VoiceDesign 1.7B',
+    engine: 'qwen_voice_design',
+    modelName: 'qwen-voice-design-1.7B',
+  },
+  { value: 'luxtts', label: 'LuxTTS', engine: 'luxtts', modelName: 'luxtts' },
+  { value: 'chatterbox', label: 'Chatterbox', engine: 'chatterbox', modelName: 'chatterbox-tts' },
+  {
+    value: 'chatterbox_turbo',
+    label: 'Chatterbox Turbo',
+    engine: 'chatterbox_turbo',
+    modelName: 'chatterbox-turbo',
+  },
+  { value: 'tada:1B', label: 'TADA 1B', engine: 'tada', modelName: 'tada-1b' },
+  { value: 'tada:3B', label: 'TADA 3B Multilingual', engine: 'tada', modelName: 'tada-3b-ml' },
+  { value: 'kokoro', label: 'Kokoro 82M', engine: 'kokoro', modelName: 'kokoro' },
+  {
+    value: 'omnivoice',
+    label: 'OmniVoice (non-commercial)',
+    engine: 'omnivoice',
+    modelName: 'omnivoice',
+  },
 ] as const;
 
 const ENGINE_DESCRIPTIONS: Record<string, string> = {
@@ -134,6 +162,14 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   const selectValue = getSelectValue(engine, modelSize);
   const availableOptions = getAvailableOptions(selectedProfile);
   const unavailableEngines = useUnavailableEngines();
+  const { data: modelStatus } = useQuery({
+    queryKey: ['modelStatus'],
+    queryFn: () => apiClient.getModelStatus(),
+  });
+  const modelsByName = useMemo(
+    () => new Map<string, ModelStatus>((modelStatus?.models ?? []).map((m) => [m.model_name, m])),
+    [modelStatus],
+  );
   const selectableOptions = availableOptions.filter((opt) => !unavailableEngines.has(opt.engine));
 
   const currentEngineAvailable = selectableOptions.some((opt) => opt.value === selectValue);
@@ -166,7 +202,13 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
               className={itemClass}
               disabled={unavailableReason !== undefined}
             >
-              {opt.label}
+              <span className="inline-flex items-center gap-1.5">
+                {opt.label}
+                <ModelLicenceBadge
+                  licence={modelsByName.get(opt.modelName)?.licence}
+                  commercialUse={modelsByName.get(opt.modelName)?.commercial_use}
+                />
+              </span>
               {unavailableReason && (
                 <span className="block text-xs text-muted-foreground">{unavailableReason}</span>
               )}

@@ -1238,6 +1238,11 @@
     "status": {
       "loaded": "Loaded"
     },
+    "licence": {
+      "tooltip": "Weights licence: {{licence}}",
+      "nonCommercialLabel": "{{licence}} · Non-commercial",
+      "nonCommercialTooltip": "Weights licence: {{licence}}. Non-commercial use only: do not use output commercially."
+    },
     "storage": {
       "location": "Storage location",
       "open": "Open",

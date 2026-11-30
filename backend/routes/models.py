@@ -316,7 +316,12 @@ async def get_model_status():
     except ImportError:
         use_scan_cache = False
 
-    from ..backends import check_model_loaded, engine_unavailable_reason, get_all_model_configs
+    from ..backends import (
+        check_model_loaded,
+        engine_unavailable_reason,
+        get_all_model_configs,
+        licence_allows_commercial_use,
+    )
     from ..backends.base import ANY_WEIGHT_EXTENSIONS, is_model_cached
     from ..utils.download_state import repo_cache_dir
 
@@ -327,6 +332,8 @@ async def get_model_status():
             "display_name": cfg.display_name,
             "hf_repo_id": cfg.hf_repo_id,
             "aux_hf_repo_ids": cfg.aux_hf_repo_ids,
+            "licence": cfg.licence or None,
+            "commercial_use": licence_allows_commercial_use(cfg.licence),
             "model_size": cfg.model_size,
             "engine": cfg.engine,
             "unavailable_reason": engine_unavailable_reason(cfg.engine),
@@ -394,6 +401,8 @@ async def get_model_status():
                     model_name=config["model_name"],
                     display_name=config["display_name"],
                     hf_repo_id=config["hf_repo_id"],
+                    licence=config["licence"],
+                    commercial_use=config["commercial_use"],
                     downloaded=downloaded,
                     downloading=is_downloading,
                     size_mb=size_mb,
@@ -416,6 +425,8 @@ async def get_model_status():
                     model_name=config["model_name"],
                     display_name=config["display_name"],
                     hf_repo_id=config["hf_repo_id"],
+                    licence=config["licence"],
+                    commercial_use=config["commercial_use"],
                     downloaded=False,
                     downloading=is_downloading,
                     size_mb=None,

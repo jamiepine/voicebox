@@ -502,6 +502,39 @@ Found a security vulnerability? Please report it responsibly. See [SECURITY.md](
 
 ---
 
+## Model licences
+
+Voicebox's code is MIT, but each model's weights carry their own licence. Where an engine's code and weights are licensed differently, this table lists the weights licence, which is what governs the audio and text you generate. The Models page and the engine picker show the same licence as a badge.
+
+| Model | Licence | Commercial use | Weights |
+| --- | --- | --- | --- |
+| Qwen TTS 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) |
+| Qwen TTS 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-0.6B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) |
+| Qwen CustomVoice 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) |
+| Qwen CustomVoice 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) |
+| Qwen VoiceDesign 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) |
+| LuxTTS (Fast, CPU-friendly) | Apache-2.0 | Yes | [YatharthS/LuxTTS](https://huggingface.co/YatharthS/LuxTTS) |
+| Chatterbox TTS (Multilingual) | MIT | Yes | [ResembleAI/chatterbox](https://huggingface.co/ResembleAI/chatterbox) |
+| Chatterbox Turbo (English, Tags) | MIT | Yes | [ResembleAI/chatterbox-turbo](https://huggingface.co/ResembleAI/chatterbox-turbo) |
+| TADA 1B (English) | Llama-3.2 | Yes | [HumeAI/tada-1b](https://huggingface.co/HumeAI/tada-1b) |
+| TADA 3B Multilingual | Llama-3.2 | Yes | [HumeAI/tada-3b-ml](https://huggingface.co/HumeAI/tada-3b-ml) |
+| Kokoro 82M | Apache-2.0 | Yes | [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
+| OmniVoice (Multilingual, non-commercial) | CC-BY-NC | No | [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) |
+| Whisper Base | Apache-2.0 | Yes | [openai/whisper-base](https://huggingface.co/openai/whisper-base) |
+| Whisper Small | Apache-2.0 | Yes | [openai/whisper-small](https://huggingface.co/openai/whisper-small) |
+| Whisper Medium | Apache-2.0 | Yes | [openai/whisper-medium](https://huggingface.co/openai/whisper-medium) |
+| Whisper Large | Apache-2.0 | Yes | [openai/whisper-large-v3](https://huggingface.co/openai/whisper-large-v3) |
+| Whisper Turbo | MIT | Yes | [openai/whisper-large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) |
+| Qwen3 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) |
+| Qwen3 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) |
+| Qwen3 4B | Apache-2.0 | Yes | [Qwen/Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) |
+
+- **OmniVoice is non-commercial.** Its weights are CC-BY-NC because of its training data (the OmniVoice code is Apache-2.0), and its bundled Higgs Audio V2 audio tokenizer is under the Boson Higgs Audio 2 Community License. Do not use OmniVoice output commercially.
+- **TADA** weights are under the Llama 3.2 Community License, which allows commercial use subject to its terms, including Meta's acceptable use policy and the 700 million monthly active user threshold.
+- On Apple Silicon, Qwen, Chatterbox and the Qwen3 language models download MLX conversions from `mlx-community`; their model cards declare the same licence as the upstream weights listed here. The MLX Chatterbox build also fetches the `mlx-community/S3TokenizerV2` speech tokenizer, whose model card declares no licence.
+
+---
+
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
