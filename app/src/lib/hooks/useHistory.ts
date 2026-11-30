@@ -4,10 +4,17 @@ import type { GenerationExportFormat, HistoryQuery } from '@/lib/api/types';
 import { toFileNameSlug } from '@/lib/utils/fileName';
 import { usePlatform } from '@/platform/PlatformContext';
 
+// Queue positions only change when a job starts, so poll while any row is waiting.
+const QUEUED_REFETCH_MS = 2500;
+
 export function useHistory(query?: HistoryQuery) {
   return useQuery({
     queryKey: ['history', query],
     queryFn: () => apiClient.listHistory(query),
+    refetchInterval: (q) =>
+      q.state.data?.items.some((item) => (item.queue_position ?? 0) > 0)
+        ? QUEUED_REFETCH_MS
+        : false,
   });
 }
 
