@@ -55,6 +55,15 @@ import type {
   MCPClientBindingUpsert,
   CloudLoginStartResponse,
   CloudStatus,
+  AudiobookAudioFormat,
+  AudiobookChapterDetail,
+  AudiobookChapterUpdate,
+  AudiobookChunk,
+  AudiobookChunkRegenerate,
+  AudiobookProjectDetail,
+  AudiobookProjectSummary,
+  AudiobookProjectUpdate,
+  AudiobookTemperatureItem,
 } from './types';
 
 function formatErrorDetail(detail: unknown, fallback: string): string {
@@ -961,6 +970,261 @@ class ApiClient {
 
   async disconnectCloud(): Promise<CloudStatus> {
     return this.request<CloudStatus>('/cloud/disconnect', { method: 'POST' });
+  }
+
+  // ── Audiobook ──────────────────────────────────────────────────────
+  // Zip import uses XMLHttpRequest (not fetch) so the UI can show upload
+  // progress for large script archives. No Content-Type header is set so
+  // the browser adds the multipart boundary itself.
+
+  importAudiobookZip(
+    file: File,
+    options: {
+      profileId?: string | null;
+      name?: string;
+      onUploadProgress?: (fraction: number) => void;
+      signal?: AbortSignal;
+    } = {},
+  ): Promise<AudiobookProjectDetail> {
+    const url = `${this.getBaseUrl()}/audiobook/import`;
+    const formData = new FormData();
+    formData.append('file', file);
+    if (options.profileId) formData.append('profile_id', options.profileId);
+    if (options.name) formData.append('name', options.name);
+
+    return new Promise<AudiobookProjectDetail>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+
+      const onAbort = () => xhr.abort();
+      if (options.signal) {
+        if (options.signal.aborted) {
+          reject(new DOMException('Upload cancelled', 'AbortError'));
+          return;
+        }
+        options.signal.addEventListener('abort', onAbort, { once: true });
+      }
+      const cleanup = () => options.signal?.removeEventListener('abort', onAbort);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && options.onUploadProgress) {
+          options.onUploadProgress(event.total > 0 ? event.loaded / event.total : 0);
+        }
+      };
+      xhr.upload.onload = () => options.onUploadProgress?.(1);
+
+      xhr.onload = () => {
+        cleanup();
+        let body: unknown = null;
+        try {
+          body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch {
+          body = null;
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(body as AudiobookProjectDetail);
+          return;
+        }
+        const detail =
+          body && typeof body === 'object' && 'detail' in body
+            ? (body as { detail: unknown }).detail
+            : xhr.statusText;
+        reject(new Error(formatErrorDetail(detail, `HTTP error! status: ${xhr.status}`)));
+      };
+      xhr.onerror = () => {
+        cleanup();
+        reject(new Error('Network error while uploading the zip'));
+      };
+      xhr.onabort = () => {
+        cleanup();
+        reject(new DOMException('Upload cancelled', 'AbortError'));
+      };
+
+      xhr.send(formData);
+    });
+  }
+
+  async listAudiobookProjects(): Promise<AudiobookProjectSummary[]> {
+    return this.request<AudiobookProjectSummary[]>('/audiobook/projects');
+  }
+
+  async getAudiobookProject(projectId: string): Promise<AudiobookProjectDetail> {
+    return this.request<AudiobookProjectDetail>(`/audiobook/projects/${projectId}`);
+  }
+
+  async updateAudiobookProject(
+    projectId: string,
+    data: AudiobookProjectUpdate,
+  ): Promise<AudiobookProjectDetail> {
+    return this.request<AudiobookProjectDetail>(`/audiobook/projects/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async reorderAudiobookChapters(
+    projectId: string,
+    chapterIds: string[],
+  ): Promise<AudiobookProjectDetail> {
+    return this.request<AudiobookProjectDetail>(`/audiobook/projects/${projectId}/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ chapter_ids: chapterIds }),
+    });
+  }
+
+  async deleteAudiobookProject(projectId: string): Promise<{ ok: boolean }> {
+    return this.request<{ ok: boolean }>(`/audiobook/projects/${projectId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async startAudiobookProject(
+    projectId: string,
+    chapterIds?: string[],
+  ): Promise<AudiobookProjectDetail> {
+    return this.request<AudiobookProjectDetail>(`/audiobook/projects/${projectId}/start`, {
+      method: 'POST',
+      body: JSON.stringify(chapterIds ? { chapter_ids: chapterIds } : {}),
+    });
+  }
+
+  async cancelAudiobookProject(projectId: string): Promise<AudiobookProjectDetail> {
+    return this.request<AudiobookProjectDetail>(`/audiobook/projects/${projectId}/cancel`, {
+      method: 'POST',
+    });
+  }
+
+  /**
+   * Start the book zip download and return the unread response so the caller
+   * can stream `response.body` to disk (the zip can be gigabytes).
+   */
+  async fetchAudiobookProjectExport(projectId: string): Promise<Response> {
+    const url = `${this.getBaseUrl()}/audiobook/projects/${projectId}/export`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({
+        detail: response.statusText,
+      }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+
+    return response;
+  }
+
+  async exportAudiobookProject(projectId: string): Promise<Blob> {
+    const response = await this.fetchAudiobookProjectExport(projectId);
+    return response.blob();
+  }
+
+  async getAudiobookChapter(chapterId: string): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(`/audiobook/chapters/${chapterId}`);
+  }
+
+  async updateAudiobookChapter(
+    chapterId: string,
+    data: AudiobookChapterUpdate,
+  ): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(`/audiobook/chapters/${chapterId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async setAudiobookChapterText(
+    chapterId: string,
+    cleanText: string,
+  ): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(`/audiobook/chapters/${chapterId}/text`, {
+      method: 'PUT',
+      body: JSON.stringify({ clean_text: cleanText }),
+    });
+  }
+
+  async startAudiobookChapter(chapterId: string): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(`/audiobook/chapters/${chapterId}/start`, {
+      method: 'POST',
+    });
+  }
+
+  async restitchAudiobookChapter(chapterId: string): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(`/audiobook/chapters/${chapterId}/restitch`, {
+      method: 'POST',
+    });
+  }
+
+  /** Set (or with `temperature: null`, unlock) per-chunk temperatures in one batch. */
+  async setAudiobookChunkTemperatures(
+    chapterId: string,
+    items: AudiobookTemperatureItem[],
+  ): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(`/audiobook/chapters/${chapterId}/temperatures`, {
+      method: 'PUT',
+      body: JSON.stringify({ items }),
+    });
+  }
+
+  /** Re-run the expressiveness pass for the chapter's unlocked chunks. */
+  async autoAudiobookChapterTemperatures(chapterId: string): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(
+      `/audiobook/chapters/${chapterId}/auto-temperature`,
+      { method: 'POST' },
+    );
+  }
+
+  /** Queue the chapter's dirty chunks for regeneration (then restitch). */
+  async regenerateDirtyAudiobookChunks(chapterId: string): Promise<AudiobookChapterDetail> {
+    return this.request<AudiobookChapterDetail>(
+      `/audiobook/chapters/${chapterId}/regenerate-dirty`,
+      { method: 'POST' },
+    );
+  }
+
+  /**
+   * Stream URL for a finished chapter. `version` is only a cache-buster so a
+   * restitched/regenerated file is not served from the browser cache.
+   */
+  getAudiobookChapterAudioUrl(
+    chapterId: string,
+    format: AudiobookAudioFormat = 'wav',
+    version?: string | number,
+  ): string {
+    const params = new URLSearchParams();
+    if (format !== 'wav') params.set('format', format);
+    if (version !== undefined) params.set('v', String(version));
+    const query = params.toString();
+    return `${this.getBaseUrl()}/audiobook/chapters/${chapterId}/audio${query ? `?${query}` : ''}`;
+  }
+
+  async exportAudiobookChapterAudio(
+    chapterId: string,
+    format: AudiobookAudioFormat = 'wav',
+  ): Promise<Blob> {
+    const response = await fetch(this.getAudiobookChapterAudioUrl(chapterId, format));
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({
+        detail: response.statusText,
+      }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+
+    return response.blob();
+  }
+
+  async regenerateAudiobookChunk(
+    chunkId: string,
+    data: AudiobookChunkRegenerate = {},
+  ): Promise<AudiobookChunk> {
+    return this.request<AudiobookChunk>(`/audiobook/chunks/${chunkId}/regenerate`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  getAudiobookChunkAudioUrl(chunkId: string, version?: string | number): string {
+    const query = version !== undefined ? `?v=${encodeURIComponent(String(version))}` : '';
+    return `${this.getBaseUrl()}/audiobook/chunks/${chunkId}/audio${query}`;
   }
 }
 

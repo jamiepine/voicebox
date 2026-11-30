@@ -294,6 +294,27 @@ async def _run_startup(application: FastAPI) -> None:
     finally:
         db.close()
 
+    # Audiobook chapter jobs only live in the in-memory queue, so chapters
+    # still marked queued/running belong to a previous process. Mark them
+    # interrupted (resumable: finished chunks are kept on disk).
+    db = next(get_db())
+    try:
+        from .services.audiobook import sweep_interrupted_jobs
+
+        swept_chapters, swept_projects = sweep_interrupted_jobs(db)
+        db.commit()
+        if swept_chapters or swept_projects:
+            logger.info(
+                "Marked %d audiobook chapter(s) interrupted, %d project(s) paused",
+                swept_chapters,
+                swept_projects,
+            )
+    except Exception as e:
+        db.rollback()
+        logger.warning("Could not sweep interrupted audiobook jobs: %s", e)
+    finally:
+        db.close()
+
     # Seed the LLM backend dispatch from the persisted capture settings so
     # the very first refinement / personality call after startup honours a
     # user-configured custom OpenAI-compatible endpoint without needing a

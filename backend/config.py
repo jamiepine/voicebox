@@ -131,6 +131,13 @@ def get_captures_dir() -> Path:
     return path
 
 
+def get_audiobooks_dir() -> Path:
+    """Get audiobooks directory path (per-project chunk and chapter audio)."""
+    path = _data_dir / "audiobooks"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def get_cache_dir() -> Path:
     """Get cache directory path."""
     path = _data_dir / "cache"

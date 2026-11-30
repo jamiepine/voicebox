@@ -590,3 +590,207 @@ export interface CloudStatus {
   connected_at: string | null;
   dashboard_url: string;
 }
+
+/* ─── Audiobook (long-form chapter generation from script zips) ───────── */
+
+export type AudiobookProjectStatus =
+  | 'draft'
+  | 'queued'
+  | 'running'
+  | 'paused'
+  | 'completed'
+  | 'failed';
+
+export type AudiobookChapterStatus =
+  | 'pending'
+  | 'queued'
+  | 'running'
+  | 'paused'
+  | 'interrupted'
+  | 'completed'
+  | 'failed';
+
+export type AudiobookChunkStatus = 'pending' | 'done' | 'failed';
+
+export type AudiobookChunkKind = 'heading' | 'body';
+
+export type AudiobookStutterStyle = 'drop' | 'comma' | 'ellipsis' | 'keep';
+
+export type AudiobookOutputFormat = 'wav' | 'mp3' | 'both';
+
+export interface AudiobookSettings {
+  target_chars: number;
+  min_chars: number;
+  max_chars: number;
+  sentence_gap_ms: number;
+  paragraph_gap_ms: number;
+  heading_gap_ms: number;
+  stutter_style: AudiobookStutterStyle;
+  expand_numbers: boolean;
+  expand_abbreviations: boolean;
+  split_fused_headings: boolean;
+  lexicon: Record<string, string>;
+  /** Sampling overrides — null means "use the model default". */
+  temperature: number | null;
+  top_p: number | null;
+  top_k: number | null;
+  repetition_penalty: number | null;
+  batch_size: number;
+  max_retries: number;
+  validate_duration: boolean;
+  target_lufs: number;
+  apply_profile_effects: boolean;
+  output_format: AudiobookOutputFormat;
+  /** Silence inserted before the corrected word of a stutter; 0 = off. */
+  stutter_pause_ms: number;
+  /** Run the expressiveness pass (per-chunk temperature presets) at import/replan. */
+  auto_temperature: boolean;
+  temperature_base: number;
+  /** Scales every chunk's deviation from the base (0 = flat, 2 = double). */
+  expressiveness: number;
+  temperature_min: number;
+  temperature_max: number;
+  /** Transcribe each new chunk with Whisper and retry it above `max_wer`. */
+  verify_with_whisper: boolean;
+  max_wer: number;
+}
+
+export interface AudiobookProjectUpdate {
+  name?: string;
+  profile_id?: string;
+  /** Empty string clears the reference sample (use all profile samples). */
+  ref_sample_id?: string;
+  engine?: string;
+  model_size?: string;
+  language?: string;
+  seed?: number;
+  settings?: Partial<AudiobookSettings>;
+}
+
+/** What follows a chunk; the stitcher turns it into a pause from the current gap settings. */
+export type AudiobookChunkBoundary = 'sentence' | 'paragraph' | 'heading' | 'end';
+
+export interface AudiobookChunk {
+  id: string;
+  chunk_index: number;
+  text: string;
+  kind: AudiobookChunkKind;
+  pause_after_ms: number;
+  seed: number | null;
+  status: AudiobookChunkStatus;
+  attempts: number;
+  duration?: number | null;
+  error?: string | null;
+  has_audio: boolean;
+  boundary: AudiobookChunkBoundary | null;
+  /** Per-chunk temperature (auto preset or user value); null = settings/model default. */
+  temperature: number | null;
+  /** Value proposed by the expressiveness pass. */
+  auto_temperature: number | null;
+  /** True once the user edited the value (auto passes leave it alone). */
+  temperature_locked: boolean;
+  temperature_note: string | null;
+  /** Temperature the stored take was generated with (null for pre-v2 takes = 0.9). */
+  temperature_used: number | null;
+  /** chunk.temperature → settings.temperature → model default. */
+  effective_temperature: number | null;
+  /** Done, but generated with a different temperature than the current one. */
+  is_dirty: boolean;
+  /** Whisper word error rate of the stored take (0-1). */
+  wer: number | null;
+  transcript: string | null;
+  /** Stutters found in the chunk text. */
+  stutter_count: number;
+  /** Stutter pauses located in the audio (null = not analysed yet). */
+  stutter_cuts_count: number | null;
+  /** Start of this chunk in the stitched chapter file, in seconds. */
+  offset_seconds: number | null;
+}
+
+export interface AudiobookChange {
+  rule: string;
+  before: string;
+  after: string;
+  paragraph: number;
+}
+
+export interface AudiobookChapterSummary {
+  id: string;
+  chapter_index: number;
+  include: boolean;
+  title: string;
+  words: number;
+  chunks_total: number;
+  chunks_done: number;
+  status: AudiobookChapterStatus;
+  duration?: number | null;
+  error?: string | null;
+  has_audio: boolean;
+  warnings_count: number;
+  changes_count: number;
+  est_seconds: number;
+  gen_seconds?: number | null;
+  eta_seconds?: number | null;
+  /** Done chunks whose temperature changed since they were generated. */
+  dirty_count: number;
+  /** Mean Whisper WER over chunks that were verified. */
+  avg_wer: number | null;
+}
+
+export interface AudiobookChapterDetail extends AudiobookChapterSummary {
+  raw_text: string;
+  clean_text: string;
+  changes: AudiobookChange[];
+  warnings: string[];
+  chunks: AudiobookChunk[];
+}
+
+export interface AudiobookProjectSummary {
+  id: string;
+  name: string;
+  profile_id: string | null;
+  profile_name?: string | null;
+  status: AudiobookProjectStatus;
+  chapters_total: number;
+  chapters_done: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AudiobookProjectDetail extends AudiobookProjectSummary {
+  ref_sample_id?: string | null;
+  engine: string;
+  model_size: string;
+  language: string;
+  seed: number;
+  settings: AudiobookSettings;
+  source_filename?: string | null;
+  chapters: AudiobookChapterSummary[];
+  current_chapter_id?: string | null;
+  current_chunk_index?: number | null;
+  /** Measured audio seconds per generation second (e.g. 1.3 = 1.3× realtime). */
+  realtime_factor?: number | null;
+  import_warnings: string[];
+}
+
+export interface AudiobookChapterUpdate {
+  title?: string;
+  include?: boolean;
+}
+
+export interface AudiobookChunkRegenerate {
+  text?: string;
+  seed?: number;
+}
+
+export interface AudiobookTemperatureItem {
+  chunk_id: string;
+  /** null unlocks the chunk and returns it to its auto preset. */
+  temperature: number | null;
+}
+
+export interface AudiobookTemperaturesUpdate {
+  items: AudiobookTemperatureItem[];
+}
+
+export type AudiobookAudioFormat = 'wav' | 'mp3';
