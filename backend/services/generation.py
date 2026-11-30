@@ -152,6 +152,7 @@ async def run_generation(
                 db=bg_db,
             )
 
+        _record_generation_time(generation_id, time.monotonic() - started, bg_db)
         await history.update_generation_status(
             generation_id=generation_id,
             status="completed",
@@ -159,7 +160,6 @@ async def run_generation(
             audio_path=final_path,
             duration=duration,
         )
-        _record_generation_time(generation_id, time.monotonic() - started, bg_db)
 
     except asyncio.CancelledError:
         await history.update_generation_status(
