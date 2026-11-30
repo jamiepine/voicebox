@@ -21,6 +21,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "linux": {
+      "deb": {
+        "depends": ["libasound2", "libssl3"]
+      }
+    },
     "macOS": {
       "frameworks": [],
       "minimumSystemVersion": "11.0",

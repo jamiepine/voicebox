@@ -1516,8 +1516,37 @@ fn finish_main_window_close(window: &tauri::Window) {
     }
 }
 
+/// WebKitGTK's DMA-BUF renderer leaves the window blank or frozen on its
+/// first frame under NVIDIA's proprietary driver and on machines without GPU
+/// acceleration (VMs, some Wayland setups). Fall back to the shared-memory
+/// renderer unless the user chose a value.
+#[cfg(target_os = "linux")]
+fn default_webkit_renderer() {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
+
+/// The in-app updater replaces the running AppImage. A deb install
+/// (`APPIMAGE` unset) asks for the `linux-<arch>-deb` entry instead, which
+/// `latest.json` does not carry, so it reports no update rather than
+/// downloading an AppImage archive the deb installer would reject.
+fn updater_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry, tauri_plugin_updater::Config> {
+    let builder = tauri_plugin_updater::Builder::new();
+    #[cfg(target_os = "linux")]
+    let builder = if std::env::var_os("APPIMAGE").is_none() {
+        builder.target(format!("linux-{}-deb", std::env::consts::ARCH))
+    } else {
+        builder
+    };
+    builder.build()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    default_webkit_renderer();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -1534,7 +1563,7 @@ pub fn run() {
         .setup(|app| {
             #[cfg(desktop)]
             {
-                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+                app.handle().plugin(updater_plugin())?;
                 app.handle().plugin(tauri_plugin_process::init())?;
 
                 // Resolve the active keyboard layout's V keycode now, on

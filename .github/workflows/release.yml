@@ -32,34 +32,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Ubuntu runners ship with ~14 GB free; pip + PyInstaller + torch can
-      # peak well above that during the build. Reclaim ~25 GB by pruning
-      # preinstalled toolchains we don't use. This is what likely tripped
-      # the March 2026 Linux release attempts (see commit 103e98b
-      # "github runners suck") — not a code issue, a disk-pressure one.
-      - name: Free up disk space (ubuntu)
-        if: contains(matrix.platform, 'ubuntu') || contains(matrix.platform, 'namespace')
-        # Pinned to v1.3.1 (SHA) — this job runs with contents: write and
-        # handles signing secrets later, so we don't want a floating ref.
-        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
-        with:
-          tool-cache: false
-          android: true
-          dotnet: true
-          haskell: true
-          # large-packages: true would `apt-get remove '^llvm-.*'`, which
-          # cascade-removes reverse deps that won't be pulled back in by the
-          # `llvm-dev` install below. The other flags already free ~20 GB,
-          # enough for the Python + torch + PyInstaller build.
-          large-packages: false
-          swap-storage: true
-
-      - name: Install dependencies (ubuntu only)
-        if: contains(matrix.platform, 'ubuntu') || contains(matrix.platform, 'namespace')
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf llvm-dev libasound2-dev
-
       - name: Install LLVM (macOS)
         if: matrix.platform == 'macos-latest' || matrix.platform == 'macos-15-intel'
         run: |
@@ -72,11 +44,6 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
-
-      - name: Install CPU-only PyTorch (Linux)
-        if: contains(matrix.platform, 'ubuntu') || contains(matrix.platform, 'namespace')
-        run: |
-          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 
       - name: Install Python dependencies
         run: |
@@ -159,21 +126,6 @@ jobs:
           p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
 
-      - name: Disk / environment snapshot (pre-bundle debug)
-        if: contains(matrix.platform, 'ubuntu') || contains(matrix.platform, 'namespace')
-        run: |
-          echo "=== df -h ==="
-          df -h
-          echo "=== free -h ==="
-          free -h
-          echo "=== Rust / Cargo ==="
-          rustc --version
-          cargo --version
-          echo "=== Bun ==="
-          bun --version
-          echo "=== Tauri CLI ==="
-          cd tauri && bun run tauri --version
-
       - name: Extract release notes from CHANGELOG.md
         id: changelog
         shell: bash
@@ -200,13 +152,8 @@ jobs:
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      # Linux hang watchdog: previous releases silently wedged inside tauri
-      # bundling (possibly linuxdeploy/AppImage download, possibly cargo link).
-      # Cap the step at 30 min so we get logs instead of waiting out the 6hr
-      # job timeout. Other platforms historically complete in ~25 min, so 45
-      # is comfortable.
       - uses: tauri-apps/tauri-action@v0.6
-        timeout-minutes: ${{ (contains(matrix.platform, 'ubuntu') || contains(matrix.platform, 'namespace')) && 30 || 45 }}
+        timeout-minutes: 45
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -218,9 +165,6 @@ jobs:
           APPLE_PROVIDER_SHORT_NAME: ${{ secrets.APPLE_PROVIDER_SHORT_NAME }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          # Stream subprocess stdout/stderr so the hang is visible in logs.
-          CARGO_TERM_VERBOSE: "true"
-          RUST_BACKTRACE: "1"
         with:
           projectPath: tauri
           tagName: v__VERSION__
@@ -270,6 +214,189 @@ jobs:
               --repo "${GITHUB_REPOSITORY}"
             echo "::endgroup::"
           done
+
+  # Linux desktop app: AppImage + deb with the CPU sidecar. CUDA and ROCm come
+  # from the build-gpu-linux assets, downloaded in-app as on Windows.
+  #
+  # Earlier Linux rows hung in the bundle step until a watchdog or a person
+  # killed them (March and April 2026). The cause was the rpm target: the
+  # bundler's rpm writer hashes the whole remaining buffer on every partial
+  # write, so packing the ~750 MB sidecar is quadratic and runs for well over
+  # an hour. This job builds no rpm, fetches every bundler download with a
+  # timeout before bundling, and gives each step its own timeout.
+  release-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Free up disk space
+        timeout-minutes: 15
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          # large-packages would remove llvm-*, which llvm-dev below needs.
+          large-packages: false
+          swap-storage: true
+
+      - name: Install system dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libxdo-dev libssl-dev file \
+            llvm-dev libasound2-dev
+
+      - name: Setup Python
+        timeout-minutes: 5
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install CPU PyTorch and Python dependencies
+        timeout-minutes: 30
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install pyinstaller
+          pip install -r backend/requirements.txt
+          pip install --no-deps -r backend/requirements-nodeps.txt
+
+      # glibc 2.41+ refuses to dlopen a library that asks for an executable
+      # stack, which would stop the sidecar on Fedora 42+ and Arch. Clear the
+      # flag on everything PyInstaller can bundle, then fail if any is left.
+      - name: Clear executable-stack flags
+        timeout-minutes: 5
+        run: |
+          ROOTS="$(python -c 'import sys, sysconfig; print(sys.base_prefix, sysconfig.get_paths()["purelib"], sysconfig.get_paths()["platlib"])')"
+          python scripts/clear_execstack.py $ROOTS
+          python scripts/clear_execstack.py --check $ROOTS
+
+      - name: Build Python server
+        timeout-minutes: 40
+        run: |
+          chmod +x scripts/build-server.sh
+          ./scripts/build-server.sh
+
+      - name: Smoke-test the sidecar
+        timeout-minutes: 5
+        run: |
+          ls -la tauri/src-tauri/binaries/
+          tauri/src-tauri/binaries/voicebox-server-x86_64-unknown-linux-gnu --version
+
+      - name: Setup Bun
+        timeout-minutes: 5
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install Rust stable
+        timeout-minutes: 5
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        timeout-minutes: 10
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./tauri/src-tauri -> target"
+
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: bun install
+
+      # The AppImage bundler downloads AppRun, linuxdeploy and its AppImage
+      # plugin into ~/.cache/tauri, and the plugin downloads the AppImage
+      # runtime, all without a timeout. Fetch them here with one, so a stalled
+      # download fails this step instead of the bundle step. The bundler keeps
+      # a GTK plugin it finds there, so install scripts/appimage-gtk-plugin.sh
+      # in front of Tauri's own (same tauri-bundler version as the CLI in
+      # bun.lock) to drop the bundled libwayland.
+      - name: Prefetch AppImage tools
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          TOOLS="$HOME/.cache/tauri"
+          mkdir -p "$TOOLS"
+          fetch() {
+            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 -o "$TOOLS/$1" "$2"
+            chmod +x "$TOOLS/$1"
+          }
+          fetch AppRun-x86_64 https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          fetch linuxdeploy-x86_64.AppImage https://github.com/tauri-apps/binary-releases/releases/download/linuxdeploy/linuxdeploy-x86_64.AppImage
+          fetch linuxdeploy-plugin-appimage.AppImage https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage
+          fetch appimage-runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+          fetch tauri-gtk-plugin.sh https://raw.githubusercontent.com/tauri-apps/tauri/tauri-bundler-v2.7.5/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy-plugin-gtk.sh
+          install -m 755 scripts/appimage-gtk-plugin.sh "$TOOLS/linuxdeploy-plugin-gtk.sh"
+          echo "LDAI_RUNTIME_FILE=$TOOLS/appimage-runtime-x86_64" >> "$GITHUB_ENV"
+          ls -la "$TOOLS"
+
+      - name: Extract release notes from CHANGELOG.md
+        id: changelog
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          VERSION="$(jq -r '.version' tauri/src-tauri/tauri.conf.json)"
+          NOTES=$(bash scripts/changelog-section.sh "$VERSION")
+          if [ -z "$(echo "$NOTES" | tr -d '[:space:]')" ]; then
+            NOTES="See the assets below to download and install this version."
+          fi
+          {
+            echo "notes<<CHANGELOG_EOF"
+            echo "$NOTES"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # The AppImage carries the updater artifact (.AppImage.tar.gz + .sig),
+      # which tauri-action adds to latest.json as linux-x86_64.
+      - uses: tauri-apps/tauri-action@v0.6
+        timeout-minutes: 30
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        with:
+          projectPath: tauri
+          tagName: v__VERSION__
+          releaseName: "voicebox v__VERSION__"
+          releaseBody: ${{ steps.changelog.outputs.notes }}
+          releaseDraft: true
+          prerelease: false
+          args: "--target x86_64-unknown-linux-gnu --bundles appimage,deb"
+          includeUpdaterJson: true
+
+      - name: Smoke-test the AppImage
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          APPIMAGE=$(ls tauri/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/*.AppImage)
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/$APPIMAGE" --appimage-extract >/dev/null
+          squashfs-root/usr/bin/voicebox-server --version
+          if ls squashfs-root/usr/lib/libwayland-* 2>/dev/null; then
+            echo "::error::The AppImage bundles libwayland; scripts/appimage-gtk-plugin.sh did not run"
+            exit 1
+          fi
+          rm -rf squashfs-root
+
+      - name: Upload bundles as workflow artifact
+        if: always()
+        timeout-minutes: 15
+        uses: actions/upload-artifact@v4
+        with:
+          name: voicebox-linux-x86_64
+          path: |
+            tauri/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/*.AppImage
+            tauri/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb
+          if-no-files-found: warn
+          retention-days: 7
 
   build-cuda-windows:
     runs-on: windows-latest
@@ -495,7 +622,7 @@ jobs:
   # section into the draft. A published release is left alone, and the
   # release stays a draft for a person to publish.
   release-notes:
-    needs: [release, build-cuda-windows, build-gpu-linux, build-rocm-windows]
+    needs: [release, release-linux, build-cuda-windows, build-gpu-linux, build-rocm-windows]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -525,3 +652,26 @@ jobs:
           fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
           echo "Set the ${TAG} draft body from CHANGELOG.md ($(wc -c < release-notes.md) bytes)"
+
+      # Every desktop job merges its platform into the draft's latest.json, and
+      # two jobs finishing together can overwrite each other's entry. Report a
+      # missing platform here so the updater JSON is fixed before publishing.
+      - name: Check latest.json has every desktop platform
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v$(jq -r '.version' tauri/src-tauri/tauri.conf.json)"
+          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir "$RUNNER_TEMP" --clobber; then
+            echo "::warning::No latest.json on ${TAG}; nothing to check"
+            exit 0
+          fi
+          missing=""
+          for platform in darwin-aarch64 darwin-x86_64 windows-x86_64 linux-x86_64; do
+            jq -e --arg p "$platform" '.platforms[$p].url' "$RUNNER_TEMP/latest.json" >/dev/null || missing="$missing $platform"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::latest.json on ${TAG} is missing:${missing}"
+            exit 1
+          fi
+          jq -r '.platforms | keys[]' "$RUNNER_TEMP/latest.json"
