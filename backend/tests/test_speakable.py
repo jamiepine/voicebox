@@ -33,7 +33,7 @@ def test_plain_text_passes_through_unchanged(text):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("  leading and trailing  ", "leading and trailing"),
         ("too    many\tspaces", "too many spaces"),
@@ -47,7 +47,7 @@ def test_whitespace_normalisation(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("This is **bold**.", "This is bold."),
         ("This is __bold__.", "This is bold."),
@@ -69,7 +69,7 @@ def test_emphasis(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("Run `npm install` now.", "Run npm install now."),
         ("Use ``a ` b`` here.", "Use a ` b here."),
@@ -82,7 +82,7 @@ def test_inline_code_keeps_text(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("See [the docs](https://example.com/docs).", "See the docs."),
         ('See [the docs](https://example.com "Title").', "See the docs."),
@@ -102,7 +102,7 @@ def test_links_images_and_urls(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("# Title", "Title."),
         ("## Title ##", "Title."),
@@ -119,7 +119,7 @@ def test_headings(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("- one\n- two\n- three", "one.\ntwo.\nthree."),
         ("* one\n+ two", "one.\ntwo."),
@@ -136,7 +136,7 @@ def test_lists(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("> quoted", "quoted."),
         ("> line one\n> line two", "line one\nline two."),
@@ -150,7 +150,7 @@ def test_blockquotes(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("Before.\n\n```python\nprint('hi')\n```\n\nAfter.", "Before.\n\nAfter."),
         ("Before.\n~~~\ncode\n~~~\nAfter.", "Before.\n\nAfter."),
@@ -164,7 +164,7 @@ def test_fenced_code_blocks_are_dropped(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         (
             "| Name | Age |\n| --- | :-: |\n| Ann | 30 |\n| Bob | 41 |",
@@ -180,7 +180,7 @@ def test_tables(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("<b>Bold</b> and <em>em</em>.", "Bold and em."),
         ("Line<br>break<br/>end", "Line break end"),

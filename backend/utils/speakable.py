@@ -61,8 +61,8 @@ import re
 
 __all__ = ["to_speakable"]
 
-_TERMINAL = ".!?:;…。！？"
-_CLOSERS = "\"')]}”’»"
+_TERMINAL = ".!?:;\u2026\u3002\uff01\uff1f"
+_CLOSERS = "\"')]}\u201d\u2019\u00bb"
 
 _FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _ATX_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
@@ -119,7 +119,7 @@ def _sentence(line: str) -> str:
 def _host(url: str) -> tuple[str, str]:
     """Return ``(host, trailing punctuation)`` for a URL: the spoken form."""
     stripped = url.rstrip(_URL_TRAILING)
-    trailing = url[len(stripped):]
+    trailing = url[len(stripped) :]
     match = _URL_RE.match(stripped)
     host = match.group(1).rsplit("@", 1)[-1].split(":", 1)[0] if match else stripped
     if host.lower().startswith("www."):

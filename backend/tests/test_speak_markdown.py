@@ -50,7 +50,8 @@ class _FakeDB:
 
 
 class _FakeRequest:
-    headers = {}
+    def __init__(self):
+        self.headers = {}
 
 
 @pytest.fixture
