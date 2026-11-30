@@ -373,35 +373,21 @@ def _probe_mps(result: SelfTestResult) -> None:
     _check_result(value, label)
 
 
-def _on_mlx_thread(fn: Callable[[], Any], timeout: Optional[float] = None) -> Any:
-    """Run ``fn`` on the MLX worker thread.
-
-    Metal keeps a per-thread stream registry, so every MLX call in the process
-    must run on the one worker that loads and runs the MLX models (see
-    backends/mlx_backend.py).
-    """
-    try:
-        from ..backends.mlx_thread import _mlx_executor
-    except Exception:
-        return fn()
-    return _mlx_executor.submit(fn).result(timeout)
-
-
 def _probe_mlx(result: SelfTestResult) -> None:
     label = "Apple GPU (MLX)"
 
-    def compute() -> float:
+    try:
         import mlx.core as mx
 
-        # Explicitly on the GPU: an earlier fallback may have made CPU the default.
-        with mx.stream(mx.gpu):
+        # A private GPU stream on this probe thread: explicitly the GPU even if
+        # an earlier fallback made CPU the default, and no state shared with the
+        # MLX worker thread, so a hung probe can't block model loads or
+        # generation, and queued inference can't eat the probe's deadline.
+        with mx.stream(mx.new_stream(mx.gpu)):
             x = mx.ones((_PROBE_SIZE, _PROBE_SIZE))
             y = mx.sum(x @ x)
             mx.eval(y)
-            return y.item()
-
-    try:
-        value = _on_mlx_thread(compute)
+            value = y.item()
     except Exception as exc:
         raise _classify_runtime_error(exc, label) from exc
     _check_result(value, label)
@@ -477,12 +463,15 @@ def apply_mlx_device() -> None:
     """Point MLX's default device at GPU or CPU. Call on the MLX worker thread.
 
     MLX engines don't go through get_torch_device, so their loaders call this
-    before each load to honour the device preference and the self-test.
+    before each load to honour the device preference and the self-test. Like
+    blocked_reason, it waits for an in-flight startup self-test.
     """
     try:
         import mlx.core as mx
     except Exception:
         return
+    if _started:
+        _done.wait(PROBE_TIMEOUT_SECONDS + 5)
     wanted = mlx_device_wanted()
     try:
         mx.set_default_device(mx.gpu if wanted == "gpu" else mx.cpu)
@@ -502,18 +491,12 @@ def run_self_test(timeout: float = PROBE_TIMEOUT_SECONDS) -> dict[str, Any]:
         _started = True
         _done.clear()
     try:
-        detected = _detect_candidates()
-        candidates = [] if get_preference()[0] == "cpu" else detected
+        candidates = [] if get_preference()[0] == "cpu" else _detect_candidates()
         results = {c.device: _probe(c, timeout) for c in candidates}
         with _lock:
             _results.clear()
             _results.update(results)
             _checked_at = datetime.now(UTC).isoformat()
-        if any(c.device == "mlx" for c in detected):
-            try:
-                _on_mlx_thread(apply_mlx_device, timeout)
-            except Exception as exc:
-                logger.warning("Could not apply the MLX device after the self-test: %s", exc)
     finally:
         _done.set()
     return get_report()
