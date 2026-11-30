@@ -923,3 +923,76 @@ class CloudStatusResponse(BaseModel):
     key_prefix: Optional[str] = None
     connected_at: Optional[datetime] = None
     dashboard_url: str
+
+
+class SetupStatusResponse(BaseModel):
+    """First-run setup state: whether the wizard should open on launch."""
+
+    completed: bool
+    outcome: Optional[str] = None  # finished | skipped | existing_install
+    completed_at: Optional[datetime] = None
+    starter_tier: Optional[str] = None
+    starter_profile_id: Optional[str] = None
+
+
+class SetupCompleteRequest(BaseModel):
+    """Mark first-run setup finished or skipped."""
+
+    skipped: bool = False
+    starter_tier: Optional[str] = Field(default=None, pattern="^(light|balanced|best)$")
+    starter_profile_id: Optional[str] = None
+
+
+class SetupProbe(BaseModel):
+    """One row of the setup system check."""
+
+    id: str  # os | ram | disk | cache | accelerator | network
+    status: str  # ok | warn | error
+    value: Optional[str] = None  # short machine-readable summary, shown verbatim
+    detail: dict = Field(default_factory=dict)
+
+
+class SetupTierModel(BaseModel):
+    model_name: str
+    display_name: str
+    size_mb: float
+    licence: Optional[str] = None
+    commercial_use: Optional[bool] = None
+    downloaded: bool = False
+
+
+class SetupTierVoice(BaseModel):
+    engine: str
+    voice_id: str
+    name: str
+    language: str
+    model_size: Optional[str] = None
+
+
+class SetupTier(BaseModel):
+    """A starter-voice tier offered in the setup wizard."""
+
+    id: str  # light | balanced | best
+    models: List[SetupTierModel]
+    voice: SetupTierVoice
+    total_mb: float
+    remaining_mb: float  # what still needs downloading
+    ready: bool  # every model is already cached
+    disabled_reason: Optional[str] = None  # disk | offline | unavailable
+    unavailable_reason: Optional[str] = None
+
+
+class SetupCheckResponse(BaseModel):
+    """System check plus starter tiers sized for this machine."""
+
+    probes: List[SetupProbe]
+    accelerator: Optional[str] = None  # cuda | rocm | mps | mlx | xpu | directml | None (CPU)
+    accelerator_name: Optional[str] = None
+    accelerator_source: str = "health"  # self_test | health
+    ram_total_mb: Optional[float] = None
+    disk_free_mb: Optional[float] = None
+    cache_dir: str
+    online: bool
+    tiers: List[SetupTier]
+    recommended_tier: Optional[str] = None
+    checked_at: datetime

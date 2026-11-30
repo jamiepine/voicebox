@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### First run
+
+- **First-run setup that ends with a voice you can hear.** A fresh install opens a four-step setup before the main window: Check (system, memory, free disk, model folder, GPU or CPU, model host reachability, with Re-check), Starter voice (Light = Kokoro 82M, Balanced = Qwen CustomVoice 0.6B, Best = Qwen CustomVoice 1.7B, preselected from the check, each with sizes and licence badges and one Download button with %, MB, MB/s, ETA and Cancel), Privacy, and Try it, which renders a welcome line with the starter voice and plays it as soon as it's ready. On a CPU-only machine first audio takes three clicks, and every starter model is commercially licensed. Every step can be skipped; download failures show the error with Retry, Change folder and Open logs; tiers that don't fit the disk or need a download while offline are disabled with the reason. Installs that already have voices, generations or captures never see it, and Settings → General → Run setup again reopens it. The GPU row uses the accelerator self-test when the server has it. Backed by `GET /setup/status`, `GET /setup/check`, `POST /setup/starter-profile` and `POST /setup/complete`.
+
 ## [0.7.0] - 2026-11-30
 
 **The reach release.** 0.6 made Voicebox hold up; 0.7 takes it further out. You can now describe a voice in words and get a profile back, try OmniVoice's zero-shot cloning and attribute-based design across 23 languages, point any OpenAI client at Voicebox for speech, voices and transcription by changing one base URL, and give any MCP-aware agent eleven tools that can find, design and clone voices as well as speak. Dictation refinement and personalities can go to the LLM server of your choice, the CUDA and ROCm backends run natively on Linux, and stories export as chaptered M4B audiobooks. Every model now shows its licence, and the interface speaks Bengali and Vietnamese.

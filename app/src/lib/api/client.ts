@@ -22,6 +22,10 @@ import type {
   PersonalityTextResponse,
   ProfileSampleResponse,
   RocmStatus,
+  SetupCheck,
+  SetupCompleteRequest,
+  SetupStatus,
+  SetupTierId,
   StoryCreate,
   StoryDetailResponse,
   StoryItemBatchUpdate,
@@ -101,6 +105,29 @@ class ApiClient {
   // Health
   async getHealth(): Promise<HealthResponse> {
     return this.request<HealthResponse>('/health');
+  }
+
+  // First-run setup
+  async getSetupStatus(): Promise<SetupStatus> {
+    return this.request<SetupStatus>('/setup/status');
+  }
+
+  async getSetupCheck(refresh = false): Promise<SetupCheck> {
+    return this.request<SetupCheck>(`/setup/check${refresh ? '?refresh=true' : ''}`);
+  }
+
+  async createStarterProfile(tier: SetupTierId): Promise<VoiceProfileResponse> {
+    return this.request<VoiceProfileResponse>('/setup/starter-profile', {
+      method: 'POST',
+      body: JSON.stringify({ tier }),
+    });
+  }
+
+  async completeSetup(data: SetupCompleteRequest): Promise<SetupStatus> {
+    return this.request<SetupStatus>('/setup/complete', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 
   // Profiles

@@ -293,6 +293,26 @@ class MCPClientBinding(Base):
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
+class SetupState(Base):
+    """Singleton row recording whether first-run setup has been finished or skipped.
+
+    ``completed_at`` stays null until the user finishes or skips the setup
+    wizard. Installs that already hold profiles, generations or captures when
+    this row is first created are treated as returning users and marked
+    ``existing_install`` so they never see the wizard.
+    """
+
+    __tablename__ = "setup_state"
+
+    id = Column(Integer, primary_key=True, default=1)
+    completed_at = Column(DateTime, nullable=True)
+    outcome = Column(String, nullable=True)  # finished | skipped | existing_install
+    starter_tier = Column(String, nullable=True)
+    starter_profile_id = Column(String, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+
 class Capture(Base):
     """A single voice input capture (dictation, recording, or uploaded file).
 
