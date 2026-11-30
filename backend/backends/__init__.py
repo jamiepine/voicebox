@@ -880,8 +880,11 @@ _ACTIVITY_METHODS = (
     "transcribe",
 )
 _activity_lock = threading.Lock()
+_sweep_lock = threading.Lock()
 _active_calls = 0
 _sweeping = False
+# Calls whose caller was cancelled but whose work is still running.
+_detached_calls: set = set()
 
 
 def _track_activity(backend):
@@ -894,6 +897,14 @@ def _track_activity(backend):
     return backend
 
 
+def _release_call(task: "asyncio.Future") -> None:
+    global _active_calls
+    with _activity_lock:
+        _active_calls -= 1
+    if not task.cancelled():
+        task.exception()  # retrieved, so a detached failure isn't logged as unhandled
+
+
 def _counted(method):
     @functools.wraps(method)
     async def wrapper(*args, **kwargs):
@@ -904,11 +915,18 @@ def _counted(method):
                     _active_calls += 1
                     break
             await asyncio.sleep(0.05)
+        # The work runs as its own task and holds the reservation until it
+        # finishes. Cancelling the caller can't stop a worker thread the
+        # call is waiting on, so the model must stay loaded until it returns.
+        task = asyncio.ensure_future(method(*args, **kwargs))
+        task.add_done_callback(_release_call)
         try:
-            return await method(*args, **kwargs)
-        finally:
-            with _activity_lock:
-                _active_calls -= 1
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if not task.done():
+                _detached_calls.add(task)
+                task.add_done_callback(_detached_calls.discard)
+            raise
 
     return wrapper
 
@@ -920,6 +938,12 @@ def unload_all_loaded_models(poll_seconds: float = 0.2) -> list[str]:
     instances: constructing a backend resolves its device, which can wait on
     a running accelerator self-test. New model calls wait while it unloads.
     """
+    # One sweep at a time: a second one would reopen the gate when it finished.
+    with _sweep_lock:
+        return _sweep_when_idle(poll_seconds)
+
+
+def _sweep_when_idle(poll_seconds: float) -> list[str]:
     global _sweeping
     from ..utils.cache import clear_voice_prompt_memory_cache
 
