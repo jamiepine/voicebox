@@ -156,11 +156,20 @@ def _redact_log_arg(arg):
     return arg if redacted == text else redacted
 
 
+class _RedactedLogRecord(logging.LogRecord):
+    """A ``LogRecord`` whose rendered message is redacted as a whole."""
+
+    def getMessage(self) -> str:
+        return redact_secrets(super().getMessage())
+
+
 def redact_log_record(record: logging.LogRecord) -> logging.LogRecord:
     """Scrub secrets from a log record's message, args, traceback and stack.
 
     Args are redacted one by one so formatters that unpack ``record.args``
-    (uvicorn's access log) keep working.
+    (uvicorn's access log) keep working, and the rendered message is redacted
+    again so a secret split across format string and args (``"Bearer %s"``)
+    is caught too.
     """
     try:
         record.msg = _redact_log_arg(record.msg)
@@ -168,6 +177,14 @@ def redact_log_record(record: logging.LogRecord) -> logging.LogRecord:
             record.args = {k: _redact_log_arg(v) for k, v in record.args.items()}
         elif isinstance(record.args, tuple):
             record.args = tuple(_redact_log_arg(a) for a in record.args)
+        if record.args:
+            if type(record) is logging.LogRecord:
+                record.__class__ = _RedactedLogRecord
+            elif not isinstance(record, _RedactedLogRecord):
+                message = record.getMessage()
+                redacted = redact_secrets(message)
+                if redacted != message:
+                    record.msg, record.args = redacted, ()
         if record.exc_info and not record.exc_text:
             record.exc_text = logging.Formatter().formatException(record.exc_info)
         if record.exc_text:

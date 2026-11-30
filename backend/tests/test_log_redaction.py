@@ -118,6 +118,38 @@ def test_record_dict_args_and_objects_are_redacted():
     assert record.getMessage() == f"Config(key={REDACTED}) 1"
 
 
+@pytest.mark.parametrize(
+    ("msg", "args"),
+    [
+        ("Authorization: Bearer %s", ("opaqueTokenWithoutDigitsButLong",)),
+        ("Authorization: %s %s", ("Bearer", "abc123def456")),
+        ("headers: %(auth)s %(token)s", ({"auth": "Bearer", "token": "opaqueTokenWithoutDigitsButLong"},)),
+    ],
+)
+def test_secret_split_across_msg_and_args_is_redacted(msg, args):
+    record = redact_log_record(_record(msg, args))
+    message = record.getMessage()
+    assert "opaqueTokenWithoutDigitsButLong" not in message
+    assert "abc123def456" not in message
+    assert message.endswith(f"Bearer {REDACTED}")
+
+
+def test_split_secret_redacted_for_custom_record_classes():
+    class CustomRecord(logging.LogRecord):
+        pass
+
+    record = CustomRecord("x", logging.INFO, __file__, 1, "Bearer %s", ("opaqueTokenWithoutDigitsButLong",), None)
+    redact_log_record(record)
+    assert record.getMessage() == f"Bearer {REDACTED}"
+
+
+def test_redacted_record_still_pickles():
+    import pickle
+
+    record = redact_log_record(_record("Bearer %s", ("opaqueTokenWithoutDigitsButLong",)))
+    assert pickle.loads(pickle.dumps(record)).getMessage() == f"Bearer {REDACTED}"
+
+
 def test_non_string_msg_is_redacted():
     record = redact_log_record(_record(ValueError(f"bad key {GOOGLE_KEY}")))
     assert record.getMessage() == f"bad key {REDACTED}"
@@ -146,9 +178,12 @@ def test_child_logger_record_is_redacted(redacting_logging):
     child = logging.getLogger("backend.services.llm.child")
     child.propagate = True
     child.info("using key %s", OPENAI_PROJECT_KEY)
+    child.info("Authorization: Bearer %s", "opaqueTokenWithoutDigitsButLong")
     output = redacting_logging.getvalue()
     assert OPENAI_PROJECT_KEY not in output
+    assert "opaqueTokenWithoutDigitsButLong" not in output
     assert f"backend.services.llm.child using key {REDACTED}" in output
+    assert f"backend.services.llm.child Authorization: Bearer {REDACTED}" in output
 
 
 def test_logger_with_its_own_handler_configured_later_is_redacted(redacting_logging):
