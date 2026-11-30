@@ -20,6 +20,7 @@ from ..utils.hf_offline_patch import force_offline_if_cached
 from ..utils.progress import get_progress_manager
 from ..utils.hf_progress import HFProgressTracker, create_hf_progress_callback
 from ..utils.tasks import get_task_manager
+from ..utils.torch_compat import is_mps_available
 
 logger = logging.getLogger(__name__)
 
@@ -167,7 +168,7 @@ def get_torch_device(
             pass
 
     if allow_mps:
-        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        if is_mps_available(torch):
             return "mps"
 
     return "cpu"
@@ -232,7 +233,7 @@ def empty_device_cache(device: str) -> None:
         torch.cuda.empty_cache()
     elif device == "xpu" and hasattr(torch, "xpu"):
         torch.xpu.empty_cache()
-    elif device == "mps" and torch.backends.mps.is_available() and hasattr(torch.mps, "empty_cache"):
+    elif device == "mps" and is_mps_available(torch) and hasattr(torch.mps, "empty_cache"):
         torch.mps.empty_cache()
 
 

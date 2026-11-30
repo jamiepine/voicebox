@@ -9,6 +9,8 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from .utils.torch_compat import install_intel_mac_xpu_compat, is_mps_available
+
 
 class ColoredFormatter(logging.Formatter):
     """Custom formatter to add colors matching uvicorn's style."""
@@ -105,12 +107,16 @@ if not os.environ.get("MIOPEN_LOG_LEVEL"):
 import torch
 from fastapi import FastAPI
 
+if install_intel_mac_xpu_compat(torch):
+    logger.info("Intel macOS PyTorch has no XPU backend; installing unavailable XPU probe")
+
 from . import __version__, config, database
 from .services import tts, transcribe, llm
 from .database import get_db
 from .utils.platform_detect import get_backend_type
 from .utils.progress import get_progress_manager
 from .utils.request_guard import configure_request_security
+
 # Re-exported for backwards compatibility with callers importing it from here.
 from .utils.http import safe_content_disposition as safe_content_disposition
 from .services.task_queue import create_background_task, init_queue
@@ -222,7 +228,7 @@ def _get_gpu_status() -> str:
         if not compatible:
             label += " [UNSUPPORTED - see logs]"
         return label
-    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+    elif is_mps_available(torch):
         return "MPS (Apple Silicon)"
     elif backend_type == "mlx":
         return "Metal (Apple Silicon via MLX)"
