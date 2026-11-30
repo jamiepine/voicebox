@@ -7,6 +7,7 @@ defaults. Each has a ``get_*`` that lazily creates the row with defaults and
 an ``update_*`` that accepts a partial payload.
 """
 
+import logging
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -18,6 +19,7 @@ from ..utils.capture_chords import (
     default_toggle_to_talk_chord,
 )
 
+logger = logging.getLogger(__name__)
 
 SINGLETON_ID = 1
 
@@ -136,12 +138,33 @@ def update_generation_settings(db: Session, patch: dict[str, Any]) -> DBGenerati
     commit is enough. The one exception is ``device_preference``, which is
     pushed to the accelerator service so the next model load honours it.
     """
+    from . import accelerator
+
+    previous_device = accelerator.get_preference()[0]
     row = _get_or_create_generation_row(db)
     _apply_patch(row, patch)
     db.commit()
     db.refresh(row)
     if "device_preference" in patch:
-        from . import accelerator
-
         accelerator.set_settings_preference(row.device_preference)
+        if accelerator.get_preference()[0] != previous_device:
+            _unload_models_for_device_change()
     return row
+
+
+def _unload_models_for_device_change() -> None:
+    """Unload loaded models off the request thread so the next load lands on the new device.
+
+    Unloading can touch the GPU driver, which a running self-test may hold, so
+    it never runs on the event loop.
+    """
+    import threading
+
+    def sweep() -> None:
+        from ..backends import unload_all_loaded_models
+
+        unloaded = unload_all_loaded_models()
+        if unloaded:
+            logger.info("Unloaded %s after a device preference change", ", ".join(unloaded))
+
+    threading.Thread(target=sweep, name="device-change-unload", daemon=True).start()
