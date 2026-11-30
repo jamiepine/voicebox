@@ -43,6 +43,7 @@
 
 ### Interface
 
+- **Delete several generations at once.** A Select button above the history list turns on checkboxes; select rows one by one or with "Select all shown", then delete them together after one confirmation. Rows that are still generating can't be selected. — @mansoour ([#1244](https://github.com/jamiepine/voicebox/pull/1244); fixes [#534](https://github.com/jamiepine/voicebox/issues/534))
 - **Waiting generations show their place in the queue.** Generations run one at a time; a waiting one now reads "Queued, 2 ahead" instead of "Generating...", and only the running one animates. `GET /history` and `GET /history/{id}` return the new `queue_position` field (0 while running), and the list refreshes every few seconds while anything is waiting. — @mansoour ([#1243](https://github.com/jamiepine/voicebox/pull/1243))
 - **History shows how long each generation took.** Finished generations show the time next to their timestamp ("2:45 PM · took 1m 20s"), measured from leaving the queue to saved audio, including any model load. The new `generation_seconds` field is returned by `GET /history` and `GET /history/{id}`; generations made before this release show only the timestamp. — @mansoour ([#1242](https://github.com/jamiepine/voicebox/pull/1242))
 - **The sidebar logo goes to the home page.** The Voicebox logo at the top of the sidebar looked clickable but did nothing; it is now a link to the Generate page, labelled for screen readers. — @mansoour ([#1241](https://github.com/jamiepine/voicebox/pull/1241))
