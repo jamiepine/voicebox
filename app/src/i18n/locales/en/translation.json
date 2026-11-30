@@ -674,7 +674,9 @@
       "selected_other": "{{count}} selected",
       "selectAllShown": "Select all shown",
       "deleteSelected": "Delete selected",
-      "done": "Done"
+      "done": "Done",
+      "rowLabelSelected": "{{name}}, {{date}}. Selected. Press Enter to deselect.",
+      "rowLabelUnselected": "{{name}}, {{date}}. Not selected. Press Enter to select."
     },
     "bulkDelete": {
       "title_one": "Delete {{count}} generation?",
