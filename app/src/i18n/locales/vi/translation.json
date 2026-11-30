@@ -296,7 +296,7 @@
       "referenceRequired": "Cần có văn bản tham chiếu khi thêm mẫu âm thanh",
       "sampleRequired": "Cần có mẫu âm thanh",
       "referenceTextRequired": "Cần có văn bản tham chiếu",
-      "audioTooLong": "Âm thanh quá dài ({{duration}}). Thời lượng tối đa là {{max}}.",
+      "audioTooLong": "Âm thanh quá dài ({{duration}} giây). Thời lượng tối đa là {{max}} giây.",
       "audioFailed": "Không kiểm tra được tệp âm thanh. Hãy thử một tệp khác."
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "Cần có văn bản tham chiếu",
       "referenceTextRequiredDescription": "Hãy nhập văn bản tham chiếu cho mẫu âm thanh.",
       "invalidAudio": "Tệp âm thanh không hợp lệ",
-      "invalidAudioDescription": "Âm thanh dài {{duration}}, trong khi tối đa là {{max}}.",
+      "invalidAudioDescription": "Âm thanh dài {{duration}} giây, trong khi tối đa là {{max}} giây.",
       "validationError": "Lỗi kiểm tra dữ liệu",
       "rollbackFailed": "Hoàn tác thất bại",
       "rollbackFailedDescription": "Không xóa được hồ sơ vừa tạo sau khi tải mẫu âm thanh lỗi.",
