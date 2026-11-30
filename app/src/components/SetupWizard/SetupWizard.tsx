@@ -6,7 +6,7 @@ import voiceboxLogo from '@/assets/voicebox-logo.png';
 import { TitleBarDragRegion } from '@/components/TitleBarDragRegion';
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api/client';
-import type { SetupCheck, SetupTierId } from '@/lib/api/types';
+import type { SetupCheck, SetupTier, SetupTierId } from '@/lib/api/types';
 import { TOP_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { cn } from '@/lib/utils/cn';
 import { router } from '@/router';
@@ -16,7 +16,7 @@ import { CheckStep } from './CheckStep';
 import { formatMegabytes } from './format';
 import { PrivacyStep } from './PrivacyStep';
 import { StarterStep } from './StarterStep';
-import { TryStep } from './TryStep';
+import { TryStep, type WelcomeResult } from './TryStep';
 import { useStarterDownload } from './useStarterDownload';
 
 const STEPS = ['check', 'starter', 'privacy', 'try'] as const;
@@ -34,14 +34,27 @@ export function SetupWizard() {
   const queryClient = useQueryClient();
   const closeSetup = useSetupStore((s) => s.closeSetup);
   const setSelectedProfileId = useUIStore((s) => s.setSelectedProfileId);
+  const setSelectedEngine = useUIStore((s) => s.setSelectedEngine);
+  const setSelectedModelSize = useUIStore((s) => s.setSelectedModelSize);
   const [stepIndex, setStepIndex] = useState(0);
   const [visited, setVisited] = useState(0);
   const [selectedTier, setSelectedTier] = useState<SetupTierId | null>(null);
   const [tierTouched, setTierTouched] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
+  const [welcome, setWelcome] = useState<WelcomeResult | null>(null);
   const [leaving, setLeaving] = useState(false);
   const refreshNext = useRef(false);
   const { state: download, start, cancel } = useStarterDownload();
+
+  // Once a download starts, the selection is the user's: a later re-check
+  // (for example a GPU self-test finishing) must not swap the tier under it.
+  const startDownload = useCallback(
+    (target: SetupTier) => {
+      setTierTouched(true);
+      void start(target);
+    },
+    [start],
+  );
 
   const checkQuery = useQuery<SetupCheck, Error>({
     queryKey: CHECK_QUERY_KEY,
@@ -90,8 +103,11 @@ export function SetupWizard() {
   // Reaching "Try it" without a finished download starts it, so the first
   // sound still arrives.
   useEffect(() => {
-    if (step === 'try' && tier && !tierReady && download.phase === 'idle') void start(tier);
-  }, [step, tier, tierReady, download.phase, start]);
+    const otherTierDone = download.phase === 'done' && download.tierId !== tier?.id;
+    if (step === 'try' && tier && !tierReady && (download.phase === 'idle' || otherTierDone)) {
+      startDownload(tier);
+    }
+  }, [step, tier, tierReady, download.phase, download.tierId, startDownload]);
 
   const leave = useCallback(
     async (skipped: boolean, to?: string) => {
@@ -105,12 +121,25 @@ export function SetupWizard() {
       } catch {
         // Leaving must always work; the wizard can be reopened from Settings.
       }
-      if (profileId) setSelectedProfileId(profileId);
+      if (profileId && tier) {
+        setSelectedProfileId(profileId);
+        setSelectedEngine(tier.voice.engine);
+        setSelectedModelSize(tier.voice.model_size ?? null);
+      }
       await queryClient.invalidateQueries();
       if (to) await router.navigate({ to });
       closeSetup();
     },
-    [selectedTier, profileId, setSelectedProfileId, queryClient, closeSetup],
+    [
+      selectedTier,
+      tier,
+      profileId,
+      setSelectedProfileId,
+      setSelectedEngine,
+      setSelectedModelSize,
+      queryClient,
+      closeSetup,
+    ],
   );
 
   const recheck = () => {
@@ -123,7 +152,7 @@ export function SetupWizard() {
     if (tier && !tierReady && download.phase !== 'downloading') {
       primary = {
         label: t('setup.actions.download', { size: formatMegabytes(tier.remaining_mb) }),
-        onClick: () => void start(tier),
+        onClick: () => startDownload(tier),
         disabled: tier.disabled_reason !== null,
       };
     } else {
@@ -223,14 +252,20 @@ export function SetupWizard() {
                   }}
                   download={download}
                   onCancel={() => void cancel()}
-                  onRetry={() => tier && void start(tier)}
+                  onRetry={() => tier && startDownload(tier)}
                   onChangeFolder={() => void leave(true, '/models')}
                   onOpenLogs={() => void leave(true, '/settings/logs')}
                 />
               )}
               {step === 'privacy' && <PrivacyStep />}
               {step === 'try' && (
-                <TryStep tier={tier} download={download} onProfile={setProfileId} />
+                <TryStep
+                  tier={tier}
+                  download={download}
+                  onProfile={setProfileId}
+                  result={welcome}
+                  onResult={setWelcome}
+                />
               )}
             </div>
           </div>
