@@ -18,7 +18,7 @@
 ### GPU
 
 - **`/health` answers while the GPU self-test is running.** The startup self-test can hold the CUDA driver for up to 30 s, and `/health` (and MCP `voicebox_health`, which calls it) waited for it. It now returns at once with `accelerator.status: "pending"` and names the detected GPU, and it no longer runs on the event loop.
-- **Choosing CPU in the device setting takes effect at once.** After a GPU had passed the self-test, setting the device to CPU still reported `cuda` and left the GPU page's Active badge on, and an already loaded model stayed in VRAM until restart. The server now reports CPU and unloads loaded models, so the next load runs on CPU.
+- **Choosing CPU in the device setting takes effect at once.** After a GPU had passed the self-test, setting the device to CPU still reported `cuda` and left the GPU page's Active badge on, and an already loaded model stayed in VRAM until restart. The server now reports CPU and unloads loaded models as soon as no request is using them, so the next load runs on CPU and an in-flight generation or transcription finishes first.
 
 ## [0.7.0] - 2026-11-30
 
