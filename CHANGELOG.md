@@ -13,6 +13,7 @@
 
 ### Agents
 
+- **OpenAI-compatible voices, transcriptions and capability discovery.** `GET /v1/audio/voices` lists saved voice profiles and every built-in preset voice, and each returned id works as `voice` in `POST /v1/audio/speech`, which now also accepts presets as `<engine>:<voice_id>` (`kokoro:af_heart`). `POST /v1/audio/transcriptions` follows OpenAI's multipart contract on the local Whisper (`whisper-1` or a size such as `turbo`; `json`, `text`, `srt`, `vtt` and `verbose_json`), so the official `openai` SDK transcribes without code changes. `GET /.well-known/voicebox` returns a capability document with the `/v1` endpoints, the MCP URL, the auth mode and the supported formats. Every error under `/v1`, including unknown paths, wrong methods and Host/Origin rejections, now uses OpenAI's `{"error": {...}}` body, and the messages name the valid choices.
 - **Agent speech skips the markdown.** `POST /speak`, the MCP `voicebox_speak` tool and the OpenAI-compatible `POST /v1/audio/speech` now turn markdown into speakable text before synthesis: emphasis, inline-code backticks, heading and list markers, blockquotes and HTML tags are removed, links and images read as their text, bare URLs read as their host, table rows become sentences and fenced code blocks are skipped. Plain text passes through unchanged apart from whitespace, and `POST /generate` from the app is untouched.
 
 ### Native Linux GPU
