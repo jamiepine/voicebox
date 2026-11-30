@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Agents
+
+- **Agent speech skips the markdown.** `POST /speak`, the MCP `voicebox_speak` tool and the OpenAI-compatible `POST /v1/audio/speech` now turn markdown into speakable text before synthesis: emphasis, inline-code backticks, heading and list markers, blockquotes and HTML tags are removed, links and images read as their text, bare URLs read as their host, table rows become sentences and fenced code blocks are skipped. Plain text passes through unchanged apart from whitespace, and `POST /generate` from the app is untouched.
+
 ### Native Linux GPU
 
 - **GPU libraries over 2 GiB are published in parts.** GitHub rejects release assets of 2 GiB or more, and the Linux CUDA libs (2.6 GiB) and ROCm libs (5.1 GiB) archives are larger than that, so the release could not publish them and the Linux GPU download had nothing to fetch ([#1312](https://github.com/jamiepine/voicebox/issues/1312)). The packaging scripts now split any archive over 1900 MiB into `<archive>.part001`, `.part002`, …, and the CUDA and ROCm downloaders join the parts in order before they check the whole archive's `.sha256`. Releases without parts download as before.

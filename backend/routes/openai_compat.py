@@ -17,7 +17,8 @@ Request field mapping
     (``tts-1``, ``tts-1-hd``, ``gpt-4o-mini-tts``) are aliases for "the
     profile's configured engine", so unchanged client code works.
 ``input``
-    The text to speak, in the profile's language.
+    The text to speak, in the profile's language. Markdown is converted to
+    plain speakable text first (see ``backend/utils/speakable.py``).
 ``response_format``
     ``wav`` (default), ``mp3``, ``flac``, ``opus``, ``pcm`` (raw 16-bit
     little-endian mono at 24 kHz, as OpenAI defines it), ``aac`` (needs ffmpeg).
@@ -46,6 +47,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..utils.speakable import to_speakable
 
 logger = logging.getLogger(__name__)
 
@@ -319,6 +321,15 @@ async def _create_speech(request: Request, db: Session) -> Response:
             code="unsupported_format",
         )
 
+    text = to_speakable(data.input)
+    if not text:
+        raise OpenAIError(
+            400,
+            "Nothing left to speak in 'input' after removing markdown formatting.",
+            param="input",
+            code="empty_input",
+        )
+
     client_id = request.headers.get("X-Voicebox-Client-Id")
     profile = resolve_profile(data.voice or None, client_id, db)
     if profile is None:
@@ -374,7 +385,7 @@ async def _create_speech(request: Request, db: Session) -> Response:
     try:
         audio, sample_rate = await generate_chunked(
             tts_model,
-            data.input,
+            text,
             voice_prompt,
             language=getattr(profile, "language", None) or "en",
             instruct=data.instructions,
