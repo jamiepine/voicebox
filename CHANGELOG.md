@@ -9,7 +9,7 @@
 
 ### Documentation
 
-- **Linux download links point at the AppImage and deb.** The README download table, the docs home and Installation now link Linux users to the latest release's `Voicebox_<version>_amd64.AppImage` and `.deb`, with install steps, instead of saying Linux builds are coming soon. The GPU page says the Linux CUDA and ROCm backends download from Settings → GPU. The Linux data folder is corrected to `~/.local/share/sh.voicebox.app/`. Building from source is still linked.
+- **Linux download links point at the AppImage and deb.** The README download table, the docs home and Installation now link Linux users to the latest release's `Voicebox_<version>_amd64.AppImage` and `.deb`, with install steps (both update from inside the app; a deb update asks for your password through `pkexec`), instead of saying Linux builds are coming soon. The GPU page says the Linux CUDA and ROCm backends download from Settings → GPU. The Linux data folder is corrected to `~/.local/share/sh.voicebox.app/`. Building from source is still linked.
 
 ### First run
 
