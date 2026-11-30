@@ -43,6 +43,7 @@ def run_migrations(engine) -> None:
     _migrate_generation_versions(engine, inspector, tables)
     _migrate_capture_settings(engine, inspector, tables)
     _migrate_mcp_bindings(engine, inspector, tables)
+    _migrate_audiobook_chunks(engine, inspector, tables)
     _normalize_storage_paths(engine, tables)
     _migrate_add_indexes(engine, tables)
 
@@ -305,6 +306,116 @@ def _migrate_mcp_bindings(engine, inspector, tables: set[str]) -> None:
             )
 
 
+_AUDIOBOOK_CHUNK_COLUMNS = (
+    ("boundary", "boundary VARCHAR"),
+    ("temperature", "temperature FLOAT"),
+    ("auto_temperature", "auto_temperature FLOAT"),
+    ("temperature_locked", "temperature_locked BOOLEAN NOT NULL DEFAULT 0"),
+    ("temperature_note", "temperature_note VARCHAR"),
+    ("temperature_used", "temperature_used FLOAT"),
+    ("wer", "wer FLOAT"),
+    ("transcript", "transcript TEXT"),
+    ("stutter_cuts", "stutter_cuts TEXT"),
+    ("offset_seconds", "offset_seconds FLOAT"),
+)
+
+
+def _migrate_audiobook_chunks(engine, inspector, tables: set[str]) -> None:
+    """Audiobook v2: per-chunk boundary, temperature, Whisper QA and timeline columns.
+
+    ``boundary`` (what follows a chunk) is backfilled for chunks planned before it existed: the
+    last chunk of a chapter ends it, a chunk followed by a heading chunk ends a section, and a
+    planned pause of at least the old paragraph default (450 ms) marked a paragraph end.
+    """
+    if "audiobook_chunks" not in tables:
+        return
+    columns = _get_columns(inspector, "audiobook_chunks")
+    for name, column_sql in _AUDIOBOOK_CHUNK_COLUMNS:
+        if name not in columns:
+            _add_column(engine, "audiobook_chunks", column_sql, name)
+    _backfill_audiobook_boundaries(engine)
+    if "temperature_used" not in columns and {"audiobook_chapters", "audiobook_projects"} <= tables:
+        _backfill_audiobook_temperature_used(engine)
+
+
+def _backfill_audiobook_temperature_used(engine) -> None:
+    """Record the temperature v1 takes were made at: the project temperature, else the model default.
+
+    Without it, finished takes of a project with a temperature override would show as changed
+    (dirty) right after the upgrade.
+    """
+    with engine.connect() as conn:
+        projects = conn.execute(
+            text(
+                "SELECT p.id, p.settings FROM audiobook_projects p"
+                " WHERE EXISTS (SELECT 1 FROM audiobook_chapters c JOIN audiobook_chunks k"
+                " ON k.chapter_id = c.id WHERE c.project_id = p.id AND k.status = 'done')"
+            )
+        ).fetchall()
+        updated = 0
+        for project_id, raw_settings in projects:
+            temperature = 0.9  # Qwen3-TTS default
+            try:
+                stored = json.loads(raw_settings) if raw_settings else {}
+                value = stored.get("temperature") if isinstance(stored, dict) else None
+                if isinstance(value, int | float) and not isinstance(value, bool):
+                    temperature = float(value)
+            except (TypeError, ValueError):
+                pass
+            result = conn.execute(
+                text(
+                    "UPDATE audiobook_chunks SET temperature_used = :t"
+                    " WHERE status = 'done' AND temperature_used IS NULL AND chapter_id IN"
+                    " (SELECT id FROM audiobook_chapters WHERE project_id = :p)"
+                ),
+                {"t": temperature, "p": project_id},
+            )
+            updated += result.rowcount or 0
+        conn.commit()
+    if updated:
+        logger.info("Backfilled temperature_used on %d audiobook chunk(s)", updated)
+
+
+def _backfill_audiobook_boundaries(engine) -> None:
+    from ..utils.script_text import infer_boundary
+
+    with engine.connect() as conn:
+        chapter_ids = [
+            row[0]
+            for row in conn.execute(
+                text("SELECT DISTINCT chapter_id FROM audiobook_chunks WHERE boundary IS NULL")
+            )
+        ]
+        if not chapter_ids:
+            return
+        updated = 0
+        for chapter_id in chapter_ids:
+            rows = conn.execute(
+                text(
+                    "SELECT id, kind, pause_after_ms, boundary FROM audiobook_chunks"
+                    " WHERE chapter_id = :chapter_id ORDER BY chunk_index"
+                ),
+                {"chapter_id": chapter_id},
+            ).fetchall()
+            for i, (chunk_id, _kind, pause_after_ms, boundary) in enumerate(rows):
+                if boundary is not None:
+                    continue
+                next_kind = rows[i + 1][1] if i + 1 < len(rows) else None
+                inferred = infer_boundary(
+                    is_last=i == len(rows) - 1,
+                    next_kind=next_kind,
+                    pause_after_ms=pause_after_ms,
+                )
+                conn.execute(
+                    text("UPDATE audiobook_chunks SET boundary = :boundary WHERE id = :id"),
+                    {"boundary": inferred, "id": chunk_id},
+                )
+                updated += 1
+        conn.commit()
+    if updated:
+        logger.info("Backfilled boundary on %d audiobook chunk(s)", updated)
+
+
 def _supports_drop_column(engine) -> bool:
     """Whether ``ALTER TABLE … DROP COLUMN`` is supported by the dialect +
     runtime. Non-SQLite dialects (Postgres, MySQL) have supported it for
@@ -376,6 +487,8 @@ def _normalize_storage_paths(engine, tables: set[str]) -> None:
         ("generation_versions", "audio_path"),
         ("profile_samples", "audio_path"),
         ("profiles", "avatar_path"),
+        ("audiobook_chapters", "output_path"),
+        ("audiobook_chunks", "audio_path"),
     ]
 
     total_fixed = 0

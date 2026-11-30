@@ -1,6 +1,7 @@
 """ORM model definitions for the voicebox SQLite database."""
 
 from datetime import UTC, datetime
+import random
 import uuid
 
 from sqlalchemy import Column, String, Integer, Float, DateTime, Text, ForeignKey, Boolean, JSON
@@ -309,3 +310,88 @@ class Capture(Base):
     llm_model = Column(String, nullable=True)
     refinement_flags = Column(Text, nullable=True)  # JSON blob
     created_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
+
+
+class AudiobookProject(Base):
+    """A long-form narration project imported from a zip of chapter scripts.
+
+    ``profile_id`` and ``ref_sample_id`` carry no FK constraint on purpose:
+    a project outlives profile edits, and a dangling id simply surfaces as
+    "pick a voice" in the UI instead of blocking the profile delete.
+    """
+
+    __tablename__ = "audiobook_projects"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, nullable=False)
+    profile_id = Column(String, nullable=True)
+    ref_sample_id = Column(String, nullable=True)  # null = profile default (all samples)
+    engine = Column(String, nullable=False, default="qwen")
+    model_size = Column(String, nullable=False, default="1.7B")
+    language = Column(String, nullable=False, default="en")
+    seed = Column(Integer, nullable=False, default=lambda: random.randint(0, 2**31 - 1))
+    settings = Column(Text, nullable=True)  # JSON blob, see models.AudiobookSettings
+    source_filename = Column(String, nullable=True)
+    import_warnings = Column(Text, nullable=True)  # JSON list of strings
+    status = Column(String, nullable=False, default="draft", index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+
+class AudiobookChapter(Base):
+    """One chapter script of an audiobook project, generated as one audio file."""
+
+    __tablename__ = "audiobook_chapters"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id = Column(String, ForeignKey("audiobook_projects.id"), nullable=False, index=True)
+    chapter_index = Column(Integer, nullable=False, default=0)
+    include = Column(Boolean, nullable=False, default=True)
+    title = Column(String, nullable=False)
+    source_key = Column(String, nullable=True)
+    raw_text = Column(Text, nullable=False, default="")  # source paragraphs joined by "\n\n"
+    clean_text = Column(Text, nullable=False, default="")
+    changes = Column(Text, nullable=True)  # JSON list of {rule, before, after, paragraph}
+    warnings = Column(Text, nullable=True)  # JSON list of strings
+    words = Column(Integer, nullable=False, default=0)
+    chunks_total = Column(Integer, nullable=False, default=0)
+    chunks_done = Column(Integer, nullable=False, default=0)
+    # pending | queued | running | paused | interrupted | completed | failed
+    status = Column(String, nullable=False, default="pending", index=True)
+    output_path = Column(String, nullable=True)
+    duration = Column(Float, nullable=True)
+    error = Column(Text, nullable=True)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+    gen_seconds = Column(Float, nullable=False, default=0.0)  # wall time spent generating
+
+
+class AudiobookChunk(Base):
+    """A sentence-aligned slice of a chapter, synthesized in one TTS call."""
+
+    __tablename__ = "audiobook_chunks"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    chapter_id = Column(String, ForeignKey("audiobook_chapters.id"), nullable=False, index=True)
+    chunk_index = Column(Integer, nullable=False, default=0)
+    text = Column(Text, nullable=False)
+    kind = Column(String, nullable=False, default="body")  # heading | body
+    pause_after_ms = Column(Integer, nullable=False, default=0)
+    max_new_tokens = Column(Integer, nullable=True)
+    seed = Column(Integer, nullable=True)  # explicit override; null = project seed + chunk_index
+    status = Column(String, nullable=False, default="pending")  # pending | done | failed
+    attempts = Column(Integer, nullable=False, default=0)
+    audio_path = Column(String, nullable=True)
+    duration = Column(Float, nullable=True)
+    error = Column(Text, nullable=True)
+    # v2 (docs/plans/AUDIOBOOK_V2.md); added to existing databases by migrations._migrate_audiobook_chunks.
+    boundary = Column(String, nullable=True)  # sentence | paragraph | heading | end: what follows the chunk
+    temperature = Column(Float, nullable=True)  # sampling temperature; null = project/model default
+    auto_temperature = Column(Float, nullable=True)  # expressiveness-pass preset
+    temperature_locked = Column(Boolean, nullable=False, default=False)  # set by the user; the pass skips it
+    temperature_note = Column(String, nullable=True)
+    temperature_used = Column(Float, nullable=True)  # effective temperature of the stored take
+    wer = Column(Float, nullable=True)  # Whisper word error rate of the stored take
+    transcript = Column(Text, nullable=True)
+    stutter_cuts = Column(Text, nullable=True)  # JSON list of sample offsets; null = not analysed yet
+    offset_seconds = Column(Float, nullable=True)  # start time in the stitched chapter

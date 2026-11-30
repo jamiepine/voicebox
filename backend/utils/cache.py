@@ -18,8 +18,9 @@ def _get_cache_dir() -> Path:
     return config.get_cache_dir()
 
 
-# In-memory cache - can store dict (voice prompt) or tensor (legacy)
-_memory_cache: dict[str, Union[torch.Tensor, Dict[str, Any]]] = {}
+# In-memory cache - can store dict (voice prompt), tensor (legacy) or a backend's
+# live prompt object (e.g. Qwen's list of VoiceClonePromptItem)
+_memory_cache: dict[str, Any] = {}
 
 
 def get_cache_key(audio_path: str, reference_text: str) -> str:
@@ -76,21 +77,31 @@ def get_cached_voice_prompt(
 
 def cache_voice_prompt(
     cache_key: str,
-    voice_prompt: Union[torch.Tensor, Dict[str, Any]],
+    voice_prompt: Any,
+    disk_payload: Any = None,
+    write_disk: bool = True,
 ) -> None:
     """
     Cache voice prompt to memory and disk.
 
     Args:
         cache_key: Cache key
-        voice_prompt: Voice prompt (dict or tensor)
+        voice_prompt: Voice prompt (dict or tensor; any object for memory-only entries)
+        disk_payload: What to write to disk instead of ``voice_prompt``. Use it
+            when the live prompt holds objects ``torch.load(weights_only=True)``
+            cannot read back (e.g. dataclasses); it must be plain
+            dicts/lists/tensors/primitives.
+        write_disk: False to update only the in-memory cache.
     """
     # Store in memory
     _memory_cache[cache_key] = voice_prompt
 
+    if not write_disk:
+        return
+
     # Store on disk (torch.save can handle both dicts and tensors)
     cache_file = _get_cache_dir() / f"{cache_key}.prompt"
-    torch.save(voice_prompt, cache_file)
+    torch.save(voice_prompt if disk_payload is None else disk_payload, cache_file)
 
 
 def clear_voice_prompt_memory_cache() -> None:

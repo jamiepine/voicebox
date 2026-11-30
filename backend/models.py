@@ -869,3 +869,222 @@ class CloudStatusResponse(BaseModel):
     key_prefix: Optional[str] = None
     connected_at: Optional[datetime] = None
     dashboard_url: str
+
+
+# ─── Audiobook (long-form chapter generation) ──────────────────────────
+
+
+AUDIOBOOK_ENGINE_PATTERN = "^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice)$"
+AUDIOBOOK_LANGUAGE_PATTERN = "^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr)$"
+AUDIOBOOK_MODEL_SIZE_PATTERN = "^(1\\.7B|0\\.6B|1B|3B|default)$"
+
+
+class AudiobookSettings(BaseModel):
+    """Per-project text, chunking, sampling and mastering settings."""
+
+    target_chars: int = Field(default=400, ge=50, le=2000)
+    min_chars: int = Field(default=150, ge=0, le=2000)
+    max_chars: int = Field(default=600, ge=100, le=5000)
+    # Gaps are applied at stitch time from each chunk's boundary, so changing them only needs a restitch.
+    sentence_gap_ms: int = Field(default=550, ge=0, le=5000)
+    paragraph_gap_ms: int = Field(default=850, ge=0, le=5000)
+    heading_gap_ms: int = Field(default=1300, ge=0, le=10000)
+    stutter_pause_ms: int = Field(default=300, ge=0, le=1500)  # silence before a stutter's corrected word
+    auto_temperature: bool = True  # preset per-chunk temperatures with the expressiveness pass
+    temperature_base: float = Field(default=0.9, ge=0.3, le=1.5)
+    expressiveness: float = Field(default=1.0, ge=0.0, le=2.0)
+    temperature_min: float = Field(default=0.72, ge=0.3, le=1.5)
+    temperature_max: float = Field(default=1.05, ge=0.3, le=1.5)
+    verify_with_whisper: bool = True
+    max_wer: float = Field(default=0.15, ge=0.0, le=1.0)
+    stutter_style: Literal["drop", "comma", "ellipsis", "keep"] = "ellipsis"
+    expand_numbers: bool = True
+    expand_abbreviations: bool = True
+    split_fused_headings: bool = True
+    lexicon: dict[str, str] = Field(default_factory=dict)
+    temperature: float | None = Field(default=None, ge=0.05, le=2.0)
+    top_p: float | None = Field(default=None, gt=0.0, le=1.0)
+    top_k: int | None = Field(default=None, ge=1, le=1000)
+    repetition_penalty: float | None = Field(default=None, ge=1.0, le=2.0)
+    batch_size: int = Field(default=1, ge=1, le=4)
+    max_retries: int = Field(default=2, ge=0, le=5)
+    validate_duration: bool = True
+    target_lufs: float = Field(default=-18.0, ge=-40.0, le=-6.0)
+    apply_profile_effects: bool = True
+    output_format: Literal["wav", "mp3", "both"] = "wav"
+
+    @model_validator(mode="after")
+    def _check_ranges(self) -> "AudiobookSettings":
+        if not self.min_chars <= self.target_chars <= self.max_chars:
+            raise ValueError("Chunk sizes must satisfy min_chars <= target_chars <= max_chars")
+        if self.temperature_min > self.temperature_max:
+            raise ValueError("temperature_min must not exceed temperature_max")
+        if len(self.lexicon) > 1000:
+            raise ValueError("Lexicon is limited to 1000 entries")
+        for key, value in self.lexicon.items():
+            if not key.strip():
+                raise ValueError("Lexicon entries need a non-empty word")
+            if len(key) > 200 or len(value) > 200:
+                raise ValueError("Lexicon entries are limited to 200 characters")
+        return self
+
+
+class AudiobookProjectUpdate(BaseModel):
+    """Partial update of an audiobook project. ``ref_sample_id=""`` clears the reference sample."""
+
+    name: str | None = Field(None, min_length=1, max_length=200)
+    profile_id: str | None = None
+    ref_sample_id: str | None = None
+    engine: str | None = Field(None, pattern=AUDIOBOOK_ENGINE_PATTERN)
+    model_size: str | None = Field(None, pattern=AUDIOBOOK_MODEL_SIZE_PATTERN)
+    language: str | None = Field(None, pattern=AUDIOBOOK_LANGUAGE_PATTERN)
+    seed: int | None = Field(None, ge=0, le=2**31 - 1)
+    settings: dict[str, Any] | None = None
+
+
+class AudiobookReorderRequest(BaseModel):
+    """New chapter order: every chapter id of the project, in book order."""
+
+    chapter_ids: list[str]
+
+
+class AudiobookStartRequest(BaseModel):
+    """Chapters to generate; omitted = all included, not completed chapters."""
+
+    chapter_ids: list[str] | None = None
+
+
+class AudiobookChapterUpdate(BaseModel):
+    """Partial update of a chapter's title or inclusion."""
+
+    title: str | None = Field(None, min_length=1, max_length=300)
+    include: bool | None = None
+
+
+class AudiobookChapterTextUpdate(BaseModel):
+    """Edited clean script for a chapter (replans its chunks)."""
+
+    clean_text: str = Field(..., min_length=1, max_length=500000)
+
+
+class AudiobookChunkRegenerateRequest(BaseModel):
+    """Regenerate one chunk, optionally with edited text and/or a new seed."""
+
+    text: str | None = Field(None, min_length=1, max_length=5000)
+    seed: int | None = Field(None, ge=0, le=2**31 - 1)
+
+
+class AudiobookTemperatureItem(BaseModel):
+    """New temperature for one chunk; ``null`` unlocks it (back to the auto preset)."""
+
+    chunk_id: str
+    temperature: float | None = Field(None, ge=0.05, le=2.0)
+
+
+class AudiobookTemperaturesUpdate(BaseModel):
+    """Batch of per-chunk temperature edits from the equalizer."""
+
+    items: list[AudiobookTemperatureItem] = Field(..., max_length=10000)
+
+
+class AudiobookChange(BaseModel):
+    """One sanitizer edit, for the review UI."""
+
+    rule: str
+    before: str
+    after: str
+    paragraph: int
+
+
+class AudiobookChunk(BaseModel):
+    """A chunk of a chapter and its generation state."""
+
+    id: str
+    chunk_index: int
+    text: str
+    kind: str
+    pause_after_ms: int
+    seed: int
+    status: str
+    attempts: int
+    duration: float | None = None
+    error: str | None = None
+    has_audio: bool = False
+    # What follows the chunk: sentence | paragraph | heading | end.
+    boundary: str = "sentence"
+    temperature: float | None = None  # null = project temperature / model default
+    auto_temperature: float | None = None  # expressiveness-pass preset (null when auto is off)
+    temperature_locked: bool = False
+    temperature_note: str | None = None
+    temperature_used: float | None = None  # temperature of the stored take (null = pre-v2 take, 0.9)
+    effective_temperature: float = 0.9  # what the next take would use
+    is_dirty: bool = False  # done, but its take used a different temperature
+    wer: float | None = None
+    transcript: str | None = None
+    stutter_count: int = 0  # stutters in the text
+    stutter_cuts_count: int | None = None  # pauses found in the take; null = not analysed yet
+    offset_seconds: float | None = None  # start in the stitched chapter
+
+
+class AudiobookChapterSummary(BaseModel):
+    """Chapter row as shown in the project's chapter list (no texts)."""
+
+    id: str
+    chapter_index: int
+    include: bool
+    title: str
+    words: int
+    chunks_total: int
+    chunks_done: int
+    status: str
+    duration: float | None = None
+    error: str | None = None
+    has_audio: bool = False
+    warnings_count: int = 0
+    changes_count: int = 0
+    est_seconds: float = 0.0
+    gen_seconds: float | None = None
+    eta_seconds: float | None = None
+    dirty_count: int = 0  # done chunks whose take used a different temperature
+    avg_wer: float | None = None  # mean Whisper WER over chunks that have one
+
+
+class AudiobookChapterDetail(AudiobookChapterSummary):
+    """Full chapter: source text, sanitized text, change log and chunks."""
+
+    raw_text: str
+    clean_text: str
+    changes: list[AudiobookChange] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    chunks: list[AudiobookChunk] = Field(default_factory=list)
+
+
+class AudiobookProjectSummary(BaseModel):
+    """Project row for the project list."""
+
+    id: str
+    name: str
+    profile_id: str | None = None
+    profile_name: str | None = None
+    status: str
+    chapters_total: int
+    chapters_done: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class AudiobookProjectDetail(AudiobookProjectSummary):
+    """Project with settings and per-chapter progress (polled while generating)."""
+
+    ref_sample_id: str | None = None
+    engine: str
+    model_size: str
+    language: str
+    seed: int
+    settings: AudiobookSettings
+    source_filename: str | None = None
+    chapters: list[AudiobookChapterSummary] = Field(default_factory=list)
+    current_chapter_id: str | None = None
+    current_chunk_index: int | None = None
+    realtime_factor: float | None = None
+    import_warnings: list[str] = Field(default_factory=list)
