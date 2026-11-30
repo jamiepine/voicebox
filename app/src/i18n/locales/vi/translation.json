@@ -1238,6 +1238,11 @@
     "status": {
       "loaded": "Đã nạp"
     },
+    "licence": {
+      "tooltip": "Giấy phép trọng số: {{licence}}",
+      "nonCommercialLabel": "{{licence}} · Phi thương mại",
+      "nonCommercialTooltip": "Giấy phép trọng số: {{licence}}. Chỉ dùng cho mục đích phi thương mại: không dùng kết quả tạo ra cho mục đích thương mại."
+    },
     "storage": {
       "location": "Nơi lưu trữ",
       "open": "Mở",
