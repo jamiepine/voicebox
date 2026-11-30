@@ -20,6 +20,7 @@ import io
 import json
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -32,8 +33,8 @@ HEALTH_TIMEOUT_S = 30.0
 DEFAULT_PORT = 17493
 RECONNECT_TIMEOUT_S = 10.0
 INITIALIZED_NOTIFICATION = '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-# Raised before the server sent a response, so the request is safe to resend.
-RETRYABLE_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError)
+# Raised before the request reached the server, so it is safe to resend.
+RETRYABLE_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout)
 
 
 def _err(msg: str) -> None:
@@ -87,6 +88,9 @@ class _Session:
     id: str | None = None
     initialize: str | None = None
     initialized: str | None = None
+    # Set while a replayed handshake hasn't completed; the next message
+    # replays it before being forwarded.
+    stale: bool = False
 
 
 class _SessionLost(Exception):
@@ -140,12 +144,10 @@ async def _post(
     if sent_session:
         req_headers[SESSION_HEADER] = sent_session
 
-    responded = False
     try:
         async with client.stream(
             "POST", url, headers=req_headers, content=raw.encode("utf-8")
         ) as response:
-            responded = True
             if response.status_code >= 400:
                 body = await response.aread()
                 _err(
@@ -190,8 +192,6 @@ async def _post(
                         f"{body.decode('utf-8', errors='replace')[:200]}"
                     )
     except RETRYABLE_ERRORS as exc:
-        if responded:
-            raise
         raise _Unreachable(repr(exc)) from exc
 
 
@@ -203,6 +203,7 @@ async def _reinitialize(
 ) -> None:
     """Open a fresh session by replaying the client's handshake silently."""
     session.id = None
+    session.stale = True
     await _post(client, url, session.initialize, headers, session, emit=False)
     await _post(
         client,
@@ -212,6 +213,7 @@ async def _reinitialize(
         session,
         emit=False,
     )
+    session.stale = False
 
 
 async def _handle_request(
@@ -244,12 +246,19 @@ async def _handle_request(
         session.id = None
         session.initialize = raw
         session.initialized = None
+        session.stale = False
     elif method == "notifications/initialized":
         session.initialized = raw
 
     def fail(reason: str) -> None:
         if not is_notification:
             _write_error(request_id, f"Voicebox MCP proxy: {reason}")
+
+    if session.stale and session.initialize and method != "initialize":
+        # An earlier recovery failed: this message gets the one handshake
+        # replay instead of a fresh first attempt.
+        await _reconnect_and_send(client, url, raw, headers, session, method, fail)
+        return
 
     try:
         await _post(client, url, raw, headers, session, emit=True)
@@ -268,16 +277,31 @@ async def _handle_request(
     if isinstance(first_failure, _Unreachable) and health_url:
         await _wait_for_backend(client, health_url, RECONNECT_TIMEOUT_S)
 
+    if (
+        method != "initialize"
+        and session.initialize is None
+        and isinstance(first_failure, _SessionLost)
+    ):
+        fail("session expired before initialize was seen")
+        return
+    await _reconnect_and_send(client, url, raw, headers, session, method, fail)
+
+
+async def _reconnect_and_send(
+    client: httpx.AsyncClient,
+    url: str,
+    raw: str,
+    headers: dict[str, str],
+    session: _Session,
+    method: str | None,
+    fail: Callable[[str], None],
+) -> None:
+    """Replay the handshake when one is known, then send ``raw`` once."""
     try:
-        if method != "initialize":
-            if session.initialize is None:
-                if isinstance(first_failure, _SessionLost):
-                    fail("session expired before initialize was seen")
-                    return
-            else:
-                await _reinitialize(client, url, headers, session)
-                if method == "notifications/initialized":
-                    return  # already replayed by _reinitialize
+        if method != "initialize" and session.initialize is not None:
+            await _reinitialize(client, url, headers, session)
+            if method == "notifications/initialized":
+                return  # already replayed by _reinitialize
         await _post(client, url, raw, headers, session, emit=True)
     except _HttpError as exc:
         fail(f"got HTTP {exc.status} after reconnecting")
