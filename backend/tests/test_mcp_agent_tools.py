@@ -366,6 +366,31 @@ async def test_clone_voice_bad_audio_rolls_back_profile(mcp, sessions):
         assert db.query(VoiceProfile).filter_by(name="Sam").count() == 0
 
 
+async def test_clone_voice_sample_write_failure_rolls_back_profile(mcp, sessions, monkeypatch):
+    import backend.services.profiles as profiles_svc
+
+    def failing_save(audio, path, sr):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(profiles_svc, "save_audio", failing_save)
+    error = _error(
+        await _call(mcp, "voicebox_clone_voice", {"name": "Sam", "audio_base64": _wav_b64(), "ref_text": "Hi."})
+    )
+    assert error["code"] == "sample_save_failed"
+    assert error["type"] == "server_error"
+    assert "disk full" in error["message"]
+    with sessions() as db:
+        assert db.query(VoiceProfile).filter_by(name="Sam").count() == 0
+    retry = await _call(mcp, "voicebox_clone_voice", {"name": "Sam", "audio_base64": _wav_b64(), "ref_text": "Hi."})
+    assert _error(retry)["code"] == "sample_save_failed"
+
+
+async def test_list_voices_description_marks_engine_presets_http_only(mcp):
+    async with Client(mcp) as client:
+        tool = next(t for t in await client.list_tools() if t.name == "voicebox_list_voices")
+    assert "only as `voice` in POST /v1/audio/speech" in tool.description
+
+
 async def test_clone_voice_audio_path_loopback_only(mcp, sessions, tmp_path):
     clip = tmp_path / "clip.wav"
     clip.write_bytes(base64.b64decode(_wav_b64()))

@@ -172,9 +172,11 @@ def register_agent_tools(mcp: FastMCP) -> None:
     @mcp.tool(
         name="voicebox_list_voices",
         description=(
-            "List every voice voicebox_speak and POST /v1/audio/speech can use: saved voice profiles "
-            "(cloned, designed, preset) and the built-in preset voices of the Kokoro and Qwen CustomVoice "
-            "engines (ids like 'kokoro:af_heart'). Filter by `engine` or `kind`."
+            "List saved voice profiles (cloned, designed, preset) and the built-in preset voices of the "
+            "Kokoro and Qwen CustomVoice engines. Entries with source 'profile' work as voicebox_speak(profile=...). "
+            "Built-in entries (source 'engine', ids like 'kokoro:af_heart') work only as `voice` in "
+            "POST /v1/audio/speech; to speak one with voicebox_speak, save it as a preset profile in "
+            "Voicebox first. Filter by `engine` or `kind`."
         ),
     )
     async def voicebox_list_voices(
@@ -385,9 +387,17 @@ def register_agent_tools(mcp: FastMCP) -> None:
             )
             try:
                 sample = await profiles_service.add_profile_sample(profile.id, str(path), reference_text, db)
-            except ValueError as exc:
+            except Exception as exc:
+                db.rollback()
                 await profiles_service.delete_profile(profile.id, db)
-                raise tool_error(str(exc), code="invalid_audio", param="audio") from exc
+                if isinstance(exc, ValueError):
+                    raise tool_error(str(exc), code="invalid_audio", param="audio") from exc
+                raise tool_error(
+                    f"Could not save the voice sample: {exc}",
+                    code="sample_save_failed",
+                    param="audio",
+                    status="server_error",
+                ) from exc
         finally:
             db.close()
             if is_temp:

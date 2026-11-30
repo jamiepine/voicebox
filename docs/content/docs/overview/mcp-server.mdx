@@ -176,7 +176,9 @@ No args → `{ profiles: [{ id, name, voice_type, language, has_personality }] }
 `{ voices: [...], total }`. Each voice has the same fields as
 [`GET /v1/audio/voices`](#voices): `id`, `name`, `language`, `engine`,
 `kind` and `source`. Every `id` works as `voice` in `POST /v1/audio/speech`;
-profile names and ids also work as `profile` in `voicebox_speak`.
+saved profiles (`source: "profile"`) also work as `profile` in
+`voicebox_speak`. Built-in entries (`source: "engine"`) don't: save one as a
+preset profile in Voicebox first to speak it over MCP.
 
 ### `voicebox_list_languages`
 
@@ -246,7 +248,8 @@ as the [OpenAI-compatible routes](#errors), so an agent can branch on `code`:
 `name_taken`, `invalid_name`, `unsupported_language`,
 `invalid_description`, `invalid_audio_input`, `audio_path_not_allowed`,
 `file_not_found`, `file_too_large`, `invalid_audio`, `invalid_ref_text`,
-`model_not_downloaded`, `transcription_failed` and `engine_not_found`.
+`model_not_downloaded`, `transcription_failed`, `sample_save_failed` and
+`engine_not_found`.
 
 ## Voice resolution
 
