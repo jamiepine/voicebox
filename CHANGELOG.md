@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Models
+
+- **Licence badges for every model.** The Models page, the model detail dialog and the engine picker show each model's weights licence (Apache-2.0, MIT, Llama-3.2, CC-BY-NC) as a badge, and non-commercial models such as OmniVoice get an amber "Non-commercial" badge. The licence comes from the backend model registry through `GET /models/status` (`licence`, `commercial_use`), and README gains a "Model licences" table that a test keeps in step with it.
+
 ### Documentation
 
 - **README brought up to date for 0.7.** The engine count and tables now include OmniVoice (nine engines), a "What's new in 0.7" block sits near the top, the `/transcribe` example uses the real `file` and `model=turbo` form fields, the GPU table reflects the native Linux CUDA and ROCm backends, shipped Voice Design is off the roadmap, and the README and docs link the community Discord (discord.gg/StkzQasqPS) instead of a dead invite.

@@ -354,6 +354,8 @@ export interface ModelStatus {
   model_name: string;
   display_name: string;
   hf_repo_id?: string; // HuggingFace repository ID
+  licence?: string; // Weights licence, e.g. "Apache-2.0"
+  commercial_use?: boolean; // Whether the licence permits commercial use
   downloaded: boolean;
   downloading: boolean; // True if download is in progress
   size_mb?: number;

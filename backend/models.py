@@ -509,6 +509,8 @@ class ModelStatus(BaseModel):
     model_name: str
     display_name: str
     hf_repo_id: Optional[str] = None  # HuggingFace repository ID
+    licence: Optional[str] = None  # Weights licence, e.g. "Apache-2.0"
+    commercial_use: Optional[bool] = None  # Whether the licence permits commercial use
     downloaded: bool
     downloading: bool = False  # True if download is in progress
     size_mb: Optional[float] = None

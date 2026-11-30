@@ -55,6 +55,22 @@ WHISPER_HF_REPOS = {
 CHATTERBOX_MLX_S3_TOKENIZER_REPO = "mlx-community/S3TokenizerV2"
 
 
+# Weight licence of each model (where code and weights differ, the weights
+# licence), mapped to whether it permits commercial use. Llama 3.2 allows
+# commercial use under the conditions of the Llama 3.2 Community License.
+MODEL_LICENCES: dict[str, bool] = {
+    "Apache-2.0": True,
+    "MIT": True,
+    "Llama-3.2": True,
+    "CC-BY-NC": False,
+}
+
+
+def licence_allows_commercial_use(licence: str) -> Optional[bool]:
+    """Return whether a model licence permits commercial use, or None if unknown."""
+    return MODEL_LICENCES.get(licence)
+
+
 @dataclass
 class ModelConfig:
     """Declarative config for a downloadable model variant."""
@@ -63,6 +79,7 @@ class ModelConfig:
     display_name: str  # e.g. "LuxTTS (Fast, CPU-friendly)"
     engine: str  # e.g. "luxtts", "chatterbox"
     hf_repo_id: str  # e.g. "YatharthS/LuxTTS"
+    licence: str = ""  # weights licence, a key of MODEL_LICENCES
     # Extra HF repos the backend fetches at load time (e.g. a shared
     # tokenizer); download status and delete must account for them too.
     aux_hf_repo_ids: tuple[str, ...] = ()
@@ -282,6 +299,7 @@ def _get_qwen_model_configs() -> list[ModelConfig]:
             display_name="Qwen TTS 1.7B",
             engine="qwen",
             hf_repo_id=repo_1_7b,
+            licence="Apache-2.0",
             model_size="1.7B",
             size_mb=3500,
             retries_runaway=retries_runaway,
@@ -293,6 +311,7 @@ def _get_qwen_model_configs() -> list[ModelConfig]:
             display_name="Qwen TTS 0.6B",
             engine="qwen",
             hf_repo_id=repo_0_6b,
+            licence="Apache-2.0",
             model_size="0.6B",
             size_mb=1200,
             retries_runaway=retries_runaway,
@@ -310,6 +329,7 @@ def _get_qwen_custom_voice_configs() -> list[ModelConfig]:
             display_name="Qwen CustomVoice 1.7B",
             engine="qwen_custom_voice",
             hf_repo_id="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+            licence="Apache-2.0",
             model_size="1.7B",
             size_mb=3500,
             supports_instruct=True,
@@ -320,6 +340,7 @@ def _get_qwen_custom_voice_configs() -> list[ModelConfig]:
             display_name="Qwen CustomVoice 0.6B",
             engine="qwen_custom_voice",
             hf_repo_id="Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+            licence="Apache-2.0",
             model_size="0.6B",
             size_mb=1200,
             supports_instruct=True,
@@ -339,6 +360,7 @@ def _get_qwen_voice_design_configs() -> list[ModelConfig]:
             display_name="Qwen VoiceDesign 1.7B",
             engine="qwen_voice_design",
             hf_repo_id="Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+            licence="Apache-2.0",
             model_size="1.7B",
             size_mb=3500,
             supports_instruct=True,
@@ -369,6 +391,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="LuxTTS (Fast, CPU-friendly)",
             engine="luxtts",
             hf_repo_id="YatharthS/LuxTTS",
+            licence="Apache-2.0",
             size_mb=300,
             languages=["en"],
         ),
@@ -377,6 +400,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="Chatterbox TTS (Multilingual)",
             engine="chatterbox",
             hf_repo_id=chatterbox_repo,
+            licence="MIT",
             aux_hf_repo_ids=chatterbox_aux_repos,
             size_mb=chatterbox_size_mb,
             needs_trim=True,
@@ -416,6 +440,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="Chatterbox Turbo (English, Tags)",
             engine="chatterbox_turbo",
             hf_repo_id="ResembleAI/chatterbox-turbo",
+            licence="MIT",
             size_mb=1500,
             needs_trim=True,
             languages=["en"],
@@ -425,6 +450,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="TADA 1B (English)",
             engine="tada",
             hf_repo_id="HumeAI/tada-1b",
+            licence="Llama-3.2",
             model_size="1B",
             size_mb=4000,
             languages=["en"],
@@ -434,6 +460,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="TADA 3B Multilingual",
             engine="tada",
             hf_repo_id="HumeAI/tada-3b-ml",
+            licence="Llama-3.2",
             model_size="3B",
             size_mb=8000,
             languages=["en", "ar", "zh", "de", "es", "fr", "it", "ja", "pl", "pt"],
@@ -443,6 +470,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="Kokoro 82M",
             engine="kokoro",
             hf_repo_id="hexgrad/Kokoro-82M",
+            licence="Apache-2.0",
             size_mb=350,
             languages=["en", "es", "fr", "hi", "it", "pt", "ja", "zh"],
         ),
@@ -455,6 +483,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             display_name="OmniVoice (Multilingual, non-commercial)",
             engine="omnivoice",
             hf_repo_id="k2-fsa/OmniVoice",
+            licence="CC-BY-NC",
             size_mb=3300,
             supports_instruct=True,
             # OmniVoice covers 600+ languages; these are the ones already in
@@ -497,6 +526,7 @@ def _get_whisper_configs() -> list[ModelConfig]:
             display_name="Whisper Base",
             engine="whisper",
             hf_repo_id="openai/whisper-base",
+            licence="Apache-2.0",
             model_size="base",
         ),
         ModelConfig(
@@ -504,6 +534,7 @@ def _get_whisper_configs() -> list[ModelConfig]:
             display_name="Whisper Small",
             engine="whisper",
             hf_repo_id="openai/whisper-small",
+            licence="Apache-2.0",
             model_size="small",
         ),
         ModelConfig(
@@ -511,6 +542,7 @@ def _get_whisper_configs() -> list[ModelConfig]:
             display_name="Whisper Medium",
             engine="whisper",
             hf_repo_id="openai/whisper-medium",
+            licence="Apache-2.0",
             model_size="medium",
         ),
         ModelConfig(
@@ -518,6 +550,7 @@ def _get_whisper_configs() -> list[ModelConfig]:
             display_name="Whisper Large",
             engine="whisper",
             hf_repo_id="openai/whisper-large-v3",
+            licence="Apache-2.0",
             model_size="large",
         ),
         ModelConfig(
@@ -525,6 +558,7 @@ def _get_whisper_configs() -> list[ModelConfig]:
             display_name="Whisper Turbo",
             engine="whisper",
             hf_repo_id="openai/whisper-large-v3-turbo",
+            licence="MIT",
             model_size="turbo",
         ),
     ]
@@ -556,6 +590,7 @@ def _get_qwen_llm_configs() -> list[ModelConfig]:
             display_name="Qwen3 0.6B",
             engine="qwen_llm",
             hf_repo_id=repo_0_6,
+            licence="Apache-2.0",
             model_size="0.6B",
             size_mb=400 if backend_type == "mlx" else 1400,
             languages=common_languages,
@@ -565,6 +600,7 @@ def _get_qwen_llm_configs() -> list[ModelConfig]:
             display_name="Qwen3 1.7B",
             engine="qwen_llm",
             hf_repo_id=repo_1_7,
+            licence="Apache-2.0",
             model_size="1.7B",
             size_mb=1100 if backend_type == "mlx" else 3500,
             languages=common_languages,
@@ -574,6 +610,7 @@ def _get_qwen_llm_configs() -> list[ModelConfig]:
             display_name="Qwen3 4B",
             engine="qwen_llm",
             hf_repo_id=repo_4,
+            licence="Apache-2.0",
             model_size="4B",
             size_mb=2500 if backend_type == "mlx" else 8000,
             languages=common_languages,
