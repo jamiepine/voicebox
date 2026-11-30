@@ -852,6 +852,11 @@
           "profiles": "ボイス一覧",
           "history": "過去の生成"
         }
+      },
+      "runSetup": {
+        "title": "初回セットアップ",
+        "description": "このコンピューターをチェックし、スターターボイスを選んで、もう一度聞きます。",
+        "action": "セットアップを再実行"
       }
     },
     "generation": {
@@ -1304,5 +1309,111 @@
     "retry": "再試行",
     "retrying": "再試行中…",
     "openSettings": "プライバシー設定を開く"
+  },
+  "setup": {
+    "title": "Voicebox のセットアップ",
+    "subtitle": "いくつかの簡単なステップで最初のボイスを用意できます。どのステップもスキップできます。",
+    "stepOf": "ステップ {{current}}/{{total}}",
+    "steps": {
+      "check": "チェック",
+      "starter": "スターターボイス",
+      "privacy": "プライバシー",
+      "try": "試してみる"
+    },
+    "actions": {
+      "skip": "セットアップをスキップ",
+      "back": "戻る",
+      "continue": "続ける",
+      "finish": "Voicebox を開く",
+      "recheck": "再チェック",
+      "download": "{{size}} をダウンロード",
+      "useVoice": "このボイスを使う",
+      "cancel": "キャンセル",
+      "retry": "再試行",
+      "changeFolder": "フォルダーを変更",
+      "openLogs": "ログを開く"
+    },
+    "check": {
+      "title": "このコンピューターをチェックしています",
+      "description": "Voicebox がハードウェアを確認し、このコンピューターで快適に動く音声エンジンを選びます。",
+      "running": "チェック中…",
+      "failed": "チェックを実行できませんでした: {{error}}",
+      "probe": {
+        "os": "システム",
+        "ram": "メモリ",
+        "disk": "ディスク空き容量",
+        "cache": "モデルフォルダー",
+        "accelerator": "アクセラレーター",
+        "network": "モデルのダウンロード"
+      },
+      "ramLow": "{{value}} · 8 GB 未満のため、軽量エンジンを使用します",
+      "cacheWritable": "書き込み可能",
+      "cacheNotWritable": "ここには書き込めません: {{error}}",
+      "diskLow": "{{value}} · モデルのダウンロードには容量が少なめです",
+      "cpuOnly": "CPU で動作します。1 文あたり数秒かかります。軽量エンジンを選んでおきました。",
+      "selfTestFailed": "GPU のセルフテストに失敗したため、Voicebox は CPU を使用します。{{reason}}",
+      "selfTestPending": "GPU をテスト中…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms、ダウンロードが遅くなる可能性があります",
+      "networkOffline": "{{host}} に接続できません。ダウンロード済みのモデルは引き続き使用できます。"
+    },
+    "starter": {
+      "title": "スターターボイスを選択",
+      "description": "このコンピューターに合ったティアを選んでおきました。スターターボイスはすべて商用利用が可能です。",
+      "recommended": "おすすめ",
+      "tiers": {
+        "light": {
+          "name": "ライト",
+          "summary": "CPU のみの環境を含め、どのコンピューターでも高速です。"
+        },
+        "balanced": {
+          "name": "バランス",
+          "summary": "より自然な話し方。GPU があると最適です。"
+        },
+        "best": {
+          "name": "ベスト",
+          "summary": "最高の品質。高性能な GPU と多めのディスク容量が必要です。"
+        }
+      },
+      "voice": "ボイス: {{name}}",
+      "commercialOk": "商用利用可",
+      "nonCommercial": "非商用",
+      "totalDownload": "ダウンロード: {{size}}",
+      "alreadyDownloaded": "ダウンロード済み",
+      "needsDisk": "{{needed}} 必要です（空き容量 {{free}}）",
+      "needsNetwork": "ダウンロードにはインターネット接続が必要です",
+      "unavailable": "このコンピューターでは利用できません",
+      "offlineNothing": "オフラインで、スターターボイスはまだダウンロードされていません。今はスキップして、後で「モデル」からダウンロードしてください。",
+      "downloading": "{{name}} をダウンロード中…",
+      "progress": "{{percent}}% · {{done}} / {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "残り {{eta}}",
+      "connecting": "接続中…",
+      "downloadDone": "ダウンロードが完了しました。スターターボイスの準備ができました。",
+      "downloadFailed": "ダウンロードに失敗しました",
+      "folderHint": "モデルは {{path}} に保存されます。ログは「設定 → サーバーログ」で確認できます。",
+      "continueWhileDownloading": "ダウンロード中も先に進めます。"
+    },
+    "privacy": {
+      "title": "音声はこのコンピューターの外に出ません",
+      "local": "テキスト、録音、ボイスはすべてこのコンピューター上で処理・保存されます。何もアップロードされません。",
+      "network": "Voicebox がインターネットに接続するのは、選んだモデルのダウンロード時と、デスクトップアプリでのアップデート確認時だけです。",
+      "noAccount": "アカウントの作成は不要で、オフにすべき利用状況のトラッキングもありません。"
+    },
+    "try": {
+      "title": "あいさつしてみましょう",
+      "description": "スターターボイスが短い歓迎メッセージを読み上げます。",
+      "waitingDownload": "ボイスのダウンロード完了を待っています…",
+      "preparing": "ボイスを準備中…",
+      "generating": "読み上げ中…",
+      "renderedIn": "{{seconds}} 秒で生成",
+      "play": "もう一度再生",
+      "failed": "うまくいきませんでした: {{error}}",
+      "noVoice": "スターターボイスがまだありません。戻って選ぶか、Voicebox を開いて後でダウンロードしてください。",
+      "sttTitle": "ディクテーションのチェック",
+      "sttAction": "サンプルを再生",
+      "sttRunning": "文字起こし中…",
+      "sttResult": "認識結果: 「{{text}}」"
+    }
   }
 }

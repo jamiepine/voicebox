@@ -9,6 +9,17 @@ This guide will walk you through creating your first voice profile and generatin
 
 Make sure you have [installed Voicebox](/overview/installation) and launched the app.
 
+## First-run setup
+
+On first launch Voicebox opens a short setup before the main window. It has four steps, and **Skip setup** leaves it at any point:
+
+1. **Check** looks at this computer: system, memory, free disk and whether the model folder is writable, the GPU (or CPU only), and whether the model host can be reached. **Re-check** runs it again.
+2. **Starter voice** offers three tiers sized for the hardware: **Light** (Kokoro 82M, about 350 MB), **Balanced** (Qwen CustomVoice 0.6B) and **Best** (Qwen CustomVoice 1.7B). A CPU-only machine or one with under 8 GB of memory starts on Light; a machine with a working GPU starts on Balanced. Every starter model is licensed for commercial use. A tier that needs more disk than you have, or a download while you're offline, is disabled with the reason.
+3. **Privacy** explains what stays on this computer.
+4. **Try it** reads a welcome line with the starter voice and plays it as soon as it's ready.
+
+On a CPU-only machine that's three clicks: **Continue**, **Download**, **Continue**. The starter voice is added to your voices as a preset profile. Setup doesn't open again once you finish or skip it, and installs that already had voices or generations never see it. To run it again, open **Settings → General → Run setup again**.
+
 ## Step 1: Create a Voice Profile
 
 Voice profiles are the foundation of Voicebox. Each profile contains voice samples that the AI uses to clone the voice.

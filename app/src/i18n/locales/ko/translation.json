@@ -852,6 +852,11 @@
           "profiles": "음성 목록",
           "history": "과거 생성물"
         }
+      },
+      "runSetup": {
+        "title": "첫 실행 설정",
+        "description": "이 컴퓨터를 확인하고, 시작 음성을 고르고, 다시 들어 봅니다.",
+        "action": "설정 다시 실행"
       }
     },
     "generation": {
@@ -1313,5 +1318,111 @@
     "retry": "다시 시도",
     "retrying": "시도 중…",
     "openSettings": "개인 정보 설정 열기"
+  },
+  "setup": {
+    "title": "Voicebox 설정",
+    "subtitle": "몇 단계만 거치면 첫 음성이 준비됩니다. 어떤 단계든 건너뛸 수 있습니다.",
+    "stepOf": "{{total}}단계 중 {{current}}단계",
+    "steps": {
+      "check": "확인",
+      "starter": "시작 음성",
+      "privacy": "개인정보 보호",
+      "try": "사용해 보기"
+    },
+    "actions": {
+      "skip": "설정 건너뛰기",
+      "back": "뒤로",
+      "continue": "계속",
+      "finish": "Voicebox 열기",
+      "recheck": "다시 확인",
+      "download": "{{size}} 다운로드",
+      "useVoice": "이 음성 사용",
+      "cancel": "취소",
+      "retry": "다시 시도",
+      "changeFolder": "폴더 변경",
+      "openLogs": "로그 열기"
+    },
+    "check": {
+      "title": "이 컴퓨터를 확인하는 중",
+      "description": "Voicebox가 하드웨어를 확인해 이 컴퓨터에서 잘 작동하는 음성 엔진을 고릅니다.",
+      "running": "확인 중…",
+      "failed": "확인을 실행할 수 없습니다: {{error}}",
+      "probe": {
+        "os": "시스템",
+        "ram": "메모리",
+        "disk": "디스크 여유 공간",
+        "cache": "모델 폴더",
+        "accelerator": "가속기",
+        "network": "모델 다운로드"
+      },
+      "ramLow": "{{value}} · 8GB 미만이라 가벼운 엔진을 사용합니다",
+      "cacheWritable": "쓰기 가능",
+      "cacheNotWritable": "여기에 쓸 수 없습니다: {{error}}",
+      "diskLow": "{{value}} · 모델을 다운로드하기에 빠듯합니다",
+      "cpuOnly": "CPU에서 실행됩니다. 문장마다 몇 초씩 걸릴 수 있습니다. 가벼운 엔진을 골라 두었습니다.",
+      "selfTestFailed": "GPU 자체 테스트에 실패해 Voicebox가 CPU를 사용합니다. {{reason}}",
+      "selfTestPending": "GPU 테스트 중…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, 다운로드가 느릴 수 있습니다",
+      "networkOffline": "{{host}}에 연결할 수 없습니다. 이미 다운로드한 모델은 계속 사용할 수 있습니다."
+    },
+    "starter": {
+      "title": "시작 음성 고르기",
+      "description": "이 컴퓨터에 맞는 등급을 골라 두었습니다. 모든 시작 음성은 상업적 용도로 사용할 수 있습니다.",
+      "recommended": "추천",
+      "tiers": {
+        "light": {
+          "name": "가벼움",
+          "summary": "CPU만 있는 컴퓨터를 포함해 어떤 컴퓨터에서도 빠릅니다."
+        },
+        "balanced": {
+          "name": "균형",
+          "summary": "더 자연스러운 음성. GPU에서 가장 좋습니다."
+        },
+        "best": {
+          "name": "최고",
+          "summary": "최고 품질. 강력한 GPU와 더 많은 디스크 공간이 필요합니다."
+        }
+      },
+      "voice": "음성: {{name}}",
+      "commercialOk": "상업적 사용 가능",
+      "nonCommercial": "비상업적 용도",
+      "totalDownload": "다운로드: {{size}}",
+      "alreadyDownloaded": "이미 다운로드됨",
+      "needsDisk": "{{needed}} 필요, 현재 {{free}} 사용 가능",
+      "needsNetwork": "다운로드하려면 인터넷 연결이 필요합니다",
+      "unavailable": "이 컴퓨터에서는 사용할 수 없습니다",
+      "offlineNothing": "오프라인 상태이며 아직 다운로드한 시작 음성이 없습니다. 지금은 건너뛰고 나중에 모델에서 다운로드하세요.",
+      "downloading": "{{name}} 다운로드 중…",
+      "progress": "{{percent}}% · {{total}} 중 {{done}}",
+      "speed": "{{speed}}/s",
+      "eta": "{{eta}} 남음",
+      "connecting": "연결 중…",
+      "downloadDone": "다운로드했습니다. 시작 음성이 준비되었습니다.",
+      "downloadFailed": "다운로드 실패",
+      "folderHint": "모델은 {{path}}에 저장됩니다. 로그는 설정 → 서버 로그에서 볼 수 있습니다.",
+      "continueWhileDownloading": "다운로드하는 동안 계속 진행할 수 있습니다."
+    },
+    "privacy": {
+      "title": "음성은 이 컴퓨터를 벗어나지 않습니다",
+      "local": "텍스트, 녹음, 음성은 모두 이 컴퓨터에서 처리되고 저장됩니다. 아무것도 업로드되지 않습니다.",
+      "network": "Voicebox는 선택한 모델을 다운로드할 때와 데스크톱 앱에서 업데이트를 확인할 때만 인터넷에 연결합니다.",
+      "noAccount": "만들어야 할 계정도, 꺼야 할 사용 추적도 없습니다."
+    },
+    "try": {
+      "title": "인사해 보기",
+      "description": "시작 음성이 짧은 환영 인사를 읽어 줍니다.",
+      "waitingDownload": "음성 다운로드가 끝나기를 기다리는 중…",
+      "preparing": "음성 준비 중…",
+      "generating": "말하는 중…",
+      "renderedIn": "{{seconds}}초 만에 생성됨",
+      "play": "다시 재생",
+      "failed": "실패했습니다: {{error}}",
+      "noVoice": "아직 시작 음성이 없습니다. 뒤로 가서 하나를 고르거나, Voicebox를 열고 나중에 다운로드하세요.",
+      "sttTitle": "받아쓰기 확인",
+      "sttAction": "샘플 다시 재생",
+      "sttRunning": "변환 중…",
+      "sttResult": "인식 결과: “{{text}}”"
+    }
   }
 }

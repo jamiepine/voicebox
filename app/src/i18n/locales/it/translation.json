@@ -852,6 +852,11 @@
           "profiles": "Elenca voci",
           "history": "Generazioni passate"
         }
+      },
+      "runSetup": {
+        "title": "Configurazione iniziale",
+        "description": "Verifica questo computer, scegli una voce iniziale e riascoltala.",
+        "action": "Esegui di nuovo la configurazione"
       }
     },
     "generation": {
@@ -1313,5 +1318,111 @@
     "retry": "Riprova",
     "retrying": "Nuovo tentativo…",
     "openSettings": "Apri impostazioni privacy"
+  },
+  "setup": {
+    "title": "Configura Voicebox",
+    "subtitle": "Pochi passaggi veloci per la tua prima voce. Puoi saltare quelli che vuoi.",
+    "stepOf": "Passaggio {{current}} di {{total}}",
+    "steps": {
+      "check": "Verifica",
+      "starter": "Voce iniziale",
+      "privacy": "Privacy",
+      "try": "Prova"
+    },
+    "actions": {
+      "skip": "Salta configurazione",
+      "back": "Indietro",
+      "continue": "Continua",
+      "finish": "Apri Voicebox",
+      "recheck": "Ricontrolla",
+      "download": "Scarica {{size}}",
+      "useVoice": "Usa questa voce",
+      "cancel": "Annulla",
+      "retry": "Riprova",
+      "changeFolder": "Cambia cartella",
+      "openLogs": "Apri log"
+    },
+    "check": {
+      "title": "Verifica di questo computer",
+      "description": "Voicebox esamina il tuo hardware per scegliere un motore vocale che funzioni bene qui.",
+      "running": "Verifica in corso…",
+      "failed": "Impossibile eseguire la verifica: {{error}}",
+      "probe": {
+        "os": "Sistema",
+        "ram": "Memoria",
+        "disk": "Spazio libero",
+        "cache": "Cartella modelli",
+        "accelerator": "Acceleratore",
+        "network": "Download dei modelli"
+      },
+      "ramLow": "{{value}} · meno di 8 GB, quindi useremo un motore leggero",
+      "cacheWritable": "Scrivibile",
+      "cacheNotWritable": "Impossibile scrivere qui: {{error}}",
+      "diskLow": "{{value}} · al limite per scaricare i modelli",
+      "cpuOnly": "Funziona sulla CPU. Aspettati qualche secondo per frase. Abbiamo scelto per te un motore leggero.",
+      "selfTestFailed": "Il test della GPU non è riuscito, quindi Voicebox usa la CPU. {{reason}}",
+      "selfTestPending": "Test della GPU in corso…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, i download potrebbero essere lenti",
+      "networkOffline": "Impossibile raggiungere {{host}}. Puoi comunque usare i modelli già scaricati."
+    },
+    "starter": {
+      "title": "Scegli una voce iniziale",
+      "description": "Abbiamo scelto il livello più adatto a questo computer. Tutte le voci iniziali hanno una licenza per uso commerciale.",
+      "recommended": "Consigliato",
+      "tiers": {
+        "light": {
+          "name": "Leggero",
+          "summary": "Veloce su qualsiasi computer, anche solo con CPU."
+        },
+        "balanced": {
+          "name": "Bilanciato",
+          "summary": "Parlato più naturale. Ideale con una GPU."
+        },
+        "best": {
+          "name": "Migliore",
+          "summary": "Qualità massima. Richiede una GPU potente e più spazio su disco."
+        }
+      },
+      "voice": "Voce: {{name}}",
+      "commercialOk": "Uso commerciale consentito",
+      "nonCommercial": "Non commerciale",
+      "totalDownload": "Download: {{size}}",
+      "alreadyDownloaded": "Già scaricata",
+      "needsDisk": "Richiede {{needed}}, disponibili {{free}}",
+      "needsNetwork": "Serve una connessione per il download",
+      "unavailable": "Non disponibile su questo computer",
+      "offlineNothing": "Sei offline e non hai ancora scaricato nessuna voce iniziale. Salta per ora e scaricane una più tardi da Modelli.",
+      "downloading": "Download di {{name}}…",
+      "progress": "{{percent}}% · {{done}} di {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "Mancano {{eta}}",
+      "connecting": "Connessione…",
+      "downloadDone": "Download completato. La tua voce iniziale è pronta.",
+      "downloadFailed": "Download non riuscito",
+      "folderHint": "I modelli vengono salvati in {{path}}. I log si trovano in Impostazioni → Log del server.",
+      "continueWhileDownloading": "Puoi continuare durante il download."
+    },
+    "privacy": {
+      "title": "La tua voce resta su questo computer",
+      "local": "Testi, registrazioni e voci vengono elaborati e salvati su questo computer. Non viene caricato nulla.",
+      "network": "Voicebox si connette a internet solo per scaricare i modelli che scegli e, nell'app desktop, per cercare aggiornamenti.",
+      "noAccount": "Non c'è nessun account da creare e nessun tracciamento dell'utilizzo da disattivare."
+    },
+    "try": {
+      "title": "Saluta",
+      "description": "La tua voce iniziale legge un breve messaggio di benvenuto.",
+      "waitingDownload": "In attesa che la voce finisca di scaricarsi…",
+      "preparing": "Preparazione della voce…",
+      "generating": "Sto parlando…",
+      "renderedIn": "Generato in {{seconds}} s",
+      "play": "Riascolta",
+      "failed": "Non ha funzionato: {{error}}",
+      "noVoice": "Non c'è ancora una voce iniziale. Torna indietro per sceglierne una, oppure apri Voicebox e scaricane una più tardi.",
+      "sttTitle": "Prova di dettatura",
+      "sttAction": "Riproduci un campione",
+      "sttRunning": "Trascrizione in corso…",
+      "sttResult": "Sentito: «{{text}}»"
+    }
   }
 }

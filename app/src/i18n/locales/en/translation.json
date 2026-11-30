@@ -877,6 +877,11 @@
           "profiles": "List voices",
           "history": "Past generations"
         }
+      },
+      "runSetup": {
+        "title": "First-run setup",
+        "description": "Check this computer, pick a starter voice and hear it again.",
+        "action": "Run setup again"
       }
     },
     "generation": {
@@ -1363,5 +1368,111 @@
     "retry": "Try again",
     "retrying": "Trying…",
     "openSettings": "Open privacy settings"
+  },
+  "setup": {
+    "title": "Set up Voicebox",
+    "subtitle": "A few quick steps to your first voice. You can skip any of them.",
+    "stepOf": "Step {{current}} of {{total}}",
+    "steps": {
+      "check": "Check",
+      "starter": "Starter voice",
+      "privacy": "Privacy",
+      "try": "Try it"
+    },
+    "actions": {
+      "skip": "Skip setup",
+      "back": "Back",
+      "continue": "Continue",
+      "finish": "Open Voicebox",
+      "recheck": "Re-check",
+      "download": "Download {{size}}",
+      "useVoice": "Use this voice",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "changeFolder": "Change folder",
+      "openLogs": "Open logs"
+    },
+    "check": {
+      "title": "Checking this computer",
+      "description": "Voicebox looks at your hardware to pick a voice engine that runs well here.",
+      "running": "Checking…",
+      "failed": "The check could not run: {{error}}",
+      "probe": {
+        "os": "System",
+        "ram": "Memory",
+        "disk": "Free disk",
+        "cache": "Model folder",
+        "accelerator": "Accelerator",
+        "network": "Model downloads"
+      },
+      "ramLow": "{{value}} · under 8 GB, so we'll use a light engine",
+      "cacheWritable": "Writable",
+      "cacheNotWritable": "Can't write here: {{error}}",
+      "diskLow": "{{value}} · tight for model downloads",
+      "cpuOnly": "Runs on CPU. Expect several seconds per sentence. We picked a light engine for you.",
+      "selfTestFailed": "GPU self-test failed, so Voicebox uses the CPU. {{reason}}",
+      "selfTestPending": "Testing the GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, downloads may be slow",
+      "networkOffline": "Can't reach {{host}}. You can still use models that are already downloaded."
+    },
+    "starter": {
+      "title": "Pick a starter voice",
+      "description": "We picked the tier that suits this computer. Every starter voice is licensed for commercial use.",
+      "recommended": "Recommended",
+      "tiers": {
+        "light": {
+          "name": "Light",
+          "summary": "Fast on any computer, including CPU-only."
+        },
+        "balanced": {
+          "name": "Balanced",
+          "summary": "More natural speech. Best with a GPU."
+        },
+        "best": {
+          "name": "Best",
+          "summary": "Highest quality. Needs a strong GPU and more disk."
+        }
+      },
+      "voice": "Voice: {{name}}",
+      "commercialOk": "Commercial OK",
+      "nonCommercial": "Non-commercial",
+      "totalDownload": "Download: {{size}}",
+      "alreadyDownloaded": "Already downloaded",
+      "needsDisk": "Needs {{needed}}, you have {{free}}",
+      "needsNetwork": "Needs a connection to download",
+      "unavailable": "Not available on this computer",
+      "offlineNothing": "You're offline and no starter voice is downloaded yet. Skip for now and download one later from Models.",
+      "downloading": "Downloading {{name}}…",
+      "progress": "{{percent}}% · {{done}} of {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "{{eta}} left",
+      "connecting": "Connecting…",
+      "downloadDone": "Downloaded. Your starter voice is ready.",
+      "downloadFailed": "Download failed",
+      "folderHint": "Models are saved in {{path}}. Logs are in Settings → Logs.",
+      "continueWhileDownloading": "You can continue while it downloads."
+    },
+    "privacy": {
+      "title": "Your voice stays on this computer",
+      "local": "Text, recordings and voices are processed and stored on this computer. Nothing is uploaded.",
+      "network": "Voicebox goes online only to download the models you choose and, in the desktop app, to check for updates.",
+      "noAccount": "There's no account to create and no usage tracking to turn off."
+    },
+    "try": {
+      "title": "Say hello",
+      "description": "Your starter voice reads a short welcome line.",
+      "waitingDownload": "Waiting for the voice to finish downloading…",
+      "preparing": "Preparing the voice…",
+      "generating": "Speaking…",
+      "renderedIn": "Rendered in {{seconds}} s",
+      "play": "Play again",
+      "failed": "That didn't work: {{error}}",
+      "noVoice": "There's no starter voice yet. Go back to pick one, or open Voicebox and download one later.",
+      "sttTitle": "Dictation check",
+      "sttAction": "Replay a sample",
+      "sttRunning": "Transcribing…",
+      "sttResult": "Heard: “{{text}}”"
+    }
   }
 }

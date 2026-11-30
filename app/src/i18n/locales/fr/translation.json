@@ -852,6 +852,11 @@
           "profiles": "Lister les voix",
           "history": "Générations passées"
         }
+      },
+      "runSetup": {
+        "title": "Configuration initiale",
+        "description": "Vérifiez cet ordinateur, choisissez une voix de départ et réécoutez-la.",
+        "action": "Relancer la configuration"
       }
     },
     "generation": {
@@ -1285,5 +1290,111 @@
     "retry": "Réessayer",
     "retrying": "Nouvelle tentative…",
     "openSettings": "Ouvrir les paramètres de confidentialité"
+  },
+  "setup": {
+    "title": "Configurer Voicebox",
+    "subtitle": "Quelques étapes rapides jusqu'à votre première voix. Chacune est facultative.",
+    "stepOf": "Étape {{current}} sur {{total}}",
+    "steps": {
+      "check": "Vérification",
+      "starter": "Voix de départ",
+      "privacy": "Confidentialité",
+      "try": "Essai"
+    },
+    "actions": {
+      "skip": "Passer la configuration",
+      "back": "Retour",
+      "continue": "Continuer",
+      "finish": "Ouvrir Voicebox",
+      "recheck": "Vérifier à nouveau",
+      "download": "Télécharger {{size}}",
+      "useVoice": "Utiliser cette voix",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "changeFolder": "Changer de dossier",
+      "openLogs": "Ouvrir les journaux"
+    },
+    "check": {
+      "title": "Vérification de cet ordinateur",
+      "description": "Voicebox examine votre matériel pour choisir un moteur vocal qui fonctionne bien ici.",
+      "running": "Vérification…",
+      "failed": "La vérification n'a pas pu s'exécuter : {{error}}",
+      "probe": {
+        "os": "Système",
+        "ram": "Mémoire",
+        "disk": "Espace disque libre",
+        "cache": "Dossier des modèles",
+        "accelerator": "Accélérateur",
+        "network": "Téléchargement des modèles"
+      },
+      "ramLow": "{{value}} · moins de 8 Go, nous utiliserons donc un moteur léger",
+      "cacheWritable": "Accessible en écriture",
+      "cacheNotWritable": "Écriture impossible ici : {{error}}",
+      "diskLow": "{{value}} · juste pour télécharger des modèles",
+      "cpuOnly": "Fonctionne sur le CPU. Comptez plusieurs secondes par phrase. Nous avons choisi un moteur léger pour vous.",
+      "selfTestFailed": "L'autotest du GPU a échoué, Voicebox utilise donc le CPU. {{reason}}",
+      "selfTestPending": "Test du GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, les téléchargements risquent d'être lents",
+      "networkOffline": "Impossible de joindre {{host}}. Vous pouvez toujours utiliser les modèles déjà téléchargés."
+    },
+    "starter": {
+      "title": "Choisissez une voix de départ",
+      "description": "Nous avons choisi le niveau adapté à cet ordinateur. Toutes les voix de départ sont autorisées pour un usage commercial.",
+      "recommended": "Recommandé",
+      "tiers": {
+        "light": {
+          "name": "Léger",
+          "summary": "Rapide sur tout ordinateur, y compris sans GPU."
+        },
+        "balanced": {
+          "name": "Équilibré",
+          "summary": "Élocution plus naturelle. Idéal avec un GPU."
+        },
+        "best": {
+          "name": "Optimal",
+          "summary": "Qualité maximale. Nécessite un GPU puissant et plus d'espace disque."
+        }
+      },
+      "voice": "Voix : {{name}}",
+      "commercialOk": "Usage commercial autorisé",
+      "nonCommercial": "Non commercial",
+      "totalDownload": "Téléchargement : {{size}}",
+      "alreadyDownloaded": "Déjà téléchargée",
+      "needsDisk": "Nécessite {{needed}}, vous disposez de {{free}}",
+      "needsNetwork": "Connexion requise pour le téléchargement",
+      "unavailable": "Non disponible sur cet ordinateur",
+      "offlineNothing": "Vous êtes hors ligne et aucune voix de départ n'est encore téléchargée. Passez cette étape et téléchargez-en une plus tard depuis Modèles.",
+      "downloading": "Téléchargement de {{name}}…",
+      "progress": "{{percent}} % · {{done}} sur {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "Encore {{eta}}",
+      "connecting": "Connexion…",
+      "downloadDone": "Téléchargement terminé. Votre voix de départ est prête.",
+      "downloadFailed": "Échec du téléchargement",
+      "folderHint": "Les modèles sont enregistrés dans {{path}}. Les journaux se trouvent dans Paramètres → Journaux du serveur.",
+      "continueWhileDownloading": "Vous pouvez continuer pendant le téléchargement."
+    },
+    "privacy": {
+      "title": "Votre voix reste sur cet ordinateur",
+      "local": "Les textes, enregistrements et voix sont traités et stockés sur cet ordinateur. Rien n'est envoyé en ligne.",
+      "network": "Voicebox se connecte à Internet uniquement pour télécharger les modèles que vous choisissez et, dans l'application de bureau, pour rechercher des mises à jour.",
+      "noAccount": "Aucun compte à créer, aucun suivi d'utilisation à désactiver."
+    },
+    "try": {
+      "title": "Dites bonjour",
+      "description": "Votre voix de départ lit une courte phrase de bienvenue.",
+      "waitingDownload": "En attente de la fin du téléchargement de la voix…",
+      "preparing": "Préparation de la voix…",
+      "generating": "Synthèse en cours…",
+      "renderedIn": "Généré en {{seconds}} s",
+      "play": "Réécouter",
+      "failed": "Cela n'a pas fonctionné : {{error}}",
+      "noVoice": "Aucune voix de départ pour l'instant. Revenez en arrière pour en choisir une, ou ouvrez Voicebox et téléchargez-en une plus tard.",
+      "sttTitle": "Test de dictée",
+      "sttAction": "Rejouer un extrait",
+      "sttRunning": "Transcription…",
+      "sttResult": "Entendu : « {{text}} »"
+    }
   }
 }

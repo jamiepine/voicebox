@@ -635,3 +635,70 @@ export interface CloudStatus {
   connected_at: string | null;
   dashboard_url: string;
 }
+
+/* ─── First-run setup ─────────────────────────────────────────────────── */
+
+export type SetupTierId = 'light' | 'balanced' | 'best';
+
+export interface SetupStatus {
+  completed: boolean;
+  outcome: 'finished' | 'skipped' | 'existing_install' | null;
+  completed_at: string | null;
+  starter_tier: SetupTierId | null;
+  starter_profile_id: string | null;
+}
+
+export interface SetupCompleteRequest {
+  skipped: boolean;
+  starter_tier?: SetupTierId;
+  starter_profile_id?: string;
+}
+
+export type SetupProbeId = 'os' | 'ram' | 'disk' | 'cache' | 'accelerator' | 'network';
+
+export interface SetupProbe {
+  id: SetupProbeId;
+  status: 'ok' | 'warn' | 'error';
+  value: string | null;
+  detail: Record<string, unknown>;
+}
+
+export interface SetupTierModel {
+  model_name: string;
+  display_name: string;
+  size_mb: number;
+  licence: string | null;
+  commercial_use: boolean | null;
+  downloaded: boolean;
+}
+
+export interface SetupTier {
+  id: SetupTierId;
+  models: SetupTierModel[];
+  voice: {
+    engine: NonNullable<GenerationRequest['engine']>;
+    voice_id: string;
+    name: string;
+    language: LanguageCode;
+    model_size: GenerationRequest['model_size'] | null;
+  };
+  total_mb: number;
+  remaining_mb: number;
+  ready: boolean;
+  disabled_reason: 'disk' | 'offline' | 'unavailable' | null;
+  unavailable_reason: string | null;
+}
+
+export interface SetupCheck {
+  probes: SetupProbe[];
+  accelerator: string | null;
+  accelerator_name: string | null;
+  accelerator_source: 'self_test' | 'health';
+  ram_total_mb: number | null;
+  disk_free_mb: number | null;
+  cache_dir: string;
+  online: boolean;
+  tiers: SetupTier[];
+  recommended_tier: SetupTierId | null;
+  checked_at: string;
+}

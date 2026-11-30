@@ -852,6 +852,11 @@
           "profiles": "声音列表",
           "history": "历史生成"
         }
+      },
+      "runSetup": {
+        "title": "首次运行设置",
+        "description": "检查这台电脑，选择入门声音并再次试听。",
+        "action": "重新运行设置"
       }
     },
     "generation": {
@@ -1285,5 +1290,111 @@
     "retry": "重试",
     "retrying": "正在重试…",
     "openSettings": "打开隐私设置"
+  },
+  "setup": {
+    "title": "设置 Voicebox",
+    "subtitle": "只需几个简单步骤，即可获得您的第一个声音。每一步都可以跳过。",
+    "stepOf": "第 {{current}} 步，共 {{total}} 步",
+    "steps": {
+      "check": "检查",
+      "starter": "入门声音",
+      "privacy": "隐私",
+      "try": "试一试"
+    },
+    "actions": {
+      "skip": "跳过设置",
+      "back": "返回",
+      "continue": "继续",
+      "finish": "打开 Voicebox",
+      "recheck": "重新检查",
+      "download": "下载 {{size}}",
+      "useVoice": "使用此声音",
+      "cancel": "取消",
+      "retry": "重试",
+      "changeFolder": "更改文件夹",
+      "openLogs": "打开日志"
+    },
+    "check": {
+      "title": "正在检查这台电脑",
+      "description": "Voicebox 会检查您的硬件，选择一个能在这台电脑上流畅运行的语音引擎。",
+      "running": "正在检查…",
+      "failed": "无法运行检查：{{error}}",
+      "probe": {
+        "os": "系统",
+        "ram": "内存",
+        "disk": "可用磁盘空间",
+        "cache": "模型文件夹",
+        "accelerator": "加速器",
+        "network": "模型下载"
+      },
+      "ramLow": "{{value}} · 不足 8 GB，因此将使用轻量引擎",
+      "cacheWritable": "可写入",
+      "cacheNotWritable": "无法写入此处：{{error}}",
+      "diskLow": "{{value}} · 下载模型的空间较紧张",
+      "cpuOnly": "在 CPU 上运行。每句话需要几秒钟。我们已为您选择了轻量引擎。",
+      "selfTestFailed": "GPU 自检失败，Voicebox 将使用 CPU。{{reason}}",
+      "selfTestPending": "正在测试 GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms，下载可能较慢",
+      "networkOffline": "无法连接 {{host}}。您仍可使用已下载的模型。"
+    },
+    "starter": {
+      "title": "选择入门声音",
+      "description": "我们已为这台电脑选好了合适的档位。所有入门声音均已获得商业用途授权。",
+      "recommended": "推荐",
+      "tiers": {
+        "light": {
+          "name": "轻量",
+          "summary": "在任何电脑上都很快，包括仅有 CPU 的电脑。"
+        },
+        "balanced": {
+          "name": "均衡",
+          "summary": "语音更自然。最好配合 GPU 使用。"
+        },
+        "best": {
+          "name": "最佳",
+          "summary": "最高质量。需要性能强劲的 GPU 和更多磁盘空间。"
+        }
+      },
+      "voice": "声音：{{name}}",
+      "commercialOk": "可商用",
+      "nonCommercial": "非商用",
+      "totalDownload": "下载：{{size}}",
+      "alreadyDownloaded": "已下载",
+      "needsDisk": "需要 {{needed}}，当前可用 {{free}}",
+      "needsNetwork": "需要联网才能下载",
+      "unavailable": "此电脑不可用",
+      "offlineNothing": "您当前处于离线状态，且尚未下载任何入门声音。可以先跳过，稍后在“模型”中下载。",
+      "downloading": "正在下载 {{name}}…",
+      "progress": "{{percent}}% · {{done}} / {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "剩余 {{eta}}",
+      "connecting": "正在连接…",
+      "downloadDone": "下载完成。您的入门声音已就绪。",
+      "downloadFailed": "下载失败",
+      "folderHint": "模型保存在 {{path}}。日志位于“设置 → 服务器日志”。",
+      "continueWhileDownloading": "下载期间可以继续下一步。"
+    },
+    "privacy": {
+      "title": "您的声音只留在这台电脑上",
+      "local": "文本、录音和声音都在这台电脑上处理和存储，不会上传任何内容。",
+      "network": "Voicebox 仅在下载您选择的模型，以及在桌面应用中检查更新时联网。",
+      "noAccount": "无需创建账户，也没有需要关闭的使用情况跟踪。"
+    },
+    "try": {
+      "title": "打个招呼",
+      "description": "您的入门声音会朗读一句简短的欢迎语。",
+      "waitingDownload": "正在等待声音下载完成…",
+      "preparing": "正在准备声音…",
+      "generating": "正在朗读…",
+      "renderedIn": "生成用时 {{seconds}} 秒",
+      "play": "再次播放",
+      "failed": "未能成功：{{error}}",
+      "noVoice": "还没有入门声音。返回上一步选择一个，或打开 Voicebox 稍后再下载。",
+      "sttTitle": "听写检查",
+      "sttAction": "重放示例",
+      "sttRunning": "正在转录…",
+      "sttResult": "识别结果：“{{text}}”"
+    }
   }
 }

@@ -852,6 +852,11 @@
           "profiles": "Listar voces",
           "history": "Generaciones anteriores"
         }
+      },
+      "runSetup": {
+        "title": "Configuración inicial",
+        "description": "Comprueba este equipo, elige una voz inicial y vuelve a escucharla.",
+        "action": "Volver a ejecutar la configuración"
       }
     },
     "generation": {
@@ -1313,5 +1318,111 @@
     "retry": "Reintentar",
     "retrying": "Intentando…",
     "openSettings": "Abrir configuración de privacidad"
+  },
+  "setup": {
+    "title": "Configurar Voicebox",
+    "subtitle": "Unos pasos rápidos hasta tu primera voz. Puedes omitir cualquiera.",
+    "stepOf": "Paso {{current}} de {{total}}",
+    "steps": {
+      "check": "Comprobación",
+      "starter": "Voz inicial",
+      "privacy": "Privacidad",
+      "try": "Pruébala"
+    },
+    "actions": {
+      "skip": "Omitir configuración",
+      "back": "Atrás",
+      "continue": "Continuar",
+      "finish": "Abrir Voicebox",
+      "recheck": "Volver a comprobar",
+      "download": "Descargar {{size}}",
+      "useVoice": "Usar esta voz",
+      "cancel": "Cancelar",
+      "retry": "Reintentar",
+      "changeFolder": "Cambiar carpeta",
+      "openLogs": "Abrir registros"
+    },
+    "check": {
+      "title": "Comprobando este equipo",
+      "description": "Voicebox analiza tu hardware para elegir un motor de voz que funcione bien aquí.",
+      "running": "Comprobando…",
+      "failed": "No se pudo realizar la comprobación: {{error}}",
+      "probe": {
+        "os": "Sistema",
+        "ram": "Memoria",
+        "disk": "Espacio libre",
+        "cache": "Carpeta de modelos",
+        "accelerator": "Acelerador",
+        "network": "Descargas de modelos"
+      },
+      "ramLow": "{{value}} · menos de 8 GB, así que usaremos un motor ligero",
+      "cacheWritable": "Con permiso de escritura",
+      "cacheNotWritable": "No se puede escribir aquí: {{error}}",
+      "diskLow": "{{value}} · justo para descargar modelos",
+      "cpuOnly": "Funciona con la CPU. Cuenta con varios segundos por frase. Hemos elegido un motor ligero para ti.",
+      "selfTestFailed": "La prueba de la GPU falló, así que Voicebox usará la CPU. {{reason}}",
+      "selfTestPending": "Probando la GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, las descargas pueden ir lentas",
+      "networkOffline": "No se puede conectar con {{host}}. Aún puedes usar los modelos que ya están descargados."
+    },
+    "starter": {
+      "title": "Elige una voz inicial",
+      "description": "Hemos elegido el nivel que mejor se adapta a este equipo. Todas las voces iniciales tienen licencia para uso comercial.",
+      "recommended": "Recomendada",
+      "tiers": {
+        "light": {
+          "name": "Ligera",
+          "summary": "Rápida en cualquier equipo, incluso solo con CPU."
+        },
+        "balanced": {
+          "name": "Equilibrada",
+          "summary": "Habla más natural. Mejor con una GPU."
+        },
+        "best": {
+          "name": "Máxima",
+          "summary": "La mayor calidad. Necesita una GPU potente y más espacio en disco."
+        }
+      },
+      "voice": "Voz: {{name}}",
+      "commercialOk": "Uso comercial permitido",
+      "nonCommercial": "No comercial",
+      "totalDownload": "Descarga: {{size}}",
+      "alreadyDownloaded": "Ya descargada",
+      "needsDisk": "Necesita {{needed}}, tienes {{free}}",
+      "needsNetwork": "Necesita conexión para descargarse",
+      "unavailable": "No disponible en este equipo",
+      "offlineNothing": "No tienes conexión y aún no hay ninguna voz inicial descargada. Omite este paso por ahora y descarga una más tarde desde Modelos.",
+      "downloading": "Descargando {{name}}…",
+      "progress": "{{percent}} % · {{done}} de {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "Quedan {{eta}}",
+      "connecting": "Conectando…",
+      "downloadDone": "Descargada. Tu voz inicial está lista.",
+      "downloadFailed": "Error de descarga",
+      "folderHint": "Los modelos se guardan en {{path}}. Los registros están en Ajustes → Registros del servidor.",
+      "continueWhileDownloading": "Puedes continuar mientras se descarga."
+    },
+    "privacy": {
+      "title": "Tu voz se queda en este equipo",
+      "local": "Los textos, las grabaciones y las voces se procesan y guardan en este equipo. No se sube nada.",
+      "network": "Voicebox solo se conecta a internet para descargar los modelos que elijas y, en la app de escritorio, para buscar actualizaciones.",
+      "noAccount": "No hay que crear ninguna cuenta ni desactivar ningún seguimiento de uso."
+    },
+    "try": {
+      "title": "Saluda",
+      "description": "Tu voz inicial lee un breve mensaje de bienvenida.",
+      "waitingDownload": "Esperando a que termine de descargarse la voz…",
+      "preparing": "Preparando la voz…",
+      "generating": "Hablando…",
+      "renderedIn": "Generado en {{seconds}} s",
+      "play": "Reproducir de nuevo",
+      "failed": "No ha funcionado: {{error}}",
+      "noVoice": "Aún no hay ninguna voz inicial. Vuelve atrás para elegir una, o abre Voicebox y descarga una más tarde.",
+      "sttTitle": "Prueba de dictado",
+      "sttAction": "Reproducir una muestra",
+      "sttRunning": "Transcribiendo…",
+      "sttResult": "He oído: «{{text}}»"
+    }
   }
 }
