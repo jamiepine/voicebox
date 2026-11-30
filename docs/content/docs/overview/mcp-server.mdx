@@ -108,6 +108,17 @@ for the shim to connect.
 | `voicebox_transcribe` | Whisper transcription of base64 audio or an absolute local path. |
 | `voicebox_list_captures` | Recent captures with transcripts, paginated. |
 | `voicebox_list_profiles` | Available voice profiles (cloned + preset). |
+| `voicebox_list_voices` | Every usable voice: saved profiles plus built-in preset voices. |
+| `voicebox_list_languages` | Languages, the TTS engines that speak each, and the transcription languages. |
+| `voicebox_health` | Version, device and per-capability readiness (TTS, STT, LLM). |
+| `voicebox_capabilities` | The capability document from `GET /.well-known/voicebox`. |
+| `voicebox_describe_voice` | Preview the attributes Voicebox reads from a voice description. Saves nothing. |
+| `voicebox_design_voice` | Create a voice from a text description. |
+| `voicebox_clone_voice` | Create a voice from a reference clip. |
+
+The server also exposes one resource, `history://recent`: the last 20
+generations, newest first, as JSON (`id`, `profile_name`, `text`,
+`language`, `engine`, `duration`, `status`, `error`, `created_at`).
 
 ### `voicebox_speak`
 
@@ -158,6 +169,84 @@ clamped to `1..=200`.
 ### `voicebox_list_profiles`
 
 No args → `{ profiles: [{ id, name, voice_type, language, has_personality }] }`.
+
+### `voicebox_list_voices`
+
+`{ engine?: "kokoro", kind?: "cloned" | "designed" | "preset" }` →
+`{ voices: [...], total }`. Each voice has the same fields as
+[`GET /v1/audio/voices`](#voices): `id`, `name`, `language`, `engine`,
+`kind` and `source`. Every `id` works as `voice` in `POST /v1/audio/speech`;
+profile names and ids also work as `profile` in `voicebox_speak`.
+
+### `voicebox_list_languages`
+
+No args → `{ languages: [{ code, name, engines }], profile_languages, transcription_languages }`.
+`profile_languages` are the codes `voicebox_design_voice` and
+`voicebox_clone_voice` accept.
+
+### `voicebox_health`
+
+No args. Returns `status`, `version`, `device` (`backend`, `variant`,
+`gpu_available`, `gpu_type`, `gpu_warning`), and `capabilities` with one
+entry each for `tts`, `stt` and `llm`:
+
+```json
+{ "ready": true, "downloaded": ["kokoro"], "loaded": ["kokoro"], "downloading": [], "unavailable": {}, "hint": null }
+```
+
+`hint` says what to download when `ready` is false. `voices` reports the
+number of saved profiles and `default_voice`, the voice `voicebox_speak`
+uses for this client when `profile` is omitted.
+
+### `voicebox_capabilities`
+
+No args → the same document as [`GET /.well-known/voicebox`](#capability-discovery).
+
+### `voicebox_describe_voice`
+
+```ts
+voicebox_describe_voice({ description: "A warm, gravelly older man with a slow Scottish lilt." })
+```
+
+Returns `{ description, attributes: { gender, age, pitch, pace, accent, tone }, tips, engine, saved: false }`.
+`tips` suggests what to add when the description leaves out who is
+speaking, their age or a quality of the voice. The design engine reads the
+whole description; the attributes are a preview.
+
+### `voicebox_design_voice`
+
+```ts
+voicebox_design_voice({ name: "Narrator", description: "A calm, deep middle-aged woman.", language?: "en" })
+```
+
+Saves a designed voice profile and returns `{ id, name, language, engine, kind, attributes, tips }`.
+Speaking with it needs the Qwen VoiceDesign model downloaded.
+
+### `voicebox_clone_voice`
+
+```ts
+voicebox_clone_voice({
+  name: "Sam",
+  audio_base64?: "<base64>",           // exactly one of these two
+  audio_path?: "/absolute/clip.wav",   // loopback callers only
+  ref_text?: "What the clip says.",    // omitted: Whisper transcribes the clip
+  language?: "en",
+})
+```
+
+Saves a cloned voice profile from a 2 to 30 second clip (50 MB cap) and
+returns `{ id, name, language, engine, kind, sample_id, reference_text, reference_text_transcribed }`.
+If the clip is rejected, no profile is left behind.
+
+### Tool errors
+
+The original four tools report errors as plain text. The tools added in
+0.8.0 return the same `{"error": {"message", "type", "param", "code"}}` JSON
+as the [OpenAI-compatible routes](#errors), so an agent can branch on `code`:
+`name_taken`, `invalid_name`, `unsupported_language`,
+`invalid_description`, `invalid_audio_input`, `audio_path_not_allowed`,
+`file_not_found`, `file_too_large`, `invalid_audio`, `invalid_ref_text`,
+`model_not_downloaded`, `transcription_failed` and `engine_not_found`.
 
 ## Voice resolution
 

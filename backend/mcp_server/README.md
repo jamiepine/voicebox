@@ -52,6 +52,16 @@ claude mcp add --transport http voicebox \
 | `voicebox_transcribe`     | Whisper transcription of a base64 blob or an absolute local path. |
 | `voicebox_list_captures`  | Recent captures (dictation / recording / file) with transcripts. |
 | `voicebox_list_profiles`  | Available voice profiles (cloned + preset). |
+| `voicebox_list_voices`    | Profiles plus built-in preset voices (`kokoro:af_heart`), filterable by engine or kind. |
+| `voicebox_list_languages` | Languages with the TTS engines that speak each, profile and Whisper languages. |
+| `voicebox_health`         | Version, device, per-capability readiness (tts / stt / llm), default voice. |
+| `voicebox_capabilities`   | The `GET /.well-known/voicebox` document. |
+| `voicebox_describe_voice` | Attributes read from a voice description, plus tips. Saves nothing. |
+| `voicebox_design_voice`   | Save a designed voice profile from a description. |
+| `voicebox_clone_voice`    | Save a cloned voice profile from a clip; Whisper fills `ref_text` if omitted. |
+
+Resource: `history://recent`, the last 20 generations as JSON. Errors from
+the tools in `agent_tools.py` are OpenAI-style `{"error": {...}}` JSON.
 
 All tools resolve voice profiles in this precedence:
 
@@ -89,7 +99,8 @@ curl -X POST http://127.0.0.1:17493/speak \
 backend/mcp_server/
 ├── __init__.py      # re-export mount_into
 ├── server.py        # build_mcp_server() + mount_into(app)
-├── tools.py         # @mcp.tool() implementations
+├── tools.py         # the original four @mcp.tool() implementations
+├── agent_tools.py   # voice discovery/creation, health, capabilities, history://recent
 ├── context.py       # ClientIdMiddleware + current_client_id ContextVar
 ├── resolve.py       # profile resolution precedence
 ├── events.py        # pub/sub queue for /events/speak pill SSE
