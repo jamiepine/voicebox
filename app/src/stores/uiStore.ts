@@ -54,6 +54,10 @@ interface UIStore {
   selectedEngine: string;
   setSelectedEngine: (engine: string) => void;
 
+  // Model size the generation form starts with, e.g. the starter tier's size after setup
+  selectedModelSize: '1.7B' | '0.6B' | '1B' | '3B' | null;
+  setSelectedModelSize: (size: '1.7B' | '0.6B' | '1B' | '3B' | null) => void;
+
   // Selected voice in Voices tab inspector
   selectedVoiceId: string | null;
   setSelectedVoiceId: (id: string | null) => void;
@@ -86,6 +90,9 @@ export const useUIStore = create<UIStore>()(
 
       selectedEngine: 'qwen',
       setSelectedEngine: (engine) => set({ selectedEngine: engine }),
+
+      selectedModelSize: null,
+      setSelectedModelSize: (size) => set({ selectedModelSize: size }),
 
       selectedVoiceId: null,
       setSelectedVoiceId: (id) => set({ selectedVoiceId: id }),

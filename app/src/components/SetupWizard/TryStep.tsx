@@ -14,23 +14,37 @@ const WELCOME_LINE =
 
 type Phase = 'waiting' | 'preparing' | 'generating' | 'done' | 'error';
 
+export interface WelcomeResult {
+  tierId: SetupTier['id'];
+  audioUrl: string;
+  seconds: number;
+}
+
 interface TryStepProps {
   tier: SetupTier | null;
   download: StarterDownloadState;
   onProfile: (profileId: string) => void;
+  /** The welcome line already rendered in this setup, so going Back and returning doesn't render it again. */
+  result: WelcomeResult | null;
+  onResult: (result: WelcomeResult) => void;
 }
 
-function waitForGeneration(generationId: string): Promise<void> {
+function waitForGeneration(generationId: string, sources: Set<EventSource>): Promise<void> {
   return new Promise((resolve, reject) => {
     const source = new EventSource(apiClient.getGenerationStatusUrl(generationId));
+    sources.add(source);
+    const finish = () => {
+      source.close();
+      sources.delete(source);
+    };
     source.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data) as { status: string; error?: string | null };
         if (data.status === 'completed') {
-          source.close();
+          finish();
           resolve();
         } else if (data.status === 'failed' || data.status === 'not_found') {
-          source.close();
+          finish();
           reject(new Error(data.error || data.status));
         }
       } catch {
@@ -38,29 +52,35 @@ function waitForGeneration(generationId: string): Promise<void> {
       }
     };
     source.onerror = () => {
-      if (source.readyState === EventSource.CLOSED)
+      if (source.readyState === EventSource.CLOSED) {
+        finish();
         reject(new Error('Lost connection to Voicebox'));
+      }
     };
   });
 }
 
-export function TryStep({ tier, download, onProfile }: TryStepProps) {
+export function TryStep({ tier, download, onProfile, result, onResult }: TryStepProps) {
   const { t } = useTranslation();
-  const [phase, setPhase] = useState<Phase>('waiting');
+  const previous = result && tier && result.tierId === tier.id ? result : null;
+  const [phase, setPhase] = useState<Phase>(previous ? 'done' : 'waiting');
   const [error, setError] = useState<string | null>(null);
-  const [seconds, setSeconds] = useState<number | null>(null);
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [seconds, setSeconds] = useState<number | null>(previous?.seconds ?? null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(previous?.audioUrl ?? null);
   const [playing, setPlaying] = useState(false);
   const [sttModel, setSttModel] = useState<WhisperModelSize | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const startedRef = useRef(false);
+  const startedRef = useRef(previous !== null);
+  const aliveRef = useRef(true);
+  const sourcesRef = useRef(new Set<EventSource>());
 
   const ready =
     !!tier && (tier.ready || (download.phase === 'done' && download.tierId === tier.id));
 
   const play = useCallback((url: string) => {
+    if (!aliveRef.current) return;
     audioRef.current?.pause();
     const audio = new Audio(url);
     audioRef.current = audio;
@@ -72,10 +92,12 @@ export function TryStep({ tier, download, onProfile }: TryStepProps) {
 
   const run = useCallback(async () => {
     if (!tier) return;
+    const alive = () => aliveRef.current;
     setError(null);
     setPhase('preparing');
     try {
       const profile = await apiClient.createStarterProfile(tier.id);
+      if (!alive()) return;
       onProfile(profile.id);
       setPhase('generating');
       const started = performance.now();
@@ -86,17 +108,24 @@ export function TryStep({ tier, download, onProfile }: TryStepProps) {
         engine: tier.voice.engine,
         ...(tier.voice.model_size ? { model_size: tier.voice.model_size } : {}),
       });
-      if (generation.status !== 'completed') await waitForGeneration(generation.id);
-      setSeconds((performance.now() - started) / 1000);
+      if (!alive()) return;
+      if (generation.status !== 'completed') {
+        await waitForGeneration(generation.id, sourcesRef.current);
+      }
+      if (!alive()) return;
+      const elapsed = (performance.now() - started) / 1000;
       const url = apiClient.getAudioUrl(generation.id);
+      setSeconds(elapsed);
       setAudioUrl(url);
       setPhase('done');
+      onResult({ tierId: tier.id, audioUrl: url, seconds: elapsed });
       play(url);
     } catch (e) {
+      if (!alive()) return;
       setError(e instanceof Error ? e.message : String(e));
       setPhase('error');
     }
-  }, [tier, onProfile, play]);
+  }, [tier, onProfile, onResult, play]);
 
   useEffect(() => {
     if (ready && !startedRef.current) {
@@ -105,7 +134,16 @@ export function TryStep({ tier, download, onProfile }: TryStepProps) {
     }
   }, [ready, run]);
 
-  useEffect(() => () => audioRef.current?.pause(), []);
+  useEffect(() => {
+    aliveRef.current = true;
+    const sources = sourcesRef.current;
+    return () => {
+      aliveRef.current = false;
+      for (const source of sources) source.close();
+      sources.clear();
+      audioRef.current?.pause();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
