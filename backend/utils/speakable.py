@@ -82,8 +82,6 @@ _REF_LINK_RE = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")
 _AUTOLINK_RE = re.compile(r"<((?:https?|ftp)://[^>\s]+)>", re.IGNORECASE)
 _URL_RE = re.compile(r"\b(?:https?|ftp)://([^\s/?#<>()\[\]]+)[^\s<>]*", re.IGNORECASE)
 _URL_TRAILING = ".,;:!?\"')]}"
-_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-_COMMENT_OPEN_RE = re.compile(r"(?<!\\)<!--")
 _HTML_TAGS = (
     "a|abbr|audio|b|big|blockquote|body|br|caption|center|cite|code|col|colgroup|dd|del|details|"
     "div|dl|dt|em|figcaption|figure|font|footer|h[1-6]|head|header|hr|html|i|img|ins|kbd|li|mark|"
@@ -140,9 +138,9 @@ def _inline(text: str) -> str:
         host, trailing = _host(match.group(0))
         return protect(host) + trailing
 
+    text = _strip_comments(text)[0]
     text = _CODE_SPAN_RE.sub(lambda m: protect(m.group(2).strip() or m.group(2)), text)
     text = _ESCAPE_RE.sub(lambda m: protect(m.group(1)), text)
-    text = _HTML_COMMENT_RE.sub("", text)
     text = _AUTOLINK_RE.sub(lambda m: protect(_host(m.group(1))[0]), text)
     text = _IMAGE_RE.sub(lambda m: m.group(1), text)
     text = _LINK_RE.sub(lambda m: m.group(1), text)
@@ -191,16 +189,34 @@ def _closing_fence(marker: str) -> re.Pattern:
     return re.compile(rf"^ {{0,3}}{re.escape(marker[0])}{{{len(marker)},}}[ \t]*$")
 
 
-def _open_comment_start(line: str) -> int:
-    """Index of an HTML comment opener left unclosed on ``line``, or -1.
+def _strip_comments(line: str) -> tuple[str, bool]:
+    """Remove HTML comments from ``line``, scanning left to right.
 
-    Openers inside inline code or escaped with a backslash are literal text.
+    Inline code and backslash escapes are literal, so a ``<!--`` inside them
+    opens nothing; inside a comment, backticks are ordinary characters.
+    Returns the text with closed comments removed and cut at an unclosed
+    opener, plus whether a comment is left open at the end of the line.
     """
-    masked = _CODE_SPAN_RE.sub(lambda m: " " * len(m.group(0)), line)
-    match = _COMMENT_OPEN_RE.search(masked)
-    if match is None or "-->" in masked[match.start() :]:
-        return -1
-    return match.start()
+    out: list[str] = []
+    i, n = 0, len(line)
+    while i < n:
+        if line[i] == "\\" and i + 1 < n:
+            out.append(line[i : i + 2])
+            i += 2
+        elif line[i] == "`":
+            span = _CODE_SPAN_RE.match(line, i)
+            run = span.group(0) if span else re.match(r"`+", line[i:]).group(0)
+            out.append(run)
+            i += len(run)
+        elif line.startswith("<!--", i):
+            close = line.find("-->", i + 4)
+            if close == -1:
+                return "".join(out), True
+            i = close + 3
+        else:
+            out.append(line[i])
+            i += 1
+    return "".join(out), False
 
 
 def _blocks(lines: list[str]) -> list[str]:
@@ -219,14 +235,17 @@ def _blocks(lines: list[str]) -> list[str]:
             out.append("")
             continue
 
-        comment_start = _open_comment_start(line)
-        if comment_start != -1:
-            before = line[:comment_start]
-            i += 1
-            while i < n and "-->" not in lines[i]:
+        visible, comment_open = _strip_comments(line)
+        if comment_open:
+            while comment_open:
                 i += 1
-            after = lines[i][lines[i].index("-->") + 3 :] if i < n else ""
-            out.append(_inline(f"{before} {after}"))
+                while i < n and "-->" not in lines[i]:
+                    i += 1
+                if i >= n:
+                    break
+                rest, comment_open = _strip_comments(lines[i][lines[i].index("-->") + 3 :])
+                visible = f"{visible} {rest}"
+            out.append(_inline(visible))
             i += 1
             continue
 
