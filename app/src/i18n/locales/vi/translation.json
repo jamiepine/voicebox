@@ -664,6 +664,8 @@
   },
   "history": {
     "empty": "Chưa có lượt tạo giọng nào…",
+    "took": "mất {{time}}",
+    "tookHint": "Thời gian tạo, tính cả thời gian tải mô hình",
     "actions": {
       "menu": "Thao tác",
       "play": "Phát",
