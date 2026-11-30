@@ -59,12 +59,7 @@ import {
   useImportGeneration,
 } from '@/lib/hooks/useHistory';
 import { cn } from '@/lib/utils/cn';
-import {
-  formatDate,
-  formatDuration,
-  formatElapsed,
-  formatEngineName,
-} from '@/lib/utils/format';
+import { formatDate, formatDuration, formatElapsed, formatEngineName } from '@/lib/utils/format';
 import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
 
