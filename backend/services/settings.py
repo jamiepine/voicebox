@@ -155,7 +155,9 @@ def update_generation_settings(db: Session, patch: dict[str, Any]) -> DBGenerati
 def _unload_models_for_device_change() -> None:
     """Unload loaded models off the request thread so the next load lands on the new device.
 
-    Unloading can touch the GPU driver, which a running self-test may hold, so
+    The sweep waits until no model call (load, generate, transcribe, voice
+    prompt) is running, so an in-flight request finishes on the old device.
+    It can also touch the GPU driver, which a running self-test may hold, so
     it never runs on the event loop.
     """
     import threading

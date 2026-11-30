@@ -680,3 +680,55 @@ def test_device_change_does_not_wait_for_a_blocked_unload(monkeypatch, tmp_path)
     finally:
         release.set()
         db.close()
+
+
+def test_device_change_sweep_waits_for_in_flight_inference(monkeypatch):
+    """A model in use is unloaded only after its call returns; new calls wait for the sweep."""
+    import asyncio
+    import threading
+
+    import backend.backends as backends
+
+    entered, release = threading.Event(), threading.Event()
+    events = []
+
+    class FakeSTT:
+        def __init__(self):
+            self.model = object()
+
+        def is_loaded(self):
+            return self.model is not None
+
+        def unload_model(self):
+            events.append("unload")
+            self.model = None
+
+        async def transcribe(self, *_args):
+            entered.set()
+            while not release.is_set():
+                await asyncio.sleep(0.01)
+            events.append("decode" if self.model is not None else "decode-after-unload")
+            return "text"
+
+    stt = backends._track_activity(FakeSTT())
+    monkeypatch.setattr(backends, "_tts_backends", {})
+    monkeypatch.setattr(backends, "_llm_backends", {})
+    monkeypatch.setattr(backends, "_tts_backend", None)
+    monkeypatch.setattr(backends, "_stt_backend", stt)
+
+    result = {}
+    worker = threading.Thread(target=lambda: result.setdefault("text", asyncio.run(stt.transcribe("a.wav"))))
+    worker.start()
+    assert entered.wait(5)
+
+    sweep = threading.Thread(target=lambda: result.setdefault("unloaded", backends.unload_all_loaded_models(0.01)))
+    sweep.start()
+    time.sleep(0.2)
+    assert sweep.is_alive(), "the sweep must wait for the running transcription"
+    assert events == []
+
+    release.set()
+    worker.join(5)
+    sweep.join(5)
+    assert result == {"text": "text", "unloaded": ["FakeSTT"]}
+    assert events == ["decode", "unload"]
