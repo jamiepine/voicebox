@@ -19,6 +19,10 @@
 
 - **API keys and tokens no longer reach the backend log.** Every log record, from Voicebox, uvicorn or any library, has OpenAI/Anthropic `sk-` keys, Google `AIza` keys, AWS access key ids, GitHub tokens, JWTs, Hugging Face `hf_` tokens and `Bearer` credentials replaced with `REDACTED` in the message, its arguments, exception tracebacks and stack traces, on top of the existing URL credential redaction.
 
+### Fixed
+
+- **Long pauses no longer cut off the rest of a generation.** `trim_tts_output` cut Chatterbox output at the first internal silence over one second and discarded everything after it, so an expressive pause or a `[sigh]` could drop most of a line from a generation that still reported success. A long pause is now cut only when less than 1.5 seconds of speech follows it, so short hallucinated noise tails are still removed. — @Ha1baraA11 ([#1184](https://github.com/jamiepine/voicebox/pull/1184); fixes [#1108](https://github.com/jamiepine/voicebox/issues/1108))
+
 ## [0.7.0] - 2026-11-27
 
 **The reach release.** 0.6 made Voicebox hold up; 0.7 takes it further out. You can now describe a voice in words and get a profile back, try OmniVoice's zero-shot cloning and attribute-based design across 23 languages, point any OpenAI TTS client at Voicebox by changing one base URL, send dictation refinement and personalities to the LLM server of your choice, run the CUDA and ROCm backends natively on Linux, and export stories as chaptered M4B audiobooks. Every one of these is opt-in: nothing changes for an existing setup until you use it.
