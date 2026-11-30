@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "语音",
+      "dictation": "听写",
+      "transcription": "转录",
+      "writing_help": "写作帮助"
+    },
+    "state": {
+      "ready": "就绪",
+      "not_downloaded": "未下载",
+      "downloading": "下载中",
+      "loading": "加载中",
+      "needs_setup": "需要设置",
+      "error": "错误"
+    },
+    "actions": {
+      "download": "下载",
+      "retry": "重试",
+      "chooseAnother": "选择其他"
+    },
+    "banner": {
+      "downloading": "{{capability}}：正在下载 {{model}}…"
+    },
+    "status": {
+      "title": "引擎状态",
+      "allReady": "全部就绪",
+      "needsAttention": "有项目需要处理"
+    },
+    "serverDown": {
+      "title": "Voicebox 引擎未运行。",
+      "openLogs": "打开日志"
+    },
+    "dictate": {
+      "needsSetup": "听写需要设置。请按本页的清单操作。"
+    }
+  },
   "common": {
     "cancel": "取消",
     "save": "保存",

@@ -18,6 +18,30 @@ export const INSTRUCT_ENGINES: ReadonlySet<string> = new Set([
 ]);
 
 /** Whether the given engine should show and forward the instruct field. */
+/** The backend model_name (as in /models/status) for an engine and size. */
+export function ttsModelName(engine: string | undefined, modelSize: string | undefined): string {
+  switch (engine) {
+    case 'luxtts':
+      return 'luxtts';
+    case 'chatterbox':
+      return 'chatterbox-tts';
+    case 'chatterbox_turbo':
+      return 'chatterbox-turbo';
+    case 'tada':
+      return modelSize === '3B' ? 'tada-3b-ml' : 'tada-1b';
+    case 'kokoro':
+      return 'kokoro';
+    case 'qwen_voice_design':
+      return 'qwen-voice-design-1.7B';
+    case 'omnivoice':
+      return 'omnivoice';
+    case 'qwen_custom_voice':
+      return `qwen-custom-voice-${modelSize === '0.6B' ? '0.6B' : '1.7B'}`;
+    default:
+      return `qwen-tts-${modelSize === '0.6B' ? '0.6B' : '1.7B'}`;
+  }
+}
+
 export function engineSupportsInstruct(engine: string | undefined): boolean {
   return engine !== undefined && INSTRUCT_ENGINES.has(engine);
 }

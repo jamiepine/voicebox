@@ -58,6 +58,10 @@ interface UIStore {
   selectedModelSize: '1.7B' | '0.6B' | '1B' | '3B' | null;
   setSelectedModelSize: (size: '1.7B' | '0.6B' | '1B' | '3B' | null) => void;
 
+  // TTS model_name the generate form would use (drives Speech readiness)
+  selectedSpeechModel: string;
+  setSelectedSpeechModel: (modelName: string) => void;
+
   // Selected voice in Voices tab inspector
   selectedVoiceId: string | null;
   setSelectedVoiceId: (id: string | null) => void;
@@ -93,6 +97,9 @@ export const useUIStore = create<UIStore>()(
 
       selectedModelSize: null,
       setSelectedModelSize: (size) => set({ selectedModelSize: size }),
+
+      selectedSpeechModel: 'qwen-tts-1.7B',
+      setSelectedSpeechModel: (modelName) => set({ selectedSpeechModel: modelName }),
 
       selectedVoiceId: null,
       setSelectedVoiceId: (id) => set({ selectedVoiceId: id }),

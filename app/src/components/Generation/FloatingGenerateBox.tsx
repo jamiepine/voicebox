@@ -16,10 +16,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
-import { engineSupportsInstruct } from '@/lib/constants/engines';
+import { engineSupportsInstruct, ttsModelName } from '@/lib/constants/engines';
 import { getLanguageOptionsForEngine, type LanguageCode } from '@/lib/constants/languages';
 import { useGenerationForm } from '@/lib/hooks/useGenerationForm';
 import { useProfile, useProfiles } from '@/lib/hooks/useProfiles';
+import { isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useStory } from '@/lib/hooks/useStories';
 import { cn } from '@/lib/utils/cn';
 import { useGenerationStore } from '@/stores/generationStore';
@@ -143,6 +144,15 @@ export function FloatingGenerateBox({
       setSelectedEngine(watchedEngine);
     }
   }, [watchedEngine, setSelectedEngine]);
+
+  // Speech readiness follows the model this box would generate with.
+  const watchedModelSize = form.watch('modelSize');
+  const setSelectedSpeechModel = useUIStore((state) => state.setSelectedSpeechModel);
+  useEffect(() => {
+    setSelectedSpeechModel(ttsModelName(watchedEngine, watchedModelSize));
+  }, [watchedEngine, watchedModelSize, setSelectedSpeechModel]);
+  const speech = useReadiness().get('speech');
+  const speechBlocked = !isCapabilityUsable(speech);
 
   // Sync generation form language, engine, and effects with selected profile
   type EngineValue =
@@ -270,10 +280,12 @@ export function FloatingGenerateBox({
       ? t('generation.button.selectFirst')
       : profileUnsupported
         ? t('generation.button.unsupportedProfile')
-        : t('generation.button.generate');
+        : speechBlocked
+          ? speech?.reason || t('readiness.status.needsAttention')
+          : t('generation.button.generate');
 
   async function onSubmit(data: Parameters<typeof handleSubmit>[0]) {
-    if (profileUnsupported) return;
+    if (profileUnsupported || speechBlocked) return;
     await handleSubmit(data, selectedProfileId);
   }
 
@@ -503,7 +515,7 @@ export function FloatingGenerateBox({
                 <div className="group relative">
                   <Button
                     type="submit"
-                    disabled={isPending || !selectedProfileId || profileUnsupported}
+                    disabled={isPending || !selectedProfileId || profileUnsupported || speechBlocked}
                     className="h-10 w-10 rounded-full bg-accent hover:bg-accent/90 hover:scale-105 text-accent-foreground shadow-lg hover:shadow-accent/50 transition-all duration-200"
                     size="icon"
                     aria-label={submitLabel}
@@ -514,7 +526,7 @@ export function FloatingGenerateBox({
                       <Sparkles className="h-4 w-4" />
                     )}
                   </Button>
-                  <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
+                  <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-xs text-center rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
                     {submitLabel}
                   </span>
                 </div>

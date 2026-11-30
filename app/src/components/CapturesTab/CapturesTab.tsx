@@ -66,6 +66,7 @@ import type { LanguageCode } from '@/lib/constants/languages';
 import { BOTTOM_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
+import { isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { cn } from '@/lib/utils/cn';
 import { formatAbsoluteDate, formatDate } from '@/lib/utils/format';
@@ -166,6 +167,11 @@ export function CapturesTab() {
   const pushToTalkKeys = captureSettings?.chord_push_to_talk_keys ?? [];
   const toggleToTalkKeys = captureSettings?.chord_toggle_to_talk_keys ?? [];
   const readiness = useDictationReadiness();
+  const capabilityReadiness = useReadiness();
+  const dictateBlockedReason = readiness.canRecord
+    ? null
+    : ([capabilityReadiness.get('dictation'), readiness.autoRefine ? capabilityReadiness.get('writing_help') : undefined]
+        .find((c) => c && !isCapabilityUsable(c))?.reason ?? t('readiness.dictate.needsSetup'));
 
   const session = useCaptureRecordingSession({
     onCaptureCreated: (capture) => setSelectedId(capture.id),
@@ -581,14 +587,17 @@ export function CapturesTab() {
                 )}
               </>
             )}
-            {/* Hide Dictate when recording readiness fails so the user can't kick off
-                a capture that has nowhere to land. Stop stays visible if a
-                recording is somehow already in flight (e.g. a model was
-                uninstalled mid-record) so the user can always cancel. */}
-            {(readiness.canRecord || session.isRecording) && (
+            {/* Dictate stays visible but disabled, with the reason as its tooltip,
+                while recording readiness fails, so a capture can't start with
+                nowhere to land. Stop always works if a recording is somehow
+                already in flight (e.g. a model was uninstalled mid-record). */}
+            <span title={dictateBlockedReason ?? undefined}>
               <Button
                 onClick={session.toggleRecording}
-                disabled={session.isUploading && !session.isRecording}
+                disabled={
+                  (session.isUploading && !session.isRecording) ||
+                  (!readiness.canRecord && !session.isRecording)
+                }
                 className="relative overflow-hidden transition-all bg-accent text-accent-foreground hover:bg-accent/90"
               >
                 {session.isRecording ? (
@@ -603,7 +612,7 @@ export function CapturesTab() {
                   </>
                 )}
               </Button>
-            )}
+            </span>
           </div>
         </div>
 

@@ -88,6 +88,8 @@ export interface GenerationRequest {
   crossfade_ms?: number;
   normalize?: boolean;
   effects_chain?: EffectConfig[];
+  /** Return 409 instead of downloading a missing model. The app always sets it. */
+  require_downloaded?: boolean;
 }
 
 export interface GenerationVersionResponse {
@@ -321,6 +323,42 @@ export interface AcceleratorSelfTest {
   duration_ms?: number | null;
   details: Record<string, unknown>;
   warnings: AcceleratorWarning[];
+}
+
+export type CapabilityId = 'speech' | 'dictation' | 'transcription' | 'writing_help';
+export type CapabilityState =
+  | 'ready'
+  | 'not_downloaded'
+  | 'downloading'
+  | 'loading'
+  | 'needs_setup'
+  | 'error';
+
+// One row of GET /system/readiness (schema_version 1).
+export interface CapabilityReadiness {
+  id: CapabilityId;
+  label: string;
+  state: CapabilityState;
+  engine?: string | null;
+  model_name?: string | null;
+  display_name?: string | null;
+  size_mb?: number | null;
+  progress?: number | null;
+  remote: boolean;
+  reason?: string | null;
+  fix?: 'download' | 'retry' | 'choose_another' | null;
+}
+
+export interface ReadinessResponse {
+  schema_version: number;
+  capabilities: CapabilityReadiness[];
+  accelerator: {
+    selected: string;
+    status: string;
+    fallback_to_cpu: boolean;
+    reason?: string | null;
+    suggested_fix?: string | null;
+  };
 }
 
 // GPU self-test outcome from /health and /system/accelerator.

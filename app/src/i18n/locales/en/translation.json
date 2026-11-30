@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "Speech",
+      "dictation": "Dictation",
+      "transcription": "Transcription",
+      "writing_help": "Writing help"
+    },
+    "state": {
+      "ready": "Ready",
+      "not_downloaded": "Not downloaded",
+      "downloading": "Downloading",
+      "loading": "Loading",
+      "needs_setup": "Needs setup",
+      "error": "Error"
+    },
+    "actions": {
+      "download": "Download",
+      "retry": "Retry",
+      "chooseAnother": "Choose another"
+    },
+    "banner": {
+      "downloading": "{{capability}}: downloading {{model}}…"
+    },
+    "status": {
+      "title": "Engine status",
+      "allReady": "Everything is ready",
+      "needsAttention": "Something needs attention"
+    },
+    "serverDown": {
+      "title": "The Voicebox engine isn't running.",
+      "openLogs": "Open logs"
+    },
+    "dictate": {
+      "needsSetup": "Dictation needs setup. Follow the checklist on this page."
+    }
+  },
   "common": {
     "cancel": "Cancel",
     "save": "Save",

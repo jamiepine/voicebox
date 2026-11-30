@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "音声合成",
+      "dictation": "ディクテーション",
+      "transcription": "文字起こし",
+      "writing_help": "文章アシスト"
+    },
+    "state": {
+      "ready": "準備完了",
+      "not_downloaded": "未ダウンロード",
+      "downloading": "ダウンロード中",
+      "loading": "読み込み中",
+      "needs_setup": "セットアップが必要",
+      "error": "エラー"
+    },
+    "actions": {
+      "download": "ダウンロード",
+      "retry": "再試行",
+      "chooseAnother": "別のモデルを選ぶ"
+    },
+    "banner": {
+      "downloading": "{{capability}}: {{model}} をダウンロード中…"
+    },
+    "status": {
+      "title": "エンジンの状態",
+      "allReady": "すべて準備完了",
+      "needsAttention": "対応が必要な項目があります"
+    },
+    "serverDown": {
+      "title": "Voicebox エンジンが起動していません。",
+      "openLogs": "ログを開く"
+    },
+    "dictate": {
+      "needsSetup": "ディクテーションのセットアップが必要です。このページのチェックリストに従ってください。"
+    }
+  },
   "common": {
     "cancel": "キャンセル",
     "save": "保存",

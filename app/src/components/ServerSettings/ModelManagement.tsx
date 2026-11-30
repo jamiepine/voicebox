@@ -44,6 +44,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
 import type { ActiveDownloadTask, HuggingFaceModelInfo, ModelStatus } from '@/lib/api/types';
 import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
+import { READINESS_QUERY_KEY } from '@/lib/hooks/useReadiness';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 
@@ -358,6 +359,7 @@ export function ModelManagement() {
       setModelToDelete(null);
       setDetailOpen(false);
       setSelectedModel(null);
+      await queryClient.invalidateQueries({ queryKey: READINESS_QUERY_KEY });
       await queryClient.invalidateQueries({ queryKey: ['modelStatus'], refetchType: 'all' });
       await queryClient.refetchQueries({ queryKey: ['modelStatus'] });
     },

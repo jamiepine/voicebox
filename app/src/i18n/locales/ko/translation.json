@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "음성",
+      "dictation": "받아쓰기",
+      "transcription": "전사",
+      "writing_help": "글쓰기 도움"
+    },
+    "state": {
+      "ready": "준비됨",
+      "not_downloaded": "다운로드 안 됨",
+      "downloading": "다운로드 중",
+      "loading": "로드 중",
+      "needs_setup": "설정 필요",
+      "error": "오류"
+    },
+    "actions": {
+      "download": "다운로드",
+      "retry": "다시 시도",
+      "chooseAnother": "다른 모델 선택"
+    },
+    "banner": {
+      "downloading": "{{capability}}: {{model}} 다운로드 중…"
+    },
+    "status": {
+      "title": "엔진 상태",
+      "allReady": "모두 준비됨",
+      "needsAttention": "확인이 필요한 항목이 있습니다"
+    },
+    "serverDown": {
+      "title": "Voicebox 엔진이 실행 중이 아닙니다.",
+      "openLogs": "로그 열기"
+    },
+    "dictate": {
+      "needsSetup": "받아쓰기 설정이 필요합니다. 이 페이지의 체크리스트를 따르세요."
+    }
+  },
   "common": {
     "cancel": "취소",
     "save": "저장",
