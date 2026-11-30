@@ -23,8 +23,8 @@ This page is for the cases where it doesn't:
 | **Windows + NVIDIA**        | PyTorch CUDA (cu128)      | Auto-downloads the CUDA backend binary on first use  |
 | **Windows + Intel Arc**     | PyTorch XPU (IPEX)        | New in 0.4 — works with Arc A-series and B-series    |
 | **Windows generic GPU**     | DirectML                  | Universal Windows GPU support; slower than CUDA      |
-| **Linux + NVIDIA**          | PyTorch CUDA (cu128)      | Use a local/remote Python backend with CUDA PyTorch  |
-| **Linux + AMD**             | PyTorch ROCm              | Auto-configures `HSA_OVERRIDE_GFX_VERSION`           |
+| **Linux + NVIDIA**          | PyTorch CUDA (cu128)      | Download the CUDA backend from Settings → GPU        |
+| **Linux + AMD**             | PyTorch ROCm              | Download the ROCm backend from Settings → GPU        |
 | **Linux + Intel Arc**       | PyTorch XPU (IPEX)        |                                                      |
 | **Any (no GPU)**            | PyTorch CPU               | Works everywhere; expect 5-50x slower than GPU       |
 
@@ -109,7 +109,7 @@ Auto-selected when no other GPU backend is available.
 
 ## AMD ROCm (Linux)
 
-ROCm provides PyTorch GPU acceleration on AMD discrete GPUs. Voicebox auto-configures `HSA_OVERRIDE_GFX_VERSION` for common cards that need the override.
+ROCm provides PyTorch GPU acceleration on AMD discrete GPUs. The Linux desktop app ships a CPU server. On a host with the AMD ROCm driver (`/dev/kfd`), **Settings → GPU** offers a download of the native Linux ROCm backend. Voicebox auto-configures `HSA_OVERRIDE_GFX_VERSION` for common cards that need the override.
 
 ### Verifying
 
