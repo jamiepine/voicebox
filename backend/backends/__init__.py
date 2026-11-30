@@ -13,7 +13,10 @@ and a model config registry that eliminates per-engine dispatch maps.
 from ..utils import hf_offline_patch  # noqa: F401
 
 import asyncio
+import functools
+import inspect
 import logging
+import time
 import threading
 from dataclasses import dataclass, field
 from functools import partial
@@ -866,36 +869,93 @@ def unload_model_by_config(config: ModelConfig) -> bool:
     return False
 
 
-def unload_all_loaded_models() -> list[str]:
-    """Unload every model held by a backend that already exists.
+# Backend calls that use (or load) a model. A device-change sweep must not
+# unload a model while any of these is running.
+_ACTIVITY_METHODS = (
+    "load_model",
+    "load_model_async",
+    "generate",
+    "create_voice_prompt",
+    "combine_voice_prompts",
+    "transcribe",
+)
+_activity_lock = threading.Lock()
+_active_calls = 0
+_sweeping = False
 
-    Only inspects existing instances: constructing a backend resolves its
-    device, which can wait on a running accelerator self-test.
+
+def _track_activity(backend):
+    """Count in-flight model calls on ``backend`` so a sweep can wait for idle."""
+    for name in _ACTIVITY_METHODS:
+        method = getattr(backend, name, None)
+        if method is None or not inspect.iscoroutinefunction(method):
+            continue
+        setattr(backend, name, _counted(method))
+    return backend
+
+
+def _counted(method):
+    @functools.wraps(method)
+    async def wrapper(*args, **kwargs):
+        global _active_calls
+        while True:
+            with _activity_lock:
+                if not _sweeping:
+                    _active_calls += 1
+                    break
+            await asyncio.sleep(0.05)
+        try:
+            return await method(*args, **kwargs)
+        finally:
+            with _activity_lock:
+                _active_calls -= 1
+
+    return wrapper
+
+
+def unload_all_loaded_models(poll_seconds: float = 0.2) -> list[str]:
+    """Unload every model held by a backend that already exists, once no model call is running.
+
+    Blocks until idle, so call it off the event loop. Only inspects existing
+    instances: constructing a backend resolves its device, which can wait on
+    a running accelerator self-test. New model calls wait while it unloads.
     """
+    global _sweeping
     from ..utils.cache import clear_voice_prompt_memory_cache
 
-    with _tts_backends_lock:
-        tts_backends = list(_tts_backends.values())
-    with _llm_backends_lock:
-        llm_backends = list(_llm_backends.values())
-    candidates = [*tts_backends, _tts_backend, _stt_backend, *llm_backends]
+    while True:
+        with _activity_lock:
+            if _active_calls == 0:
+                _sweeping = True
+                break
+        time.sleep(poll_seconds)
 
-    unloaded: list[str] = []
-    seen: set[int] = set()
-    for backend in candidates:
-        if backend is None or id(backend) in seen:
-            continue
-        seen.add(id(backend))
-        try:
-            if not backend.is_loaded():
+    try:
+        with _tts_backends_lock:
+            tts_backends = list(_tts_backends.values())
+        with _llm_backends_lock:
+            llm_backends = list(_llm_backends.values())
+        candidates = [*tts_backends, _tts_backend, _stt_backend, *llm_backends]
+
+        unloaded: list[str] = []
+        seen: set[int] = set()
+        for backend in candidates:
+            if backend is None or id(backend) in seen:
                 continue
-            if backend in tts_backends or backend is _tts_backend:
-                clear_voice_prompt_memory_cache()
-            backend.unload_model()
-            unloaded.append(type(backend).__name__)
-        except Exception as exc:
-            logger.warning("Could not unload %s: %s", type(backend).__name__, exc)
-    return unloaded
+            seen.add(id(backend))
+            try:
+                if not backend.is_loaded():
+                    continue
+                if backend in tts_backends or backend is _tts_backend:
+                    clear_voice_prompt_memory_cache()
+                backend.unload_model()
+                unloaded.append(type(backend).__name__)
+            except Exception as exc:
+                logger.warning("Could not unload %s: %s", type(backend).__name__, exc)
+        return unloaded
+    finally:
+        with _activity_lock:
+            _sweeping = False
 
 
 def check_model_loaded(config: ModelConfig) -> bool:
@@ -1042,7 +1102,7 @@ def get_tts_backend_for_engine(engine: str) -> TTSBackend:
         else:
             raise ValueError(f"Unknown TTS engine: {engine}. Supported: {list(TTS_ENGINES.keys())}")
 
-        _tts_backends[engine] = backend
+        _tts_backends[engine] = _track_activity(backend)
         return backend
 
 
@@ -1061,11 +1121,11 @@ def get_stt_backend() -> STTBackend:
         if backend_type == "mlx":
             from .mlx_backend import MLXSTTBackend
 
-            _stt_backend = MLXSTTBackend()
+            _stt_backend = _track_activity(MLXSTTBackend())
         else:
             from .pytorch_backend import PyTorchSTTBackend
 
-            _stt_backend = PyTorchSTTBackend()
+            _stt_backend = _track_activity(PyTorchSTTBackend())
 
     return _stt_backend
 
@@ -1169,7 +1229,7 @@ def get_llm_backend_for_engine(engine: str) -> LLMBackend:
         else:
             raise ValueError(f"Unknown LLM engine: {engine}. Supported: {list(LLM_ENGINES.keys())}")
 
-        _llm_backends[engine] = backend
+        _llm_backends[engine] = _track_activity(backend)
         return backend
 
 

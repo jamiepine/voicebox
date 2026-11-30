@@ -48,7 +48,7 @@ Underneath, the local API is harder to reach from places it shouldn't be. Reques
 
 - **GPU self-test with automatic CPU fallback.** At startup Voicebox now tests each GPU it can see (CUDA, ROCm, Intel XPU, DirectML, Apple MPS or MLX): it checks the compute capability against the arch list the installed build was compiled for, reads bf16 support and free VRAM, and runs a tiny matmul under a 30-second timeout. A GPU that fails (no driver, an unsupported architecture, out of memory on the probe, a kernel error, a wrong result, or a hang) is skipped and engines load on CPU instead of crashing at generation time. The result, with a plain reason and a suggested fix, is in `/health` (`accelerator`), `GET /system/accelerator` and `POST /system/accelerator/self-test`, and Settings → GPU shows it on one line. Force a device with `VOICEBOX_DEVICE=auto|cpu|cuda|xpu|directml|mps|mlx` or the new `device_preference` generation setting; `VOICEBOX_FORCE_CPU=1` still wins over both. (FAN-5205)
 - **`/health` answers while the GPU self-test is running.** It returns at once with `accelerator.status: "pending"` and names the detected GPU instead of waiting for the probe; MCP `voicebox_health` does the same. It no longer runs on the event loop.
-- **Choosing CPU in the device setting takes effect at once.** The server reports CPU, the GPU page's Active badge turns off, and loaded models are unloaded so the next load runs on CPU.
+- **Choosing CPU in the device setting takes effect at once.** The server reports CPU, the GPU page's Active badge turns off, and loaded models are unloaded as soon as no request is using them, so the next load runs on CPU and an in-flight generation or transcription finishes first.
 
 ### Audiobook export
 
