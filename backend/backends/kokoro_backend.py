@@ -168,6 +168,8 @@ class KokoroTTSBackend:
         """Synchronous model loading."""
         model_name = "kokoro"
         is_cached = self._is_model_cached()
+        # Re-resolve per load: the GPU self-test or device preference may have changed.
+        self._device = None
 
         with model_load_progress(model_name, is_cached):
             from kokoro import KModel
