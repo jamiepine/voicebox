@@ -243,12 +243,20 @@
     "discard": "Bỏ",
     "source": {
       "clone": "Nhân bản từ âm thanh",
-      "builtin": "Giọng có sẵn"
+      "builtin": "Giọng có sẵn",
+      "design": "Mô tả giọng"
     },
     "builtin": {
       "hint": "Chọn một giọng dựng sẵn. Loại này không cần mẫu âm thanh.",
       "badge": "Giọng có sẵn",
       "note": "Hồ sơ này dùng giọng có sẵn. Không thể đổi giọng sau khi tạo."
+    },
+    "design": {
+      "hint": "Mô tả giọng bạn muốn bằng lời thường. Không cần mẫu âm thanh.",
+      "placeholder": "Một người đàn ông lớn tuổi, giọng ấm và khàn, nói chậm rãi với ngữ điệu Scotland và chút hóm hỉnh.",
+      "engineNote": "Dùng Qwen VoiceDesign",
+      "badge": "Giọng từ mô tả",
+      "note": "Hồ sơ này dùng giọng được tạo từ mô tả. Sửa mô tả sẽ thay đổi cách các lượt tạo mới nghe ra."
     },
     "sampleTabs": {
       "upload": "Tải lên",
@@ -264,6 +272,7 @@
       "descriptionPlaceholder": "Mô tả giọng này…",
       "language": "Ngôn ngữ",
       "referenceText": "Văn bản tham chiếu",
+      "designPrompt": "Mô tả giọng",
       "referenceTextPlaceholder": "Nhập chính xác nội dung được nói trong đoạn âm thanh…",
       "defaultEngine": "Engine mặc định",
       "noPreference": "Không ưu tiên",
@@ -316,8 +325,11 @@
       "voiceUpdatedDescription": "Đã cập nhật \"{{name}}\" thành công.",
       "noVoiceSelected": "Chưa chọn giọng",
       "noVoiceSelectedDescription": "Hãy chọn một giọng có sẵn.",
+      "noDesignPrompt": "Chưa có mô tả",
+      "noDesignPromptDescription": "Hãy mô tả giọng bạn muốn.",
       "profileCreated": "Đã tạo hồ sơ",
       "profileCreatedBuiltin": "Đã tạo \"{{name}}\" với một giọng có sẵn.",
+      "profileCreatedDesigned": "Đã tạo \"{{name}}\" từ một mô tả giọng.",
       "profileCreatedSample": "Đã tạo \"{{name}}\" với một mẫu âm thanh.",
       "sampleRequired": "Cần có mẫu âm thanh",
       "sampleRequiredDescription": "Hãy cung cấp mẫu âm thanh để tạo hồ sơ giọng.",
@@ -623,6 +635,12 @@
     "searchNoMatches": "Không tìm thấy lượt tạo nào khớp",
     "searchNoAvailable": "Không có lượt tạo nào khả dụng",
     "exportAudio": "Xuất âm thanh",
+    "exportDropdownLabel": "Xuất câu chuyện dưới dạng",
+    "exportFormats": {
+      "wav": "Âm thanh (WAV)",
+      "mp3": "Âm thanh (MP3)",
+      "m4b": "Sách nói (M4B, có chương)"
+    },
     "empty": {
       "title": "Câu chuyện này chưa có mục nào",
       "hint": "Tạo giọng nói bằng ô bên dưới để thêm mục"
@@ -650,6 +668,7 @@
       "menu": "Thao tác",
       "play": "Phát",
       "exportAudio": "Xuất âm thanh",
+      "exportAudioMp3": "Xuất âm thanh (MP3)",
       "exportPackage": "Xuất gói",
       "applyEffects": "Áp hiệu ứng",
       "regenerate": "Tạo lại"
@@ -692,13 +711,15 @@
     "button": {
       "generate": "Tạo giọng nói",
       "generating": "Đang tạo…",
-      "selectFirst": "Hãy chọn một hồ sơ giọng trước"
+      "selectFirst": "Hãy chọn một hồ sơ giọng trước",
+      "unsupportedProfile": "Không thể dùng hồ sơ giọng này với mô hình đã chọn"
     },
     "instruct": {
       "show": "Hiện hướng dẫn thể hiện",
       "hide": "Ẩn hướng dẫn thể hiện",
       "tooltip": "Hướng dẫn thể hiện (giọng điệu, cảm xúc, nhịp đọc)",
-      "placeholder": "Hướng dẫn thể hiện — vd: Đọc chậm và ấm áp, Dứt khoát và rõ ràng…"
+      "placeholder": "Hướng dẫn thể hiện — vd: Đọc chậm và ấm áp, Dứt khoát và rõ ràng…",
+      "placeholderOmnivoice": "Thuộc tính giọng, cách nhau bằng dấu phẩy, viết bằng tiếng Anh — vd: female, low pitch, british accent (bộ từ cố định: gender, age, pitch, whisper, accent)"
     },
     "voiceSelector": {
       "placeholder": "Chọn một giọng…"
@@ -982,6 +1003,21 @@
         "preserveTechnical": {
           "title": "Giữ nguyên thuật ngữ kỹ thuật",
           "description": "Giữ nguyên tên biến, tên lệnh và từ viết tắt đúng như bạn đọc. Hãy bật khi bạn đọc chính tả vào prompt lập trình."
+        },
+        "customEndpoint": {
+          "title": "Endpoint LLM tùy chỉnh (nâng cao)",
+          "description": "Chuyển việc tinh chỉnh và viết lại theo tính cách sang bất kỳ máy chủ tương thích OpenAI nào — llama.cpp, vLLM, LM Studio, LocalAI, lớp tương thích của Ollama, hoặc chính OpenAI API. Để trống để dùng Qwen3 có sẵn.",
+          "endpointLabel": "URL endpoint",
+          "endpointPlaceholder": "http://localhost:8090/v1",
+          "modelLabel": "Tên mô hình",
+          "modelPlaceholder": "Tên mô hình (vd: qwen3-4b)",
+          "apiKeyLabel": "Khóa API",
+          "apiKeyPlaceholder": "Khóa API (tùy chọn)",
+          "apiKeyPlaceholderReplace": "Nhập khóa mới để thay khóa đã lưu",
+          "apiKeyConfigured": "Đã lưu",
+          "apiKeyClear": "Xóa",
+          "statusBuiltin": "Đang dùng mô hình Qwen3 có sẵn đã chọn ở trên.",
+          "statusRemote": "Mọi lượt tinh chỉnh và viết lại theo tính cách được gửi tới {{endpoint}}."
         }
       },
       "playback": {
@@ -1019,6 +1055,10 @@
         "local": {
           "title": "Chạy hoàn toàn cục bộ.",
           "body": "Whisper và LLM tinh chỉnh chạy trên phần cứng của bạn. Không đám mây, không tài khoản, giọng bạn không bao giờ rời khỏi máy."
+        },
+        "remote": {
+          "title": "Tinh chỉnh chạy từ xa.",
+          "body": "Whisper vẫn chép lời trên phần cứng của bạn, nhưng bản chép lời đã tinh chỉnh và các bản viết lại theo tính cách được gửi tới {{endpoint}}. Bản thân âm thanh giọng nói không bao giờ rời khỏi máy."
         },
         "playAs": {
           "title": "Đọc bằng bất kỳ giọng nào.",
@@ -1180,6 +1220,7 @@
     "about": {
       "tagline": "Xưởng tổng hợp giọng nói mã nguồn mở. Nhân bản giọng, tạo lời nói, áp hiệu ứng và xây ứng dụng chạy bằng giọng nói — tất cả chạy cục bộ trên máy bạn.",
       "createdBy": "Được tạo bởi",
+      "builtWith": "Xây dựng bằng",
       "buyCoffee": "Mời tôi ly cà phê",
       "license": "Phát hành theo giấy phép <link>MIT</link>"
     }
@@ -1270,5 +1311,22 @@
       "migrationFailedGeneric": "Không chuyển được mô hình",
       "migrationConnectionLost": "Mất kết nối trong lúc chuyển"
     }
+  },
+  "microphonePermission": {
+    "title": "Quyền truy cập micrô đang bị chặn",
+    "blockedError": "Quyền truy cập micrô đang bị chặn.",
+    "body": {
+      "windows": "Voicebox không dùng được micrô vì quyền truy cập bị từ chối. Nếu Windows đang chặn, hãy chọn Mở cài đặt quyền riêng tư, bật Microphone access và Let desktop apps access your microphone, rồi chọn Thử lại.",
+      "macos": "Voicebox không dùng được micrô vì quyền truy cập bị từ chối. Hãy chọn Mở cài đặt quyền riêng tư và bật Voicebox trong Quyền riêng tư & Bảo mật → Micrô. macOS áp dụng thay đổi sau khi bạn thoát và mở lại Voicebox.",
+      "linux": "Voicebox không dùng được micrô vì quyền truy cập bị từ chối. Hãy kiểm tra micrô đã được kết nối và cài đặt âm thanh hoặc quyền riêng tư của môi trường desktop cho phép Voicebox dùng micrô, rồi chọn Thử lại.",
+      "browser": "Trình duyệt đã chặn quyền dùng micrô cho trang này. Hãy nhấp biểu tượng cài đặt trang cạnh thanh địa chỉ, cho phép micrô, rồi chọn Thử lại."
+    },
+    "stillBlocked": {
+      "default": "Quyền truy cập micrô vẫn bị chặn. Hãy kiểm tra các cài đặt ở trên rồi thử lại.",
+      "macos": "Quyền truy cập micrô vẫn bị chặn. Nếu bạn vừa bật quyền, hãy thoát và mở lại Voicebox."
+    },
+    "retry": "Thử lại",
+    "retrying": "Đang thử…",
+    "openSettings": "Mở cài đặt quyền riêng tư"
   }
 }
