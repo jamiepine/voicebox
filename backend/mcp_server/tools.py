@@ -21,6 +21,7 @@ from .. import models
 from ..database import get_db
 from ..services import captures as captures_service
 from ..services import profiles as profiles_service
+from ..utils.speakable import to_speakable
 from . import events as mcp_events
 from .context import current_client_id, request_is_loopback
 from .resolve import resolve_profile
@@ -41,7 +42,9 @@ def register_tools(mcp: FastMCP) -> None:
         description=(
             "Speak text in a Voicebox voice profile. Returns a generation id "
             "the caller can poll at /generate/{id}/status. Audio plays on the "
-            "user's speakers and is saved to the Captures / History tab."
+            "user's speakers and is saved to the Captures / History tab. "
+            "Markdown (headings, emphasis, links, lists, code fences) is "
+            "converted to plain speech first."
         ),
     )
     async def voicebox_speak(
@@ -71,6 +74,10 @@ def register_tools(mcp: FastMCP) -> None:
         "0.6B") is faster and avoids reloading a heavier model between calls.
         """
         from ..database.models import MCPClientBinding
+
+        speakable = to_speakable(text)
+        if not speakable:
+            raise ValueError("Nothing left to speak after removing markdown formatting.")
 
         db = next(get_db())
         try:
@@ -103,7 +110,7 @@ def register_tools(mcp: FastMCP) -> None:
             return await _speak(
                 profile_id=vp.id,
                 profile_name=vp.name,
-                text=text,
+                text=speakable,
                 engine=resolved_engine,
                 language=language or vp.language,
                 personality=use_persona,

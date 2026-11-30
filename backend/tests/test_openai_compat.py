@@ -198,6 +198,13 @@ async def test_speech_instructions_forwarded_as_instruct(client, app):
     assert app.state.calls["generate_kwargs"]["instruct"] == "Whisper, slowly."
 
 
+async def test_speech_input_markdown_is_stripped(client, app):
+    await client.audio.speech.create(
+        model="tts-1", voice="Morgan", input="# Hi\n\nThis is **bold** and [linked](https://example.com)."
+    )
+    assert app.state.calls["text"] == "Hi.\n\nThis is bold and linked."
+
+
 async def test_speech_without_voice_uses_client_binding(raw_client, app):
     response = await raw_client.post(
         "/v1/audio/speech",
@@ -225,6 +232,17 @@ async def test_missing_voice_without_default_is_openai_error(raw_client):
     response = await raw_client.post("/v1/audio/speech", json={"model": "tts-1", "input": "Hi"})
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "voice_required"
+
+
+async def test_markdown_only_input_is_openai_error(raw_client, app):
+    response = await raw_client.post(
+        "/v1/audio/speech", json={"model": "tts-1", "voice": "Morgan", "input": "```\ncode\n```"}
+    )
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "empty_input"
+    assert error["param"] == "input"
+    assert "text" not in app.state.calls
 
 
 async def test_unknown_model_is_openai_404(client):
