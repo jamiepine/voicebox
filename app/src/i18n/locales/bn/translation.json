@@ -1238,6 +1238,11 @@
     "status": {
       "loaded": "লোড হয়েছে"
     },
+    "licence": {
+      "tooltip": "ওয়েটসের লাইসেন্স: {{licence}}",
+      "nonCommercialLabel": "{{licence}} · অবাণিজ্যিক",
+      "nonCommercialTooltip": "ওয়েটসের লাইসেন্স: {{licence}}। শুধু অবাণিজ্যিক ব্যবহারের জন্য: আউটপুট বাণিজ্যিকভাবে ব্যবহার করবেন না।"
+    },
     "storage": {
       "location": "স্টোরেজ অবস্থান",
       "open": "খুলুন",
