@@ -43,6 +43,7 @@
 
 ### Languages
 
+- **Bengali interface.** বাংলা is now in the language picker, with every interface string translated. — @youtsuhodev ([#1093](https://github.com/jamiepine/voicebox/pull/1093); fixes [#1089](https://github.com/jamiepine/voicebox/issues/1089))
 - **Vietnamese interface.** Tiếng Việt is now in the language picker, with every interface string translated. — @nguyenquocanhz ([#1090](https://github.com/jamiepine/voicebox/pull/1090))
 
 ## [0.7.0] - 2026-11-27
