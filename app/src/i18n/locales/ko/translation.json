@@ -296,7 +296,7 @@
       "referenceRequired": "샘플을 추가할 때는 참조 텍스트가 필요합니다",
       "sampleRequired": "오디오 샘플이 필요합니다",
       "referenceTextRequired": "참조 텍스트가 필요합니다",
-      "audioTooLong": "오디오가 너무 깁니다 ({{duration}}). 최대 길이는 {{max}}입니다.",
+      "audioTooLong": "오디오가 너무 깁니다 ({{duration}}초). 최대 길이는 {{max}}초입니다.",
       "audioFailed": "오디오 파일 검증에 실패했습니다. 다른 파일을 시도해 주세요."
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "참조 텍스트 필요",
       "referenceTextRequiredDescription": "오디오 샘플의 참조 텍스트를 제공해 주세요.",
       "invalidAudio": "잘못된 오디오 파일",
-      "invalidAudioDescription": "오디오 길이가 {{duration}}입니다. 최대 길이는 {{max}}입니다.",
+      "invalidAudioDescription": "오디오 길이가 {{duration}}초입니다. 최대 길이는 {{max}}초입니다.",
       "validationError": "검증 오류",
       "rollbackFailed": "롤백 실패",
       "rollbackFailedDescription": "샘플 업로드 실패 후 생성된 프로필을 제거할 수 없습니다.",

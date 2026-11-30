@@ -296,7 +296,7 @@
       "referenceRequired": "Le texte de référence est requis lors de l'ajout d'un échantillon",
       "sampleRequired": "Un échantillon audio est requis",
       "referenceTextRequired": "Le texte de référence est requis",
-      "audioTooLong": "L'audio est trop long ({{duration}}). La durée maximale est de {{max}}.",
+      "audioTooLong": "L'audio est trop long ({{duration}} s). La durée maximale est de {{max}} s.",
       "audioFailed": "Échec de la validation du fichier audio. Veuillez essayer un autre fichier."
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "Texte de référence requis",
       "referenceTextRequiredDescription": "Veuillez fournir le texte de référence pour l'échantillon audio.",
       "invalidAudio": "Fichier audio invalide",
-      "invalidAudioDescription": "La durée audio est de {{duration}}, mais le maximum est {{max}}.",
+      "invalidAudioDescription": "La durée audio est de {{duration}} s, mais le maximum est {{max}} s.",
       "validationError": "Erreur de validation",
       "rollbackFailed": "Échec de l'annulation",
       "rollbackFailedDescription": "Le profil créé n'a pas pu être supprimé après l'échec du téléchargement de l'échantillon.",

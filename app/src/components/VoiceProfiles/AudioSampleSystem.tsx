@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { FormControl, FormItem, FormMessage } from '@/components/ui/form';
 import { formatAudioDuration } from '@/lib/utils/audio';
+import { REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS } from '@/lib/utils/referenceAudio';
 
 interface AudioSampleSystemProps {
   file: File | null | undefined;
@@ -66,7 +67,11 @@ export function AudioSampleSystem({
                 {t('audioSample.stopCapture')}
               </Button>
               <p className="text-sm text-muted-foreground text-center">
-                {t('audioSample.remaining', { time: formatAudioDuration(30 - duration) })}
+                {t('audioSample.remaining', {
+                  time: formatAudioDuration(
+                    Math.max(0, REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS - duration),
+                  ),
+                })}
               </p>
             </div>
           )}

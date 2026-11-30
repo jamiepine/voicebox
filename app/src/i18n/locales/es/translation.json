@@ -296,7 +296,7 @@
       "referenceRequired": "El texto de referencia es obligatorio al añadir una muestra",
       "sampleRequired": "La muestra de audio es obligatoria",
       "referenceTextRequired": "El texto de referencia es obligatorio",
-      "audioTooLong": "El audio es demasiado largo ({{duration}}). La duración máxima es {{max}}.",
+      "audioTooLong": "El audio es demasiado largo ({{duration}} s). La duración máxima es {{max}} s.",
       "audioFailed": "Error al validar el archivo de audio. Prueba con otro archivo."
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "Texto de referencia obligatorio",
       "referenceTextRequiredDescription": "Proporciona el texto de referencia para la muestra de audio.",
       "invalidAudio": "Archivo de audio no válido",
-      "invalidAudioDescription": "La duración del audio es {{duration}}, pero el máximo es {{max}}.",
+      "invalidAudioDescription": "La duración del audio es {{duration}} s, pero el máximo es {{max}} s.",
       "validationError": "Error de validación",
       "rollbackFailed": "Error al revertir",
       "rollbackFailedDescription": "El perfil creado no se pudo eliminar tras el fallo de subida de la muestra.",

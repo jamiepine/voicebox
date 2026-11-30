@@ -296,7 +296,7 @@
       "referenceRequired": "Reference text is required when adding a sample",
       "sampleRequired": "Audio sample is required",
       "referenceTextRequired": "Reference text is required",
-      "audioTooLong": "Audio is too long ({{duration}}). Maximum duration is {{max}}.",
+      "audioTooLong": "Audio is too long ({{duration}} s). Maximum duration is {{max}} s.",
       "audioFailed": "Failed to validate audio file. Please try a different file."
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "Reference text required",
       "referenceTextRequiredDescription": "Please provide the reference text for the audio sample.",
       "invalidAudio": "Invalid audio file",
-      "invalidAudioDescription": "Audio duration is {{duration}}, but maximum is {{max}}.",
+      "invalidAudioDescription": "Audio duration is {{duration}} s, but maximum is {{max}} s.",
       "validationError": "Validation error",
       "rollbackFailed": "Rollback failed",
       "rollbackFailedDescription": "Created profile could not be removed after sample upload failure.",

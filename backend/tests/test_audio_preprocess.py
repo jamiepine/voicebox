@@ -110,3 +110,25 @@ def test_validate_rejects_too_short(tmp_path):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+@pytest.mark.parametrize("duration_s", [30.0, 30.3, 30.49])
+def test_validate_accepts_clip_within_length_tolerance(tmp_path, duration_s):
+    audio = _tone(duration_s, amp=0.3)
+    path = tmp_path / "edge.wav"
+    sf.write(str(path), audio, SR)
+
+    ok, err, _, _ = validate_and_load_reference_audio(str(path))
+
+    assert ok, f"expected pass at {duration_s}s, got error: {err}"
+
+
+def test_validate_rejects_clip_past_length_tolerance(tmp_path):
+    audio = _tone(30.8, amp=0.3)
+    path = tmp_path / "long.wav"
+    sf.write(str(path), audio, SR)
+
+    ok, err, _, _ = validate_and_load_reference_audio(str(path))
+
+    assert not ok
+    assert err == "Audio too long (30.8 s, maximum 30 s)"

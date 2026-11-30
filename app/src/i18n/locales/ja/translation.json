@@ -296,7 +296,7 @@
       "referenceRequired": "サンプルを追加する際はリファレンステキストが必須です",
       "sampleRequired": "オーディオサンプルが必要です",
       "referenceTextRequired": "リファレンステキストは必須です",
-      "audioTooLong": "オーディオが長すぎます({{duration}})。最大時間は {{max}} です。",
+      "audioTooLong": "オーディオが長すぎます({{duration}} 秒)。最大時間は {{max}} 秒です。",
       "audioFailed": "オーディオファイルを検証できませんでした。別のファイルをお試しください。"
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "リファレンステキストが必要です",
       "referenceTextRequiredDescription": "オーディオサンプルのリファレンステキストを入力してください。",
       "invalidAudio": "無効なオーディオファイル",
-      "invalidAudioDescription": "オーディオの長さは {{duration}} ですが、最大は {{max}} です。",
+      "invalidAudioDescription": "オーディオの長さは {{duration}} 秒ですが、最大は {{max}} 秒です。",
       "validationError": "検証エラー",
       "rollbackFailed": "ロールバックに失敗しました",
       "rollbackFailedDescription": "サンプルのアップロード失敗後、作成されたプロファイルを削除できませんでした。",

@@ -25,6 +25,7 @@
 
 ### Fixed
 
+- **A 30-second voice sample is no longer rejected as too long.** Decoders and the WebM-to-WAV conversion can report a clip trimmed or recorded to exactly 30 s as slightly longer, and the strict `> 30` check then showed "0:30 is too long, max 0:30". The profile form and `validate_and_load_reference_audio` now accept up to 30.5 s, and the error shows one decimal place ("Audio is too long (30.8 s). Maximum duration is 30 s."), translated in all 9 locales. The limit, tolerance and recorder auto-stop now come from one shared constant on each side.
 - **Long pauses no longer cut off the rest of a generation.** `trim_tts_output` cut Chatterbox output at the first internal silence over one second and discarded everything after it, so an expressive pause or a `[sigh]` could drop most of a line from a generation that still reported success. A long pause is now cut only when less than 1.5 seconds of speech follows it, so short hallucinated noise tails are still removed. — @Ha1baraA11 ([#1184](https://github.com/jamiepine/voicebox/pull/1184); fixes [#1108](https://github.com/jamiepine/voicebox/issues/1108))
 
 ### Dictation, captures and agent fixes
