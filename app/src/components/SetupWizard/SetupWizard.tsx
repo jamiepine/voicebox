@@ -7,6 +7,7 @@ import { TitleBarDragRegion } from '@/components/TitleBarDragRegion';
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api/client';
 import type { SetupCheck, SetupTier, SetupTierId } from '@/lib/api/types';
+import { ttsModelName } from '@/lib/constants/engines';
 import { TOP_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { cn } from '@/lib/utils/cn';
 import { router } from '@/router';
@@ -36,6 +37,7 @@ export function SetupWizard() {
   const setSelectedProfileId = useUIStore((s) => s.setSelectedProfileId);
   const setSelectedEngine = useUIStore((s) => s.setSelectedEngine);
   const setSelectedModelSize = useUIStore((s) => s.setSelectedModelSize);
+  const setSelectedSpeechModel = useUIStore((s) => s.setSelectedSpeechModel);
   const [stepIndex, setStepIndex] = useState(0);
   const [visited, setVisited] = useState(0);
   const [selectedTier, setSelectedTier] = useState<SetupTierId | null>(null);
@@ -125,6 +127,7 @@ export function SetupWizard() {
         setSelectedProfileId(profileId);
         setSelectedEngine(tier.voice.engine);
         setSelectedModelSize(tier.voice.model_size ?? null);
+        setSelectedSpeechModel(ttsModelName(tier.voice.engine, tier.voice.model_size ?? undefined));
       }
       await queryClient.invalidateQueries();
       if (to) await router.navigate({ to });
@@ -137,6 +140,7 @@ export function SetupWizard() {
       setSelectedProfileId,
       setSelectedEngine,
       setSelectedModelSize,
+      setSelectedSpeechModel,
       queryClient,
       closeSetup,
     ],
