@@ -1114,6 +1114,12 @@
       "vramUsed": "{{mb}} MB VRAM",
       "noAcceleration": "Nessuna accelerazione GPU rilevata",
       "active": "Attiva",
+      "selfTest": {
+        "passed": "Autotest superato",
+        "failed": "Autotest non riuscito, in esecuzione sulla CPU",
+        "pending": "Autotest in corso…",
+        "skipped": "Autotest saltato"
+      },
       "cuda": {
         "title": "Backend CUDA",
         "activeTitle": "Backend CUDA attivo",

@@ -43,6 +43,17 @@ function GpuIcon({ className }: { className?: string }) {
 function GpuInfoCard({ health }: { health: HealthResponse }) {
   const { t } = useTranslation();
   const hasGpu = health.gpu_available && health.gpu_type;
+  const accel = health.accelerator;
+  const gpuActive = hasGpu && !accel?.fallback_to_cpu;
+  const showSelfTest =
+    accel &&
+    accel.status !== 'not_run' &&
+    (accel.status !== 'skipped' || accel.reason_code !== 'no_accelerator' || !!accel.suggested_fix);
+  const selfTestDetail = accel
+    ? [accel.status === 'skipped' && accel.reason_code === 'no_accelerator' ? null : accel.reason, accel.suggested_fix]
+        .filter(Boolean)
+        .join(' ')
+    : '';
 
   const gpuName = hasGpu
     ? health.gpu_type!.replace(/^(CUDA|ROCm|MPS|Metal|XPU|DirectML)\s*\((.+)\)$/, '$2') ||
@@ -93,7 +104,7 @@ function GpuInfoCard({ health }: { health: HealthResponse }) {
             )}
           </div>
         </div>
-        {hasGpu && (
+        {gpuActive && (
           <div className="flex items-center gap-2 rounded-full border border-accent/30 px-2.5 py-0.5">
             <span className="relative flex h-1.5 w-1.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/60" />
@@ -105,6 +116,19 @@ function GpuInfoCard({ health }: { health: HealthResponse }) {
           </div>
         )}
       </div>
+      {showSelfTest && (
+        <div className="mt-3 flex items-start gap-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+          {accel.status === 'failed' && (
+            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-destructive" />
+          )}
+          <span>
+            <span className={accel.status === 'failed' ? 'font-medium text-destructive' : 'font-medium'}>
+              {t(`settings.gpu.selfTest.${accel.status}`)}
+            </span>
+            {selfTestDetail && <span> — {selfTestDetail}</span>}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

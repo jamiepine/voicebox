@@ -152,6 +152,16 @@ The most common trigger is a brand-new GPU architecture that pre-built PyTorch w
    Then point Voicebox at that environment via [Remote Mode](/overview/remote-mode) until stable PyTorch catches up.
 4. **Fall back to CPU** temporarily — set `VOICEBOX_FORCE_CPU=1` before launching
 
+## GPU Self-Test
+
+At startup Voicebox runs a short self-test on every GPU it detects: a capability check (compute capability against the build's supported architectures, bf16 support, free VRAM) and a tiny matrix multiply with a 30-second timeout. If the test fails, Voicebox loads engines on CPU instead of crashing, and Settings → GPU shows the reason and a suggested fix. The full result is available from `GET /system/accelerator` and in the `accelerator` field of `/health`; `POST /system/accelerator/self-test` runs it again.
+
+To pick the device yourself:
+
+- `VOICEBOX_FORCE_CPU=1` forces CPU and overrides everything else.
+- `VOICEBOX_DEVICE` accepts `auto`, `cpu`, `cuda` (also used by ROCm), `xpu`, `directml`, `mps` or `mlx`.
+- The `device_preference` field of `PUT /settings/generation` stores the same choice. The environment variables win over it, and models that are already loaded keep their device until they reload.
+
 ## CPU-Only Fallback
 
 When no GPU is available (or you've forced it off), Voicebox runs the PyTorch CPU backend. Expect:

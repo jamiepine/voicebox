@@ -1,0 +1,423 @@
+"""
+GPU self-test and CPU fallback (services/accelerator.py).
+
+Every device failure is simulated with a stand-in torch (or mlx) module in
+sys.modules, so these run on a CPU-only machine: no driver, an unsupported
+compute capability, OOM on the probe, an op that raises, a wrong result, a
+hung probe, plus the CPU / device overrides and the API surface.
+
+Usage:
+    python -m pytest backend/tests/test_accelerator_selftest.py -v
+"""
+
+import sys
+import time
+import types
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, inspect, text
+
+from backend.backends.base import get_torch_device
+from backend.services import accelerator
+
+
+class FakeTensor:
+    def __init__(self, value: float, size: int):
+        self.value, self.size = value, size
+
+    def __matmul__(self, other):
+        return FakeTensor(self.value * other.value * self.size, self.size)
+
+    def sum(self):
+        return FakeTensor(self.value * self.size * self.size, 1)
+
+    def item(self):
+        return self.value
+
+    def to(self, _device):
+        return self
+
+
+def make_torch(
+    *,
+    cuda_available=True,
+    built_cuda="12.8",
+    hip=None,
+    capability=(8, 9),
+    arch_list=("sm_75", "sm_80", "sm_86", "sm_89", "sm_90", "sm_100", "sm_120"),
+    free_mb=20000,
+    op=None,
+    mps_available=False,
+):
+    """A torch stand-in. ``op(device)`` replaces torch.ones (raise to fail the probe)."""
+    calls = []
+
+    def ones(shape, device="cpu"):
+        calls.append(device)
+        if op is not None:
+            return op(device)
+        return FakeTensor(1.0, shape[0])
+
+    cuda = types.SimpleNamespace(
+        is_available=lambda: cuda_available,
+        get_device_name=lambda _i=0: "Fake GPU",
+        get_device_capability=lambda _i=0: capability,
+        _get_arch_list=lambda: list(arch_list),
+        is_bf16_supported=lambda: capability[0] >= 8,
+        mem_get_info=lambda _i=0: (free_mb * 1024 * 1024, 24000 * 1024 * 1024),
+        synchronize=lambda: None,
+        get_device_properties=lambda _i=0: types.SimpleNamespace(gcnArchName="gfx1100"),
+    )
+    torch = types.SimpleNamespace(
+        cuda=cuda,
+        version=types.SimpleNamespace(cuda=built_cuda, hip=hip),
+        backends=types.SimpleNamespace(mps=types.SimpleNamespace(is_available=lambda: mps_available)),
+        ones=ones,
+        probe_calls=calls,
+    )
+    return torch
+
+
+@pytest.fixture(autouse=True)
+def clean_state(monkeypatch):
+    accelerator.reset()
+    for var in ("VOICEBOX_FORCE_CPU", "VOICEBOX_DEVICE", "VOICEBOX_BACKEND_VARIANT"):
+        monkeypatch.delenv(var, raising=False)
+    # Optional accelerator packages are absent; None makes their import raise.
+    monkeypatch.setitem(sys.modules, "intel_extension_for_pytorch", None)
+    monkeypatch.setitem(sys.modules, "torch_directml", None)
+    monkeypatch.setattr("backend.utils.platform_detect.get_backend_type", lambda: "pytorch")
+    yield
+    accelerator.reset()
+
+
+def use_torch(monkeypatch, **kwargs):
+    torch = make_torch(**kwargs)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    return torch
+
+
+def raising(message, exc_type=RuntimeError):
+    def op(_device):
+        raise exc_type(message)
+
+    return op
+
+
+# -- healthy GPU ---------------------------------------------------------------
+
+
+def test_healthy_cuda_passes_and_is_selected(monkeypatch):
+    torch = use_torch(monkeypatch)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "passed"
+    assert report["selected"] == "cuda"
+    assert report["fallback_to_cpu"] is False
+    assert report["available"] == [{"kind": "cuda", "device": "cuda", "name": "Fake GPU"}]
+    test = report["self_tests"][0]
+    assert test["details"]["compute_capability"] == "8.9"
+    assert test["details"]["bf16_supported"] is True
+    assert torch.probe_calls == ["cuda"]
+    assert get_torch_device() == "cuda"
+
+
+def test_low_vram_is_a_warning_not_a_fallback(monkeypatch):
+    use_torch(monkeypatch, free_mb=2048)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "passed"
+    assert [w["code"] for w in report["warnings"]] == ["low_vram"]
+    assert get_torch_device() == "cuda"
+
+
+# -- the four failure modes from the brief -------------------------------------
+
+
+def test_no_nvidia_driver_falls_back_to_cpu(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "cuda")
+    use_torch(monkeypatch, cuda_available=False)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["reason_code"] == "driver_missing"
+    assert "NVIDIA driver not found" in report["reason"]
+    assert "driver" in report["suggested_fix"]
+    assert report["selected"] == "cpu"
+    assert report["fallback_to_cpu"] is True
+    assert get_torch_device() == "cpu"
+
+
+def test_no_rocm_driver_reports_rocm(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
+    use_torch(monkeypatch, cuda_available=False, built_cuda=None, hip="7.2")
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["self_tests"][0]["kind"] == "rocm"
+    assert report["reason"].startswith("ROCm driver not found")
+
+
+def test_cpu_build_without_gpu_backend_is_not_a_failure(monkeypatch):
+    """A CUDA-capable wheel on a machine that never installed the GPU backend
+    is just a CPU machine, not a broken driver."""
+    use_torch(monkeypatch, cuda_available=False)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "skipped"
+    assert report["reason_code"] == "no_accelerator"
+    assert report["fallback_to_cpu"] is False
+
+
+def test_old_gpu_arch_unsupported(monkeypatch):
+    torch = use_torch(monkeypatch, capability=(6, 1))
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["reason_code"] == "unsupported_arch"
+    assert "GPU compute capability 6.1 isn't supported by this CUDA build" in report["reason"]
+    assert "older than the oldest architecture" in report["suggested_fix"]
+    assert torch.probe_calls == []  # never launched a kernel on it
+    assert get_torch_device(allow_xpu=True, allow_directml=True) == "cpu"
+
+
+def test_newer_gpu_arch_suggests_backend_update(monkeypatch):
+    use_torch(monkeypatch, capability=(13, 0))
+    report = accelerator.run_self_test()
+
+    assert report["reason_code"] == "unsupported_arch"
+    assert "Update the CUDA backend" in report["suggested_fix"]
+
+
+def test_oom_on_probe(monkeypatch):
+    use_torch(monkeypatch, op=raising("CUDA out of memory. Tried to allocate 16.00 KiB"))
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["reason_code"] == "probe_oom"
+    assert "ran out of memory" in report["reason"]
+    assert get_torch_device() == "cpu"
+
+
+def test_oom_error_type_is_recognised(monkeypatch):
+    class OutOfMemoryError(RuntimeError):
+        pass
+
+    use_torch(monkeypatch, op=raising("allocation failed", OutOfMemoryError))
+    assert accelerator.run_self_test()["reason_code"] == "probe_oom"
+
+
+def test_op_that_raises(monkeypatch):
+    use_torch(monkeypatch, op=raising("CUDA error: an illegal memory access was encountered"))
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["reason_code"] == "op_failed"
+    assert "illegal memory access" in report["reason"]
+    assert get_torch_device() == "cpu"
+
+
+def test_missing_kernel_image_is_unsupported_arch(monkeypatch):
+    use_torch(monkeypatch, op=raising("CUDA error: no kernel image is available for execution on the device"))
+    assert accelerator.run_self_test()["reason_code"] == "unsupported_arch"
+
+
+def test_wrong_result_fails(monkeypatch):
+    use_torch(monkeypatch, op=lambda _d: FakeTensor(0.0, 64))
+    report = accelerator.run_self_test()
+
+    assert report["reason_code"] == "wrong_result"
+    assert get_torch_device() == "cpu"
+
+
+def test_hung_probe_times_out(monkeypatch):
+    def hang(_device):
+        time.sleep(5)
+
+    use_torch(monkeypatch, op=hang)
+    started = time.perf_counter()
+    report = accelerator.run_self_test(timeout=0.2)
+
+    assert time.perf_counter() - started < 2
+    assert report["reason_code"] == "timeout"
+    assert report["fallback_to_cpu"] is True
+
+
+def test_mps_failure_falls_back(monkeypatch):
+    use_torch(monkeypatch, cuda_available=False, mps_available=True, op=raising("MPS backend failed"))
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["self_tests"][0]["kind"] == "mps"
+    assert get_torch_device(allow_mps=True) == "cpu"
+
+
+def test_mlx_failure_pins_mlx_to_cpu(monkeypatch):
+    use_torch(monkeypatch, cuda_available=False)
+    monkeypatch.setattr("backend.utils.platform_detect.get_backend_type", lambda: "mlx")
+    pinned = []
+
+    def broken_ones(_shape):
+        raise RuntimeError("[metal::Device] Unable to load kernel")
+
+    mx = types.SimpleNamespace(ones=broken_ones, cpu="cpu", set_default_device=pinned.append)
+    mlx_pkg = types.ModuleType("mlx")
+    mlx_pkg.core = mx
+    monkeypatch.setitem(sys.modules, "mlx", mlx_pkg)
+    monkeypatch.setitem(sys.modules, "mlx.core", mx)
+
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "failed"
+    assert report["self_tests"][0]["kind"] == "mlx"
+    assert pinned == ["cpu"]
+
+
+def test_first_model_load_waits_for_startup_self_test(monkeypatch):
+    def slow_oom(_device):
+        time.sleep(0.3)
+        raise RuntimeError("out of memory")
+
+    use_torch(monkeypatch, op=slow_oom)
+    accelerator.start_background_self_test()
+    assert get_torch_device() == "cpu"
+
+
+def test_without_self_test_detection_is_unchanged(monkeypatch):
+    """Scripts and tests that never start the self-test keep plain detection."""
+    use_torch(monkeypatch, op=raising("boom"))
+    assert get_torch_device() == "cuda"
+
+
+# -- overrides -----------------------------------------------------------------
+
+
+def test_force_cpu_env_skips_probes(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_FORCE_CPU", "1")
+    torch = use_torch(monkeypatch)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "skipped"
+    assert report["reason_code"] == "forced_cpu"
+    assert report["preference_source"] == "force_cpu_env"
+    assert torch.probe_calls == []
+    assert get_torch_device() == "cpu"
+
+
+def test_device_env_cpu(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_DEVICE", "cpu")
+    use_torch(monkeypatch)
+    assert accelerator.run_self_test()["preference_source"] == "env"
+    assert get_torch_device() == "cpu"
+
+
+def test_device_env_forces_specific_device(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_DEVICE", "mps")
+    use_torch(monkeypatch, mps_available=True)
+    accelerator.run_self_test()
+
+    assert get_torch_device(allow_mps=True) == "mps"
+    # An engine that can't run on the forced device gets CPU, not CUDA.
+    assert get_torch_device() == "cpu"
+    assert accelerator.get_report()["selected"] == "mps"
+
+
+def test_forced_device_missing_reports_preference_unavailable(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_DEVICE", "xpu")
+    use_torch(monkeypatch)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "skipped"
+    assert report["reason_code"] == "preference_unavailable"
+
+
+def test_invalid_device_env_is_ignored(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_DEVICE", "tpu")
+    use_torch(monkeypatch)
+    assert accelerator.get_preference() == ("auto", "default")
+
+
+def test_settings_preference_and_env_precedence(monkeypatch):
+    use_torch(monkeypatch)
+    accelerator.set_settings_preference("cpu")
+    assert accelerator.get_preference() == ("cpu", "settings")
+    assert get_torch_device() == "cpu"
+
+    monkeypatch.setenv("VOICEBOX_DEVICE", "auto")
+    assert accelerator.get_preference() == ("auto", "env")
+    assert get_torch_device() == "cuda"
+
+
+def test_generation_settings_update_pushes_preference(tmp_path):
+    from sqlalchemy.orm import sessionmaker
+
+    from backend.database import Base
+    from backend.services import settings as settings_service
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'settings.db'}")
+    Base.metadata.create_all(bind=engine)
+    db = sessionmaker(bind=engine)()
+    try:
+        assert settings_service.get_generation_settings(db).device_preference == "auto"
+        row = settings_service.update_generation_settings(db, {"device_preference": "cpu"})
+        assert row.device_preference == "cpu"
+        assert accelerator.get_preference() == ("cpu", "settings")
+    finally:
+        db.close()
+
+
+def test_migration_adds_device_preference(tmp_path):
+    from backend.database.migrations import _migrate_generation_settings
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with engine.connect() as conn:
+        conn.execute(text("CREATE TABLE generation_settings (id INTEGER PRIMARY KEY, max_chunk_chars INTEGER)"))
+        conn.execute(text("INSERT INTO generation_settings (id, max_chunk_chars) VALUES (1, 800)"))
+        conn.commit()
+
+    _migrate_generation_settings(engine, inspect(engine), {"generation_settings"})
+
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT device_preference FROM generation_settings")).scalar() == "auto"
+
+
+def test_generation_settings_rejects_unknown_device():
+    from pydantic import ValidationError
+
+    from backend import models
+
+    with pytest.raises(ValidationError):
+        models.GenerationSettingsUpdate(device_preference="tpu")
+
+
+# -- API -----------------------------------------------------------------------
+
+
+def test_system_accelerator_endpoints(monkeypatch):
+    from backend.routes.health import router
+
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+
+    assert client.get("/system/accelerator").json()["status"] == "not_run"
+
+    use_torch(monkeypatch, capability=(6, 1))
+    body = client.post("/system/accelerator/self-test").json()
+    assert body["status"] == "failed"
+    assert body["reason_code"] == "unsupported_arch"
+    assert body["suggested_fix"]
+    assert client.get("/system/accelerator").json()["fallback_to_cpu"] is True
+
+
+def test_health_response_carries_accelerator(monkeypatch):
+    from backend import models
+
+    use_torch(monkeypatch, op=raising("out of memory"))
+    report = accelerator.run_self_test()
+    health = models.HealthResponse(status="healthy", model_loaded=False, gpu_available=True, accelerator=report)
+
+    assert health.accelerator.reason_code == "probe_oom"
+    assert health.model_dump()["accelerator"]["selected"] == "cpu"

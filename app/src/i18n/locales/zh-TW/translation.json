@@ -1114,6 +1114,12 @@
       "vramUsed": "{{mb}} MB 顯示記憶體",
       "noAcceleration": "未偵測到 GPU 加速",
       "active": "啟用中",
+      "selfTest": {
+        "passed": "自我檢測通過",
+        "failed": "自我檢測失敗，正在使用 CPU 執行",
+        "pending": "正在自我檢測…",
+        "skipped": "已略過自我檢測"
+      },
       "cuda": {
         "title": "CUDA 後端",
         "description": "透過可下載的 CUDA 後端實現 NVIDIA GPU 加速。",

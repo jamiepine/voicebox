@@ -321,6 +321,18 @@ async def _run_startup(application: FastAPI) -> None:
     if not _compatible:
         logger.warning("GPU COMPATIBILITY: %s", _cuda_warning)
 
+    from .services import accelerator
+    from .services import settings as settings_service
+
+    db = next(get_db())
+    try:
+        accelerator.set_settings_preference(settings_service.get_generation_settings(db).device_preference)
+    except Exception as e:
+        logger.warning("Could not read device preference: %s", e)
+    finally:
+        db.close()
+    accelerator.start_background_self_test()
+
     from .services.cuda import check_and_update_cuda_binary
     from .services.rocm import check_and_update_rocm_binary
 

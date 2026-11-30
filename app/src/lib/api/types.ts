@@ -269,7 +269,10 @@ export interface GenerationSettings {
   crossfade_ms: number;
   normalize_audio: boolean;
   autoplay_on_generate: boolean;
+  device_preference?: DevicePreference;
 }
+
+export type DevicePreference = 'auto' | 'cpu' | 'cuda' | 'xpu' | 'directml' | 'mps' | 'mlx';
 
 export type GenerationSettingsUpdate = Partial<GenerationSettings>;
 
@@ -295,6 +298,42 @@ export interface HealthResponse {
   backend_variant?: string; // "cpu", "cuda", or "rocm"
   supports_rocm?: boolean; // AMD GPU on Windows or Linux (/dev/kfd) — the ROCm backend is applicable
   cloud_enabled?: boolean; // VOICEBOX_CLOUD_ENABLED on the backend — show the Cloud section
+  accelerator?: AcceleratorReport;
+}
+
+export interface AcceleratorWarning {
+  code: string;
+  message: string;
+}
+
+export interface AcceleratorSelfTest {
+  kind: string;
+  device: string;
+  name?: string | null;
+  status: 'pending' | 'passed' | 'failed';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  duration_ms?: number | null;
+  details: Record<string, unknown>;
+  warnings: AcceleratorWarning[];
+}
+
+// GPU self-test outcome from /health and /system/accelerator.
+export interface AcceleratorReport {
+  available: { kind: string; device: string; name?: string | null }[];
+  preference: DevicePreference;
+  preference_source: 'default' | 'settings' | 'env' | 'force_cpu_env';
+  selected: string;
+  selected_name?: string | null;
+  fallback_to_cpu: boolean;
+  status: 'not_run' | 'pending' | 'passed' | 'failed' | 'skipped';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  warnings: AcceleratorWarning[];
+  self_tests: AcceleratorSelfTest[];
+  checked_at?: string | null;
 }
 
 export interface CudaDownloadProgress {

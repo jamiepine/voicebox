@@ -239,6 +239,8 @@ class GenerationSettings(Base):
     crossfade_ms = Column(Integer, nullable=False, default=50)
     normalize_audio = Column(Boolean, nullable=False, default=True)
     autoplay_on_generate = Column(Boolean, nullable=False, default=True)
+    # auto | cpu | cuda | xpu | directml | mps | mlx; read by services/accelerator.
+    device_preference = Column(String, nullable=False, default="auto")
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 

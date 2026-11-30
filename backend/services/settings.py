@@ -133,10 +133,15 @@ def update_generation_settings(db: Session, patch: dict[str, Any]) -> DBGenerati
     Unlike :func:`update_capture_settings`, no runtime state depends on
     these values — the fields flow directly into the next
     ``run_generation`` invocation via ``GenerationSettings`` — so the
-    commit is enough.
+    commit is enough. The one exception is ``device_preference``, which is
+    pushed to the accelerator service so the next model load honours it.
     """
     row = _get_or_create_generation_row(db)
     _apply_patch(row, patch)
     db.commit()
     db.refresh(row)
+    if "device_preference" in patch:
+        from . import accelerator
+
+        accelerator.set_settings_preference(row.device_preference)
     return row
