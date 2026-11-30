@@ -254,25 +254,115 @@ def test_mps_failure_falls_back(monkeypatch):
     assert get_torch_device(allow_mps=True) == "cpu"
 
 
-def test_mlx_failure_pins_mlx_to_cpu(monkeypatch):
-    use_torch(monkeypatch, cuda_available=False)
+def use_mlx(monkeypatch, *, broken=False):
+    """A stand-in mlx.core that records default-device changes, stream use and threads."""
+    import contextlib
+    import threading
+
     monkeypatch.setattr("backend.utils.platform_detect.get_backend_type", lambda: "mlx")
-    pinned = []
+    state = {"defaults": [], "streams": [], "threads": set()}
 
-    def broken_ones(_shape):
-        raise RuntimeError("[metal::Device] Unable to load kernel")
+    def ones(shape):
+        state["threads"].add(threading.current_thread().name)
+        if broken:
+            raise RuntimeError("[metal::Device] Unable to load kernel")
+        return FakeTensor(1.0, shape[0])
 
-    mx = types.SimpleNamespace(ones=broken_ones, cpu="cpu", set_default_device=pinned.append)
+    @contextlib.contextmanager
+    def stream(device):
+        state["streams"].append(device)
+        yield
+
+    mx = types.SimpleNamespace(
+        ones=ones,
+        sum=lambda t: t.sum(),
+        eval=lambda _t: None,
+        stream=stream,
+        cpu="cpu",
+        gpu="gpu",
+        set_default_device=lambda d: state["defaults"].append((d, threading.current_thread().name)),
+    )
     mlx_pkg = types.ModuleType("mlx")
     mlx_pkg.core = mx
     monkeypatch.setitem(sys.modules, "mlx", mlx_pkg)
     monkeypatch.setitem(sys.modules, "mlx.core", mx)
+    return state
+
+
+def test_mlx_failure_pins_mlx_to_cpu_on_the_mlx_thread(monkeypatch):
+    use_torch(monkeypatch, cuda_available=False)
+    state = use_mlx(monkeypatch, broken=True)
 
     report = accelerator.run_self_test()
 
     assert report["status"] == "failed"
     assert report["self_tests"][0]["kind"] == "mlx"
-    assert pinned == ["cpu"]
+    assert state["streams"] == ["gpu"]
+    assert [d for d, _ in state["defaults"]] == ["cpu"]
+    # Metal's stream registry is per thread: every MLX call uses the one worker.
+    assert all(name.startswith("mlx-worker") for name in state["threads"])
+    assert all(name.startswith("mlx-worker") for _, name in state["defaults"])
+
+
+def test_mlx_retest_probes_gpu_and_restores_it(monkeypatch):
+    """After a CPU fallback, a passing re-test must run on the GPU stream and
+    move the default back to the GPU."""
+    use_torch(monkeypatch, cuda_available=False)
+    accelerator.set_settings_preference("cpu")
+    state = use_mlx(monkeypatch)
+    accelerator.run_self_test()
+    assert [d for d, _ in state["defaults"]] == ["cpu"]
+
+    accelerator.set_settings_preference("auto")
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "passed"
+    assert report["selected"] == "mlx"
+    assert state["streams"] == ["gpu"]
+    assert [d for d, _ in state["defaults"]] == ["cpu", "gpu"]
+
+
+def test_mlx_loaders_honour_runtime_cpu_preference(monkeypatch):
+    use_torch(monkeypatch, cuda_available=False)
+    state = use_mlx(monkeypatch)
+    accelerator.run_self_test()
+    accelerator.set_settings_preference("cpu")
+
+    accelerator.apply_mlx_device()
+
+    assert [d for d, _ in state["defaults"]] == ["gpu", "cpu"]
+
+
+def test_forced_mlx_does_not_hand_torch_engines_a_gpu(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_DEVICE", "mlx")
+    use_torch(monkeypatch, mps_available=True)
+    accelerator.run_self_test()
+
+    assert get_torch_device(allow_mps=True) == "cpu"
+
+
+def test_loaded_backend_re_resolves_device_on_next_load(monkeypatch):
+    """Backends keep their instance across unload/load; the device must be
+    re-resolved at load time so a failed re-test or a CPU preference applies."""
+    from backend.backends.pytorch_backend import PyTorchTTSBackend
+
+    use_torch(monkeypatch)
+    backend = PyTorchTTSBackend()
+    assert backend.device == "cuda"
+
+    accelerator.set_settings_preference("cpu")
+    monkeypatch.setattr(backend, "_is_model_cached", lambda _size: True)
+
+    class Stop(Exception):
+        pass
+
+    def stop(*_a, **_k):
+        raise Stop()
+
+    monkeypatch.setattr("backend.backends.pytorch_backend.model_load_progress", stop)
+    with pytest.raises(Stop):
+        backend._load_model_sync("0.6B")
+    assert backend.device == "cpu"
 
 
 def test_first_model_load_waits_for_startup_self_test(monkeypatch):

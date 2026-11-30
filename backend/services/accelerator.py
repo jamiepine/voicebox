@@ -373,15 +373,35 @@ def _probe_mps(result: SelfTestResult) -> None:
     _check_result(value, label)
 
 
+def _on_mlx_thread(fn: Callable[[], Any], timeout: Optional[float] = None) -> Any:
+    """Run ``fn`` on the MLX worker thread.
+
+    Metal keeps a per-thread stream registry, so every MLX call in the process
+    must run on the one worker that loads and runs the MLX models (see
+    backends/mlx_backend.py).
+    """
+    try:
+        from ..backends.mlx_thread import _mlx_executor
+    except Exception:
+        return fn()
+    return _mlx_executor.submit(fn).result(timeout)
+
+
 def _probe_mlx(result: SelfTestResult) -> None:
     label = "Apple GPU (MLX)"
-    try:
+
+    def compute() -> float:
         import mlx.core as mx
 
-        x = mx.ones((_PROBE_SIZE, _PROBE_SIZE))
-        y = mx.sum(x @ x)
-        mx.eval(y)
-        value = y.item()
+        # Explicitly on the GPU: an earlier fallback may have made CPU the default.
+        with mx.stream(mx.gpu):
+            x = mx.ones((_PROBE_SIZE, _PROBE_SIZE))
+            y = mx.sum(x @ x)
+            mx.eval(y)
+            return y.item()
+
+    try:
+        value = _on_mlx_thread(compute)
     except Exception as exc:
         raise _classify_runtime_error(exc, label) from exc
     _check_result(value, label)
@@ -438,20 +458,38 @@ def _probe(result: SelfTestResult, timeout: float) -> SelfTestResult:
         logger.warning(
             "Accelerator self-test FAILED for %s (%s): %s -- falling back to CPU", result.kind, result.name, result.reason
         )
-    if result.device == "mlx" and result.status == "failed":
-        _pin_mlx_to_cpu()
     return result
 
 
-def _pin_mlx_to_cpu() -> None:
-    """MLX engines don't go through get_torch_device, so pin MLX to its CPU stream."""
+def mlx_device_wanted() -> str:
+    """``gpu`` or ``cpu`` for MLX, from the preference and the MLX self-test."""
+    preference, _source = get_preference()
+    if preference not in ("auto", "mlx"):
+        return "cpu"
+    with _lock:
+        result = _results.get("mlx")
+    if result is not None and result.status == "failed":
+        return "cpu"
+    return "gpu"
+
+
+def apply_mlx_device() -> None:
+    """Point MLX's default device at GPU or CPU. Call on the MLX worker thread.
+
+    MLX engines don't go through get_torch_device, so their loaders call this
+    before each load to honour the device preference and the self-test.
+    """
     try:
         import mlx.core as mx
-
-        mx.set_default_device(mx.cpu)
-        logger.warning("MLX default device set to CPU after failed self-test")
+    except Exception:
+        return
+    wanted = mlx_device_wanted()
+    try:
+        mx.set_default_device(mx.gpu if wanted == "gpu" else mx.cpu)
+        if wanted == "cpu":
+            logger.warning("MLX default device set to CPU (preference or failed self-test)")
     except Exception as exc:
-        logger.warning("Could not move MLX to CPU: %s", exc)
+        logger.warning("Could not set the MLX default device: %s", exc)
 
 
 # -- public API --------------------------------------------------------------
@@ -464,17 +502,18 @@ def run_self_test(timeout: float = PROBE_TIMEOUT_SECONDS) -> dict[str, Any]:
         _started = True
         _done.clear()
     try:
-        if get_preference()[0] == "cpu":
-            candidates = []
-            if any(c.device == "mlx" for c in _detect_candidates()):
-                _pin_mlx_to_cpu()
-        else:
-            candidates = _detect_candidates()
+        detected = _detect_candidates()
+        candidates = [] if get_preference()[0] == "cpu" else detected
         results = {c.device: _probe(c, timeout) for c in candidates}
         with _lock:
             _results.clear()
             _results.update(results)
             _checked_at = datetime.now(UTC).isoformat()
+        if any(c.device == "mlx" for c in detected):
+            try:
+                _on_mlx_thread(apply_mlx_device, timeout)
+            except Exception as exc:
+                logger.warning("Could not apply the MLX device after the self-test: %s", exc)
     finally:
         _done.set()
     return get_report()

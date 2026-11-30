@@ -95,6 +95,8 @@ class PyTorchTTSBackend:
         """Synchronous model loading."""
         model_name = f"qwen-tts-{model_size}"
         is_cached = self._is_model_cached(model_size)
+        # Re-resolve per load: the GPU self-test or device preference may have changed.
+        self.device = self._get_device()
 
         with model_load_progress(model_name, is_cached):
             from qwen_tts import Qwen3TTSModel
@@ -293,6 +295,8 @@ class PyTorchSTTBackend:
         """Synchronous model loading."""
         progress_model_name = f"whisper-{model_size}"
         is_cached = self._is_model_cached(model_size)
+        # Re-resolve per load: the GPU self-test or device preference may have changed.
+        self.device = self._get_device()
 
         with model_load_progress(progress_model_name, is_cached):
             from transformers import WhisperProcessor, WhisperForConditionalGeneration

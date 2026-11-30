@@ -7,23 +7,11 @@ import asyncio
 import logging
 import numpy as np
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
 
 logger = logging.getLogger(__name__)
 
-# MLX's Metal backend keeps a per-thread stream registry. Loading a model on
-# one worker thread (via asyncio.to_thread, which round-robins across the
-# default executor's pool) and then generating on a different worker thread
-# raises "There is no Stream(gpu, N) in current thread." All MLX calls in
-# this module must therefore run on the SAME OS thread for the process
-# lifetime — route them through this single-worker executor instead of
-# asyncio.to_thread's shared multi-worker pool.
-_mlx_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx-worker")
-
-
-def _run_on_mlx_thread(func, *args):
-    loop = asyncio.get_running_loop()
-    return loop.run_in_executor(_mlx_executor, func, *args)
+# All MLX calls run on one worker thread; see mlx_thread.py.
+from .mlx_thread import _mlx_executor, _run_on_mlx_thread  # noqa: E402,F401
 
 # PATCH: Import and apply offline patch BEFORE any huggingface_hub usage
 # This prevents mlx_audio from making network requests when models are cached
@@ -120,6 +108,9 @@ class MLXTTSBackend:
 
     def _load_model_sync(self, model_size: str):
         """Synchronous model loading."""
+        from ..services.accelerator import apply_mlx_device
+
+        apply_mlx_device()
         model_path = self._get_model_path(model_size)
         model_name = f"qwen-tts-{model_size}"
         is_cached = self._is_model_cached(model_size)
@@ -381,6 +372,9 @@ class MLXSTTBackend:
 
     def _load_model_sync(self, model_size: str):
         """Synchronous model loading."""
+        from ..services.accelerator import apply_mlx_device
+
+        apply_mlx_device()
         progress_model_name = f"whisper-{model_size}"
         is_cached = self._is_model_cached(model_size)
 

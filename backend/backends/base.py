@@ -153,7 +153,7 @@ def get_torch_device(
     import torch
 
     def wanted(kind: str) -> bool:
-        return preference in ("auto", "mlx", kind)
+        return preference in ("auto", kind)
 
     def usable(kind: str) -> bool:
         reason = accelerator.blocked_reason(kind)
@@ -187,7 +187,7 @@ def get_torch_device(
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available() and usable("mps"):
             return "mps"
 
-    if preference not in ("auto", "mlx"):
+    if preference != "auto":
         logger.warning("Requested device %r (%s) is not available for this engine, using CPU", preference, source)
     return "cpu"
 
