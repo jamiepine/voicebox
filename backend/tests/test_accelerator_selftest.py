@@ -732,3 +732,113 @@ def test_device_change_sweep_waits_for_in_flight_inference(monkeypatch):
     sweep.join(5)
     assert result == {"text": "text", "unloaded": ["FakeSTT"]}
     assert events == ["decode", "unload"]
+
+
+def _only_stt(monkeypatch, backends, stt):
+    monkeypatch.setattr(backends, "_tts_backends", {})
+    monkeypatch.setattr(backends, "_llm_backends", {})
+    monkeypatch.setattr(backends, "_tts_backend", None)
+    monkeypatch.setattr(backends, "_stt_backend", stt)
+
+
+def test_cancelled_call_keeps_its_model_until_the_worker_thread_returns(monkeypatch):
+    """Cancelling the caller can't stop the worker thread, so the sweep must wait for it."""
+    import asyncio
+    import threading
+
+    import backend.backends as backends
+
+    in_thread, release = threading.Event(), threading.Event()
+    events = []
+
+    class FakeSTT:
+        def __init__(self):
+            self.model = object()
+
+        def is_loaded(self):
+            return self.model is not None
+
+        def unload_model(self):
+            events.append("unload")
+            self.model = None
+
+        async def transcribe(self, *_args):
+            def work():
+                in_thread.set()
+                release.wait(5)
+                events.append("decode" if self.model is not None else "decode-after-unload")
+
+            await asyncio.to_thread(work)
+
+    stt = backends._track_activity(FakeSTT())
+    _only_stt(monkeypatch, backends, stt)
+    result = {}
+
+    async def caller():
+        task = asyncio.ensure_future(stt.transcribe("a.wav"))
+        await asyncio.to_thread(in_thread.wait, 5)
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            result["cancelled"] = True
+        sweep = asyncio.ensure_future(asyncio.to_thread(backends.unload_all_loaded_models, 0.01))
+        await asyncio.sleep(0.2)
+        result["sweep_waited"] = not sweep.done()
+        release.set()
+        result["unloaded"] = await sweep
+
+    asyncio.run(caller())
+    assert result == {"cancelled": True, "sweep_waited": True, "unloaded": ["FakeSTT"]}
+    assert events == ["decode", "unload"]
+
+
+def test_overlapping_sweeps_keep_the_gate_closed_until_both_finish(monkeypatch):
+    import asyncio
+    import threading
+
+    import backend.backends as backends
+
+    first_unloading, release_first = threading.Event(), threading.Event()
+    calls = []
+
+    class SlowTTS:
+        def __init__(self):
+            self.loaded = True
+
+        def is_loaded(self):
+            return self.loaded
+
+        def unload_model(self):
+            calls.append("unload")
+            first_unloading.set()
+            release_first.wait(5)
+            self.loaded = False
+
+        async def generate(self, *_args):
+            calls.append("generate")
+
+    tts = backends._track_activity(SlowTTS())
+    monkeypatch.setattr(backends, "_tts_backends", {"kokoro": tts})
+    monkeypatch.setattr(backends, "_llm_backends", {})
+    monkeypatch.setattr(backends, "_tts_backend", None)
+    monkeypatch.setattr(backends, "_stt_backend", None)
+
+    first = threading.Thread(target=backends.unload_all_loaded_models, args=(0.01,))
+    first.start()
+    assert first_unloading.wait(5)
+    second = threading.Thread(target=backends.unload_all_loaded_models, args=(0.01,))
+    second.start()
+    time.sleep(0.1)
+
+    async def try_generate():
+        task = asyncio.ensure_future(tts.generate("hi"))
+        await asyncio.sleep(0.2)
+        assert not task.done(), "a call must wait while a sweep is unloading"
+        release_first.set()
+        await asyncio.wait_for(task, 5)
+
+    asyncio.run(try_generate())
+    first.join(5)
+    second.join(5)
+    assert calls == ["unload", "generate"]
