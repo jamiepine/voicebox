@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Native Linux GPU
+
+- **GPU libraries over 2 GiB are published in parts.** GitHub rejects release assets of 2 GiB or more, and the Linux CUDA libs (2.6 GiB) and ROCm libs (5.1 GiB) archives are larger than that, so the release could not publish them and the Linux GPU download had nothing to fetch ([#1312](https://github.com/jamiepine/voicebox/issues/1312)). The packaging scripts now split any archive over 1900 MiB into `<archive>.part001`, `.part002`, …, and the CUDA and ROCm downloaders join the parts in order before they check the whole archive's `.sha256`. Releases without parts download as before.
+
 ### Models
 
 - **Licence badges for every model.** The Models page, the model detail dialog and the engine picker show each model's weights licence (Apache-2.0, MIT, Llama-3.2, CC-BY-NC) as a badge, and non-commercial models such as OmniVoice get an amber "Non-commercial" badge. The licence comes from the backend model registry through `GET /models/status` (`licence`, `commercial_use`), and README gains a "Model licences" table that a test keeps in step with it.

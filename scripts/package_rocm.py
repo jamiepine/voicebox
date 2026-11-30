@@ -7,6 +7,10 @@ Takes the PyInstaller --onedir output directory and splits it into
   2. rocm-libs-{platform}-{version}.tar.gz   — AMD/ROCm runtime libraries only
   3. rocm-libs.json                          — version manifest for the ROCm libs
 
+An archive larger than RELEASE_PART_BYTES (1900 MiB) is replaced by
+<archive>.part001, .part002, ... because GitHub rejects release assets of
+2 GiB or more. Its .sha256 still covers the whole archive.
+
 Mirrors scripts/package_cuda.py. The split lets the server core re-download on
 every app update while the much larger ROCm runtime stays cached until the
 toolkit version bumps.
@@ -24,7 +28,7 @@ import tarfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from package_cuda import matches_lib_prefix, sha256_file  # noqa: E402
+from package_cuda import matches_lib_prefix, sha256_file, split_for_release  # noqa: E402
 
 # DLL/.so name prefixes that identify AMD ROCm/HIP runtime libraries. They may
 # sit in torch/lib/ (torch's bundled HIP runtime) or inside the bundled ROCm SDK
@@ -206,6 +210,9 @@ def package(
     print(
         f"ROCm libs:    {rocm_libs_archive.stat().st_size / (1024**2):.1f} MB (cached until ROCm toolkit bump)"
     )
+
+    split_for_release(server_archive)
+    split_for_release(rocm_libs_archive)
 
 
 def main():
