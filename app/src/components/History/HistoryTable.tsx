@@ -139,11 +139,13 @@ export function HistoryTable() {
         // Reset to first page
         setAllHistory(historyData.items);
       } else {
-        // Append new items, avoiding duplicates
+        // Refresh rows already shown (a refetch carries new status and queue
+        // position), then append the new ones
         setAllHistory((prev) => {
+          const fresh = new Map(historyData.items.map((item) => [item.id, item]));
           const existingIds = new Set(prev.map((item) => item.id));
           const newItems = historyData.items.filter((item) => !existingIds.has(item.id));
-          return [...prev, ...newItems];
+          return [...prev.map((item) => fresh.get(item.id) ?? item), ...newItems];
         });
       }
     }
