@@ -44,7 +44,9 @@ function GpuInfoCard({ health }: { health: HealthResponse }) {
   const { t } = useTranslation();
   const hasGpu = health.gpu_available && health.gpu_type;
   const accel = health.accelerator;
-  const gpuActive = hasGpu && !accel?.fallback_to_cpu;
+  const selfTestDone = accel && accel.status !== 'pending' && accel.status !== 'not_run';
+  const gpuActive =
+    hasGpu && !accel?.fallback_to_cpu && !(selfTestDone && accel.selected === 'cpu');
   const showSelfTest =
     accel &&
     accel.status !== 'not_run' &&

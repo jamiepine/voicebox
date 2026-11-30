@@ -866,6 +866,38 @@ def unload_model_by_config(config: ModelConfig) -> bool:
     return False
 
 
+def unload_all_loaded_models() -> list[str]:
+    """Unload every model held by a backend that already exists.
+
+    Only inspects existing instances: constructing a backend resolves its
+    device, which can wait on a running accelerator self-test.
+    """
+    from ..utils.cache import clear_voice_prompt_memory_cache
+
+    with _tts_backends_lock:
+        tts_backends = list(_tts_backends.values())
+    with _llm_backends_lock:
+        llm_backends = list(_llm_backends.values())
+    candidates = [*tts_backends, _tts_backend, _stt_backend, *llm_backends]
+
+    unloaded: list[str] = []
+    seen: set[int] = set()
+    for backend in candidates:
+        if backend is None or id(backend) in seen:
+            continue
+        seen.add(id(backend))
+        try:
+            if not backend.is_loaded():
+                continue
+            if backend in tts_backends or backend is _tts_backend:
+                clear_voice_prompt_memory_cache()
+            backend.unload_model()
+            unloaded.append(type(backend).__name__)
+        except Exception as exc:
+            logger.warning("Could not unload %s: %s", type(backend).__name__, exc)
+    return unloaded
+
+
 def check_model_loaded(config: ModelConfig) -> bool:
     """Check if a model is currently loaded."""
     from . import get_tts_backend_for_engine
@@ -915,6 +947,15 @@ def get_model_load_func(config: ModelConfig):
         return lambda: get_llm_backend_for_engine("qwen_llm").load_model(config.model_size)
 
     return lambda: get_tts_backend_for_engine(config.engine).load_model()
+
+
+def get_existing_tts_backend(engine: str = "qwen") -> Optional[TTSBackend]:
+    """The TTS backend for ``engine`` if one was already created, without creating it.
+
+    Creating a backend resolves its device, which can wait on a running
+    accelerator self-test; status endpoints must not do that.
+    """
+    return _tts_backends.get(engine)
 
 
 def get_tts_backend() -> TTSBackend:

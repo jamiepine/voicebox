@@ -532,3 +532,151 @@ def test_health_response_carries_accelerator(monkeypatch):
 
     assert health.accelerator.reason_code == "probe_oom"
     assert health.model_dump()["accelerator"]["selected"] == "cpu"
+
+
+def test_health_answers_while_startup_self_test_holds_the_driver(monkeypatch):
+    """CUDA init holds a process-wide lock; /health must not queue behind the probe."""
+    import threading
+
+    from backend.routes import health as health_routes
+
+    driver = threading.Lock()
+    probing, release = threading.Event(), threading.Event()
+
+    def slow_probe(_device):
+        with driver:
+            probing.set()
+            release.wait(10)
+        return FakeTensor(1.0, 64)
+
+    def locked(value):
+        def call(*_args):
+            with driver:
+                return value
+
+        return call
+
+    torch = use_torch(monkeypatch, op=slow_probe)
+    torch.cuda.memory_allocated = locked(0)
+    monkeypatch.setattr(health_routes, "torch", torch)
+    monkeypatch.setattr(health_routes, "get_backend_type", lambda: "pytorch")
+
+    app = FastAPI()
+    app.include_router(health_routes.router)
+    client = TestClient(app)
+
+    accelerator.start_background_self_test()
+    assert probing.wait(5)
+    torch.cuda.is_available = locked(True)
+    torch.cuda.get_device_name = locked("Fake GPU")
+    try:
+        started = time.perf_counter()
+        body = client.get("/health").json()
+        assert time.perf_counter() - started < 3
+        assert body["accelerator"]["status"] == "pending"
+        assert body["gpu_available"] is True
+        assert body["gpu_type"] == "CUDA (Fake GPU)"
+        assert body["accelerator"]["available"] == [{"kind": "cuda", "device": "cuda", "name": "Fake GPU"}]
+    finally:
+        release.set()
+    assert accelerator._done.wait(5)
+    assert client.get("/health").json()["accelerator"]["status"] == "passed"
+
+
+def test_cpu_preference_after_passed_self_test_reports_and_uses_cpu(monkeypatch, tmp_path):
+    from sqlalchemy.orm import sessionmaker
+
+    import backend.backends as backends
+    from backend.database import Base
+    from backend.routes.health import router
+    from backend.services import settings as settings_service
+
+    use_torch(monkeypatch)
+    assert accelerator.run_self_test()["selected"] == "cuda"
+
+    import threading
+
+    class FakeBackend:
+        def __init__(self, loaded=True):
+            self.loaded = loaded
+            self.unloads = threading.Semaphore(0)
+            self.unload_count = 0
+
+        def is_loaded(self):
+            return self.loaded
+
+        def unload_model(self):
+            self.loaded = False
+            self.unload_count += 1
+            self.unloads.release()
+
+    loaded, idle = FakeBackend(), FakeBackend(loaded=False)
+    monkeypatch.setattr(backends, "_tts_backends", {"kokoro": loaded, "luxtts": idle})
+    monkeypatch.setattr(backends, "_stt_backend", None)
+    monkeypatch.setattr(backends, "_llm_backends", {})
+    monkeypatch.setattr(backends, "_tts_backend", None)
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'settings.db'}")
+    Base.metadata.create_all(bind=engine)
+    db = sessionmaker(bind=engine)()
+    try:
+        settings_service.update_generation_settings(db, {"device_preference": "cpu"})
+    finally:
+        db.close()
+
+    app = FastAPI()
+    app.include_router(router)
+    report = TestClient(app).get("/system/accelerator").json()
+    assert report["selected"] == "cpu"
+    assert report["selected_name"] is None
+    assert report["status"] == "skipped"
+    assert report["reason_code"] == "forced_cpu"
+    assert report["fallback_to_cpu"] is False
+    assert get_torch_device() == "cpu"
+    assert loaded.unloads.acquire(timeout=5), "the GPU-resident model must be unloaded so the next load uses CPU"
+    assert idle.unload_count == 0
+    assert set(backends._tts_backends) == {"kokoro", "luxtts"}, "the sweep must not construct backends"
+
+    loaded.loaded = True
+    db = sessionmaker(bind=engine)()
+    try:
+        settings_service.update_generation_settings(db, {"device_preference": "cpu"})
+    finally:
+        db.close()
+    assert not loaded.unloads.acquire(timeout=0.3), "an unchanged preference must not unload models"
+
+
+def test_device_change_does_not_wait_for_a_blocked_unload(monkeypatch, tmp_path):
+    """Unloading may touch a driver the self-test holds; the settings request must not wait for it."""
+    import threading
+
+    from sqlalchemy.orm import sessionmaker
+
+    import backend.backends as backends
+    from backend.database import Base
+    from backend.services import settings as settings_service
+
+    release = threading.Event()
+
+    class StuckBackend:
+        def is_loaded(self):
+            return True
+
+        def unload_model(self):
+            release.wait(10)
+
+    monkeypatch.setattr(backends, "_tts_backends", {"qwen": StuckBackend()})
+    monkeypatch.setattr(backends, "_stt_backend", None)
+    monkeypatch.setattr(backends, "_llm_backends", {})
+    monkeypatch.setattr(backends, "_tts_backend", None)
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'settings.db'}")
+    Base.metadata.create_all(bind=engine)
+    db = sessionmaker(bind=engine)()
+    try:
+        started = time.perf_counter()
+        settings_service.update_generation_settings(db, {"device_preference": "cpu"})
+        assert time.perf_counter() - started < 2
+    finally:
+        release.set()
+        db.close()

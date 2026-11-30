@@ -492,6 +492,11 @@ def run_self_test(timeout: float = PROBE_TIMEOUT_SECONDS) -> dict[str, Any]:
         _done.clear()
     try:
         candidates = [] if get_preference()[0] == "cpu" else _detect_candidates()
+        # Publish the detected devices as pending so /health can name them
+        # without touching the driver while the probes run.
+        with _lock:
+            _results.clear()
+            _results.update({c.device: SelfTestResult(**asdict(c)) for c in candidates})
         results = {c.device: _probe(c, timeout) for c in candidates}
         with _lock:
             _results.clear()
@@ -510,6 +515,11 @@ def start_background_self_test() -> None:
             return
         _started = True
     threading.Thread(target=run_self_test, name="accelerator-self-test", daemon=True).start()
+
+
+def self_test_running() -> bool:
+    """True while a self-test is probing devices; callers must not touch the driver then."""
+    return _started and not _done.is_set()
 
 
 def blocked_reason(device: str, wait: float = PROBE_TIMEOUT_SECONDS + 5) -> Optional[str]:
@@ -571,7 +581,9 @@ def get_report() -> dict[str, Any]:
 
     by_device = {r.device: r for r in results}
     order = ("mlx", *TORCH_KINDS)
-    if preference not in ("auto", "cpu"):
+    if preference == "cpu":
+        order = ()
+    elif preference != "auto":
         order = (preference,)
 
     selected = "cpu"
