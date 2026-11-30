@@ -9,6 +9,8 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from .utils.redact import install_log_redaction
+
 
 class ColoredFormatter(logging.Formatter):
     """Custom formatter to add colors matching uvicorn's style."""
@@ -35,6 +37,7 @@ logging.basicConfig(
     level=logging.INFO,
     handlers=[handler],
 )
+install_log_redaction()
 
 logger = logging.getLogger(__name__)
 

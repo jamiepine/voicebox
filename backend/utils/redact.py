@@ -7,6 +7,7 @@ These helpers keep the scheme, host, port and path readable and replace
 everything secret-looking with ``REDACTED``.
 """
 
+import logging
 import re
 from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
@@ -106,3 +107,91 @@ def redact_urls_in_text(text: str) -> str:
         return _URL_IN_TEXT.sub(_redact_url_match, text)
     except Exception:
         return REDACTED
+
+
+_SECRET_PATTERNS = (
+    re.compile(r"(?<![A-Za-z0-9_-])sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}"),
+    re.compile(r"(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"),
+    re.compile(r"(?<![A-Za-z0-9])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Za-z0-9])"),
+    re.compile(r"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})"),
+    re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*"),
+    re.compile(r"(?<![A-Za-z0-9_])hf_[A-Za-z0-9]{30,}(?![A-Za-z0-9])"),
+)
+_BEARER = re.compile(
+    r"(?<![A-Za-z0-9])([Bb]earer\s+)"
+    r"(?:(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{8,}|[A-Za-z0-9._~+/=-]{20,})"
+)
+_LOG_REDACTION_MARKER = "_voicebox_redacts_secrets"
+
+
+def redact_secrets(text: str) -> str:
+    """Redact URL credentials and bare API keys, tokens and JWTs in ``text``.
+
+    Covers OpenAI/Anthropic ``sk-`` keys, Google ``AIza`` keys, AWS access key
+    ids, GitHub tokens, JWTs, Hugging Face ``hf_`` tokens and ``Bearer``
+    credentials (the word ``Bearer`` stays). Non-string input is returned
+    unchanged.
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    try:
+        text = redact_urls_in_text(text)
+        for pattern in _SECRET_PATTERNS:
+            text = pattern.sub(REDACTED, text)
+        return _BEARER.sub(rf"\1{REDACTED}", text)
+    except Exception:
+        return REDACTED
+
+
+def _redact_log_arg(arg):
+    if arg is None or isinstance(arg, (bool, int, float)):
+        return arg
+    if isinstance(arg, str):
+        return redact_secrets(arg)
+    try:
+        text = str(arg)
+    except Exception:
+        return arg
+    redacted = redact_secrets(text)
+    return arg if redacted == text else redacted
+
+
+def redact_log_record(record: logging.LogRecord) -> logging.LogRecord:
+    """Scrub secrets from a log record's message, args, traceback and stack.
+
+    Args are redacted one by one so formatters that unpack ``record.args``
+    (uvicorn's access log) keep working.
+    """
+    try:
+        record.msg = _redact_log_arg(record.msg)
+        if isinstance(record.args, dict):
+            record.args = {k: _redact_log_arg(v) for k, v in record.args.items()}
+        elif isinstance(record.args, tuple):
+            record.args = tuple(_redact_log_arg(a) for a in record.args)
+        if record.exc_info and not record.exc_text:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+        if record.exc_text:
+            record.exc_text = redact_secrets(record.exc_text)
+        if record.stack_info:
+            record.stack_info = redact_secrets(record.stack_info)
+    except Exception:
+        pass
+    return record
+
+
+def install_log_redaction() -> None:
+    """Redact secrets from every log record created from now on.
+
+    Wraps the ``LogRecord`` factory rather than adding a handler or logger
+    filter, so it covers every logger (child loggers, uvicorn's, libraries')
+    and every handler, including ones configured later. Idempotent.
+    """
+    previous = logging.getLogRecordFactory()
+    if getattr(previous, _LOG_REDACTION_MARKER, False):
+        return
+
+    def factory(*args, **kwargs):
+        return redact_log_record(previous(*args, **kwargs))
+
+    setattr(factory, _LOG_REDACTION_MARKER, True)
+    logging.setLogRecordFactory(factory)

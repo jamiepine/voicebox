@@ -11,6 +11,10 @@
 
 - **README brought up to date for 0.7.** The engine count and tables now include OmniVoice (nine engines), a "What's new in 0.7" block sits near the top, the `/transcribe` example uses the real `file` and `model=turbo` form fields, the GPU table reflects the native Linux CUDA and ROCm backends, shipped Voice Design is off the roadmap, and the README and docs link the community Discord (discord.gg/StkzQasqPS) instead of a dead invite.
 
+### Security
+
+- **API keys and tokens no longer reach the backend log.** Every log record, from Voicebox, uvicorn or any library, has OpenAI/Anthropic `sk-` keys, Google `AIza` keys, AWS access key ids, GitHub tokens, JWTs, Hugging Face `hf_` tokens and `Bearer` credentials replaced with `REDACTED` in the message, its arguments, exception tracebacks and stack traces, on top of the existing URL credential redaction.
+
 ## [0.7.0] - 2026-11-27
 
 **The reach release.** 0.6 made Voicebox hold up; 0.7 takes it further out. You can now describe a voice in words and get a profile back, try OmniVoice's zero-shot cloning and attribute-based design across 23 languages, point any OpenAI TTS client at Voicebox by changing one base URL, send dictation refinement and personalities to the LLM server of your choice, run the CUDA and ROCm backends natively on Linux, and export stories as chaptered M4B audiobooks. Every one of these is opt-in: nothing changes for an existing setup until you use it.

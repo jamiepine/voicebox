@@ -104,6 +104,9 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     stream=sys.stderr,  # Log to stderr so it's captured by Tauri
 )
+from backend.utils.redact import install_log_redaction
+
+install_log_redaction()
 logger = logging.getLogger(__name__)
 
 # Log startup immediately to confirm binary execution
