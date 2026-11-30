@@ -296,7 +296,7 @@
       "referenceRequired": "স্যাম্পল যোগ করার সময় রেফারেন্স টেক্সট আবশ্যক",
       "sampleRequired": "অডিও স্যাম্পল আবশ্যক",
       "referenceTextRequired": "রেফারেন্স টেক্সট আবশ্যক",
-      "audioTooLong": "অডিও খুব লম্বা ({{duration}})। সর্বোচ্চ সময়কাল {{max}}।",
+      "audioTooLong": "অডিও খুব লম্বা ({{duration}} সেকেন্ড)। সর্বোচ্চ সময়কাল {{max}} সেকেন্ড।",
       "audioFailed": "অডিও ফাইল যাচাই করতে ব্যর্থ। অনুগ্রহ করে অন্য একটি ফাইল চেষ্টা করুন।"
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "রেফারেন্স টেক্সট প্রয়োজন",
       "referenceTextRequiredDescription": "অনুগ্রহ করে অডিও স্যাম্পলের রেফারেন্স টেক্সট প্রদান করুন।",
       "invalidAudio": "অবৈধ অডিও ফাইল",
-      "invalidAudioDescription": "অডিও সময়কাল {{duration}}, কিন্তু সর্বোচ্চ {{max}}।",
+      "invalidAudioDescription": "অডিও সময়কাল {{duration}} সেকেন্ড, কিন্তু সর্বোচ্চ {{max}} সেকেন্ড।",
       "validationError": "যাচাই ত্রুটি",
       "rollbackFailed": "রোলব্যাক ব্যর্থ",
       "rollbackFailedDescription": "স্যাম্পল আপলোড ব্যর্থ হওয়ার পর তৈরি প্রোফাইল মুছে ফেলা যায়নি।",
