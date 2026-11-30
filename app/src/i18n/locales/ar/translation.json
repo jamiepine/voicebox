@@ -1,0 +1,1356 @@
+{
+  "common": {
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "loading": "جارٍ التحميل…",
+    "error": "خطأ",
+    "unknown": "غير معروف",
+    "unknownError": "خطأ غير معروف"
+  },
+  "nav": {
+    "generate": "توليد",
+    "stories": "القصص",
+    "captures": "التسجيلات",
+    "voices": "الأصوات",
+    "effects": "المؤثرات",
+    "audio": "الصوت",
+    "models": "النماذج",
+    "settings": "الإعدادات",
+    "updateBadge": "تحديث"
+  },
+  "captures": {
+    "title": "التسجيلات",
+    "beta": "تجريبي",
+    "searchPlaceholder": "ابحث في النصوص المفرّغة…",
+    "snippetEmpty": "(لا يوجد نص مفرّغ)",
+    "noTranscriptError": "لا يوجد نص مفرّغ لهذا التسجيل بعد",
+    "captureCardLabel": "تسجيل · {{when}}",
+    "header": {
+      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+    },
+    "source": {
+      "dictation": "إملاء",
+      "recording": "تسجيل",
+      "file": "ملف"
+    },
+    "transcript": {
+      "refined": "منقّح",
+      "raw": "خام",
+      "refinedHint": "نُقّح باستخدام Qwen3 · {{model}}",
+      "rawHint": "فُرّغ باستخدام Whisper {{model}}"
+    },
+    "actions": {
+      "configure": "ضبط",
+      "import": "استيراد",
+      "importing": "جارٍ الرفع…",
+      "dictate": "إملاء",
+      "stop": "إيقاف",
+      "copy": "نسخ",
+      "refine": "تنقيح",
+      "reRefine": "إعادة التنقيح",
+      "export": "تصدير",
+      "exportDropdownLabel": "تصدير التسجيل بصيغة",
+      "exportAudio": "صوت (WAV)",
+      "exportTranscript": "نص مفرّغ (TXT)",
+      "exportMarkdown": "Markdown (MD)",
+      "delete": "حذف",
+      "playAs": "تشغيل بصوت {{name}}",
+      "playAsFallback": "تشغيل بصوت…",
+      "playAsGenerating": "جارٍ التوليد…",
+      "playAsStop": "إيقاف · {{name}}",
+      "playAsStopFallback": "إيقاف · الصوت",
+      "playAsDropdownLabel": "تشغيل النص المفرّغ بصوت"
+    },
+    "empty": {
+      "noMatches": "لا توجد تسجيلات تطابق \"{{query}}\"",
+      "none": "لا توجد تسجيلات بعد.",
+      "loading": "جارٍ تحميل التسجيلات…",
+      "pickOne": "اختر تسجيلًا لعرض نصه المفرّغ.",
+      "holdToRecord": "اضغط مطوّلًا للتسجيل",
+      "toggleHandsFree": "تشغيل/إيقاف وضع التسجيل دون استخدام اليدين",
+      "pressShortcut": "اضغط الاختصار من أي مكان في جهازك لبدء أول تسجيل.",
+      "turnOnShortcut": "فعّل الاختصار العام لتتمكن من الإملاء من أي مكان، أو اضغط «إملاء» في الأعلى للتسجيل داخل البرنامج.",
+      "openSettings": "فتح إعدادات التسجيلات"
+    },
+    "deleteDialog": {
+      "title": "حذف التسجيل",
+      "description": "سيُحذف التسجيل وصوته ونصه المفرّغ نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "deleting": "جارٍ الحذف…"
+    },
+    "toast": {
+      "deleteFailed": "تعذّر الحذف",
+      "playAsFailed": "تعذّر التشغيل بالصوت المختار",
+      "noVoice": "لا يوجد ملف صوتي",
+      "noVoiceDescription": "أنشئ ملفًا صوتيًا قبل استخدام «تشغيل بصوت».",
+      "transcriptCopied": "نُسخ النص المفرّغ",
+      "copyFailed": "تعذّر النسخ",
+      "exportSuccess": "صُدّر إلى {{path}}",
+      "exportFailed": "تعذّر التصدير",
+      "exportEmpty": "لا يوجد ما يمكن تصديره",
+      "shortcutNotArmed": "الاختصار مفعّل، لكنه غير جاهز بعد",
+      "shortcutNotArmedDescription_one": "لا يزال {{names}} بحاجة إلى التنزيل. افتح تبويب التسجيلات للبدء.",
+      "shortcutNotArmedDescription_other": "لا تزال هذه النماذج بحاجة إلى التنزيل: {{names}}. افتح تبويب التسجيلات للبدء.",
+      "shortcutNotArmedDescription_zero": "لا تزال هذه النماذج بحاجة إلى التنزيل: {{names}}. افتح تبويب التسجيلات للبدء.",
+      "shortcutNotArmedDescription_two": "لا تزال هذه النماذج بحاجة إلى التنزيل: {{names}}. افتح تبويب التسجيلات للبدء.",
+      "shortcutNotArmedDescription_few": "لا تزال هذه النماذج بحاجة إلى التنزيل: {{names}}. افتح تبويب التسجيلات للبدء.",
+      "shortcutNotArmedDescription_many": "لا تزال هذه النماذج بحاجة إلى التنزيل: {{names}}. افتح تبويب التسجيلات للبدء."
+    },
+    "pill": {
+      "recording": "جارٍ التسجيل",
+      "transcribing": "جارٍ التفريغ",
+      "refining": "جارٍ التنقيح",
+      "speaking": "جارٍ النطق",
+      "completed": "تم",
+      "stopAria": "إيقاف التسجيل",
+      "errorFallback": "حدث خطأ ما",
+      "errorCopyTooltip": "اضغط لنسخ الخطأ"
+    },
+    "chord": {
+      "capturing": "جارٍ الالتقاط…",
+      "pressShortcut": "اضغط الاختصار الذي تريده",
+      "noKeys": "لم تُضغط أي مفاتيح بعد",
+      "unsupported": "المفتاح \"{{key}}\" غير مدعوم في الاختصارات. جرّب مفتاح تعديل أو حرفًا.",
+      "notSet": "غير محدد"
+    },
+    "readiness": {
+      "title": "بضعة أمور قبل أن تتمكن من الإملاء",
+      "subheading": "يبقى الاختصار معطّلًا حتى يكتمل كل ما يلي.",
+      "downloadButton": "تنزيل",
+      "downloading": "جارٍ التنزيل…",
+      "downloadingPercent": "جارٍ التنزيل… {{pct}}%",
+      "downloadStarted": "بدأ التنزيل",
+      "downloadStartedDescription": "جارٍ تنزيل {{name}}. سيصبح الاختصار جاهزًا تلقائيًا عند انتهاء التنزيل.",
+      "downloadFailed": "تعذّر التنزيل",
+      "stt": {
+        "label": "{{name}} (تحويل الكلام إلى نص)",
+        "ready": "نُزّل النموذج.",
+        "missing": "مطلوب لتفريغ صوتك إلى نص",
+        "missingWithSize": "مطلوب لتفريغ صوتك إلى نص · {{size}}"
+      },
+      "llm": {
+        "label": "{{name}} (التنقيح)",
+        "ready": "نُزّل النموذج.",
+        "missing": "ينقّح النص الخام قبل لصقه",
+        "missingWithSize": "ينقّح النص الخام قبل لصقه · {{size}}"
+      },
+      "inputMonitoring": {
+        "label": "إذن مراقبة الإدخال",
+        "ready": "يسمح macOS لبرنامج Voicebox بالتقاط اختصارك العام.",
+        "missing": "يجب أن يسمح macOS لبرنامج Voicebox بالتقاط الاختصار العام.",
+        "openSettings": "فتح الإعدادات"
+      },
+      "accessibility": {
+        "label": "إذن تسهيلات الاستخدام",
+        "ready": "يستطيع Voicebox لصق النصوص المفرّغة في البرامج الأخرى.",
+        "missing": "مطلوب حتى تُلصق النصوص المفرّغة في البرنامج النشط.",
+        "openSettings": "فتح الإعدادات"
+      }
+    },
+    "permissions": {
+      "accessibility": {
+        "title": "امنح إذن تسهيلات الاستخدام لتفعيل اللصق التلقائي",
+        "body": "يحتاج Voicebox إلى <path>إعدادات النظام ← الخصوصية والأمان ← تسهيلات الاستخدام</path> ليلصق النصوص المفرّغة في البرامج الأخرى. وبدون هذا الإذن يبقى إملاؤك محفوظًا في تبويب التسجيلات.",
+        "openSettings": "فتح الإعدادات",
+        "recheck": "فعّلته",
+        "rechecking": "جارٍ التحقق…",
+        "stillMissing": "لم يُكتشف الإذن بعد. يتطلب macOS عادةً إغلاق Voicebox وإعادة فتحه بعد تفعيل الإذن."
+      },
+      "inputMonitoring": {
+        "title": "امنح إذن مراقبة الإدخال لتفعيل الاختصار العام",
+        "body": "يحتاج Voicebox إلى <path>إعدادات النظام ← الخصوصية والأمان ← مراقبة الإدخال</path> لالتقاط اختصار الإملاء. الخيار مفعّل، لكن macOS يحجب ضغطات المفاتيح حتى تسمح بذلك.",
+        "openSettings": "فتح الإعدادات",
+        "recheck": "فعّلته",
+        "rechecking": "جارٍ التحقق…",
+        "stillMissing": "لم يُكتشف الإذن بعد. يتطلب macOS عادةً إغلاق Voicebox وإعادة فتحه بعد تفعيل الإذن."
+      }
+    }
+  },
+  "voicesTab": {
+    "title": "الأصوات",
+    "loading": "جارٍ تحميل الأصوات…",
+    "searchPlaceholder": "ابحث في الأصوات…",
+    "newVoice": "صوت جديد",
+    "avatarAlt": "الصورة الرمزية لـ {{name}}",
+    "selectChannels": "اختر القنوات…",
+    "channelDefaultLabel": "{{name}} (افتراضية)",
+    "columns": {
+      "name": "الاسم",
+      "language": "اللغة",
+      "generations": "التوليدات",
+      "samples": "العيّنات",
+      "effects": "المؤثرات",
+      "channels": "القنوات"
+    }
+  },
+  "voiceInspector": {
+    "loading": "جارٍ التحميل…",
+    "defaultEffectsHint": "تُطبّق تلقائيًا على التوليدات الجديدة بهذا الصوت.",
+    "fields": {
+      "description": "الوصف"
+    },
+    "toast": {
+      "invalidImageFormat": "يُرجى اختيار صورة بصيغة PNG أو JPG أو WebP",
+      "avatarUpdated": "حُدّثت الصورة الرمزية",
+      "savedDescription": "حُفظ \"{{name}}\"."
+    }
+  },
+  "audioChannels": {
+    "title": "قنوات الصوت",
+    "newChannel": "قناة جديدة",
+    "loading": "جارٍ التحميل…",
+    "confirmDelete": "هل تريد حذف هذه القناة؟",
+    "noVoicesAssigned": "لم تُسند أي أصوات",
+    "selectDevice": "اختر جهازًا",
+    "addDevice": "إضافة جهاز",
+    "addVoice": "إضافة صوت",
+    "defaultSuffix": "افتراضية",
+    "empty": {
+      "message": "لا توجد قنوات صوت بعد. أنشئ أول قناة لتوجيه الأصوات إلى أجهزة محددة.",
+      "action": "إنشاء قناة"
+    },
+    "labels": {
+      "outputDevices": "أجهزة الإخراج",
+      "assignedVoices": "الأصوات المسندة"
+    },
+    "devices": {
+      "title": "الأجهزة المتاحة",
+      "defaultNote": "تستخدم القناة الافتراضية جهاز النظام الافتراضي",
+      "toggleHint": "اضغط على الأجهزة لإضافتها إلى القناة المحددة أو إزالتها منها",
+      "selectHint": "اختر قناة لإسناد الأجهزة إليها",
+      "empty": "لم يُعثر على أجهزة صوت",
+      "requiresTauri": "اختيار جهاز الصوت يتطلب Tauri"
+    },
+    "fields": {
+      "name": "اسم القناة",
+      "namePlaceholder": "مثال: كابل افتراضي، بث"
+    },
+    "createDialog": {
+      "title": "إنشاء قناة صوت",
+      "description": "أنشئ قناة صوت جديدة لتوجيه الأصوات إلى أجهزة إخراج محددة.",
+      "action": "إنشاء"
+    },
+    "editDialog": {
+      "title": "تعديل القناة",
+      "description": "حدّث إعدادات القناة والأصوات المسندة إليها."
+    }
+  },
+  "profileForm": {
+    "createTitle": "إنشاء صوت",
+    "editTitle": "تعديل الصوت",
+    "createDescription": "أنشئ ملفًا صوتيًا جديدًا من عيّنة صوتية أو من صوت مدمج.",
+    "editDescription": "حدّث بيانات ملفك الصوتي وأدِر العيّنات.",
+    "draftRestored": "استُعيدت المسودة",
+    "discard": "تجاهل",
+    "source": {
+      "clone": "استنساخ من صوت مسجّل",
+      "builtin": "صوت مدمج",
+      "design": "وصف صوت"
+    },
+    "builtin": {
+      "hint": "اختر صوتًا جاهزًا. هذه الأصوات لا تحتاج إلى عيّنة صوتية.",
+      "badge": "صوت مدمج",
+      "note": "يستخدم هذا الملف صوتًا مدمجًا. لا يمكن تغيير الصوت بعد الإنشاء."
+    },
+    "design": {
+      "hint": "صف الصوت الذي تريده بلغة بسيطة. لا حاجة إلى عيّنة صوتية.",
+      "placeholder": "رجل مسنّ بصوت دافئ أجش، يتكلم ببطء بلكنة اسكتلندية مع لمسة من المرح.",
+      "engineNote": "يستخدم Qwen VoiceDesign",
+      "badge": "صوت مصمَّم",
+      "note": "يستخدم هذا الملف صوتًا موصوفًا. تعديل الوصف يغيّر طريقة نطق التوليدات الجديدة."
+    },
+    "sampleTabs": {
+      "upload": "رفع",
+      "record": "تسجيل",
+      "system": "صوت النظام"
+    },
+    "fields": {
+      "engine": "المحرّك",
+      "voice": "الصوت",
+      "name": "الاسم",
+      "namePlaceholder": "صوتي",
+      "descriptionLabel": "الوصف (اختياري)",
+      "descriptionPlaceholder": "صف هذا الصوت…",
+      "language": "اللغة",
+      "referenceText": "النص المرجعي",
+      "designPrompt": "وصف الصوت",
+      "referenceTextPlaceholder": "اكتب النص المنطوق في التسجيل كما هو تمامًا…",
+      "defaultEngine": "المحرّك الافتراضي",
+      "noPreference": "بلا تفضيل",
+      "defaultEngineHint": "يُختار هذا المحرّك تلقائيًا عند اختيار الملف.",
+      "defaultEffects": "المؤثرات الافتراضية",
+      "defaultEffectsHint": "مؤثرات تُطبّق تلقائيًا على كل التوليدات الجديدة بهذا الصوت.",
+      "personalityLabel": "الشخصية",
+      "personalityPlaceholder": "مثال: \"قرصان متذمّر لا يتكلم إلا بتشبيهات بحرية\"",
+      "personalityHint": "من هو صاحب هذا الصوت وكيف يتكلم. تعتمد عليها زر «تأليف» وخيار إعادة الصياغة بأسلوب الشخصية في صفحة التوليد. اتركها فارغة لإخفائهما."
+    },
+    "avatar": {
+      "alt": "معاينة الصورة الرمزية"
+    },
+    "actions": {
+      "saving": "جارٍ الحفظ…",
+      "saveChanges": "حفظ التغييرات",
+      "createProfile": "إنشاء الملف"
+    },
+    "validation": {
+      "nameRequired": "الاسم مطلوب",
+      "referenceRequired": "النص المرجعي مطلوب عند إضافة عيّنة",
+      "sampleRequired": "العيّنة الصوتية مطلوبة",
+      "referenceTextRequired": "النص المرجعي مطلوب",
+      "audioTooLong": "التسجيل أطول من اللازم ({{duration}}). أقصى مدة هي {{max}}.",
+      "audioFailed": "تعذّر التحقق من الملف الصوتي. يُرجى تجربة ملف آخر."
+    },
+    "toast": {
+      "recordingComplete": "اكتمل التسجيل",
+      "recordingCompleteDescription": "سُجّل الصوت بنجاح.",
+      "recordingError": "خطأ في التسجيل",
+      "systemAudioCaptured": "التُقط صوت النظام",
+      "systemAudioCapturedDescription": "التُقط الصوت بنجاح.",
+      "systemAudioError": "خطأ في التقاط صوت النظام",
+      "transcribeFailed": "تعذّر التفريغ",
+      "transcribeFailedFallback": "تعذّر تفريغ الصوت إلى نص",
+      "noFile": "لم يُختر أي ملف",
+      "noFileDescription": "يُرجى اختيار ملف صوتي أولًا.",
+      "invalidFile": "نوع الملف غير صالح",
+      "invalidImageFormat": "يُرجى اختيار ملف صورة (PNG أو JPG أو WebP)",
+      "fileTooLarge": "الملف كبير جدًا",
+      "imageTooLargeDescription": "يجب أن يكون حجم الصورة أقل من 5 ميغابايت",
+      "avatarRemoved": "أُزيلت الصورة الرمزية",
+      "avatarRemovedDescription": "أُزيلت الصورة الرمزية بنجاح.",
+      "avatarRemoveFailed": "تعذّرت إزالة الصورة الرمزية",
+      "avatarUploadFailed": "تعذّر رفع الصورة الرمزية",
+      "avatarUploadFailedFallback": "تعذّر رفع الصورة الرمزية",
+      "effectsUpdateFailed": "تعذّر تحديث المؤثرات",
+      "effectsUpdateFailedFallback": "تعذّر حفظ سلسلة المؤثرات",
+      "voiceUpdated": "حُدّث الصوت",
+      "voiceUpdatedDescription": "حُدّث \"{{name}}\" بنجاح.",
+      "noVoiceSelected": "لم يُختر أي صوت",
+      "noVoiceSelectedDescription": "يُرجى اختيار صوت مدمج.",
+      "noDesignPrompt": "لم يُكتب وصف",
+      "noDesignPromptDescription": "يُرجى وصف الصوت الذي تريده.",
+      "profileCreated": "أُنشئ الملف",
+      "profileCreatedBuiltin": "أُنشئ \"{{name}}\" بصوت مدمج.",
+      "profileCreatedDesigned": "أُنشئ \"{{name}}\" من وصف صوتي.",
+      "profileCreatedSample": "أُنشئ \"{{name}}\" بعيّنة صوتية.",
+      "sampleRequired": "العيّنة الصوتية مطلوبة",
+      "sampleRequiredDescription": "يُرجى تقديم عيّنة صوتية لإنشاء الملف الصوتي.",
+      "referenceTextRequired": "النص المرجعي مطلوب",
+      "referenceTextRequiredDescription": "يُرجى كتابة النص المرجعي للعيّنة الصوتية.",
+      "invalidAudio": "ملف صوتي غير صالح",
+      "invalidAudioDescription": "مدة التسجيل {{duration}}، والحد الأقصى {{max}}.",
+      "validationError": "خطأ في التحقق",
+      "rollbackFailed": "تعذّر التراجع",
+      "rollbackFailedDescription": "تعذّر حذف الملف الذي أُنشئ بعد فشل رفع العيّنة.",
+      "profileRolledBack": "أُلغي إنشاء الملف.",
+      "sampleFailed": "تعذّرت إضافة العيّنة",
+      "sampleFailedDescription": "تعذّرت إضافة العيّنة.",
+      "sampleFailedRolledBack": "تعذّرت إضافة العيّنة، وأُلغي إنشاء الملف.",
+      "saveFailed": "تعذّر حفظ الملف"
+    }
+  },
+  "audioSample": {
+    "chooseFile": "اختر ملفًا",
+    "uploadHint": "اضغط لاختيار ملف أو اسحبه وأفلته هنا. أقصى مدة: 30 ثانية.",
+    "fileUploaded": "رُفع الملف",
+    "fileLabel": "الملف: {{name}}",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "transcribe": "تفريغ إلى نص",
+    "transcribing": "جارٍ التفريغ…",
+    "remove": "إزالة",
+    "startRecording": "بدء التسجيل",
+    "recordHint": "اضغط لبدء التسجيل. أقصى مدة: 30 ثانية.",
+    "stopRecording": "إيقاف التسجيل",
+    "remaining": "متبقٍّ {{time}}",
+    "recordingComplete": "اكتمل التسجيل",
+    "recordAgain": "إعادة التسجيل",
+    "startCapture": "بدء الالتقاط",
+    "systemHint": "التقط الصوت الصادر من جهازك. أقصى مدة: 30 ثانية.",
+    "stopCapture": "إيقاف الالتقاط",
+    "captureComplete": "اكتمل الالتقاط",
+    "captureAgain": "إعادة الالتقاط"
+  },
+  "sampleList": {
+    "loading": "جارٍ تحميل العيّنات…",
+    "empty": {
+      "title": "لا توجد عيّنات بعد",
+      "hint": "أضف أول عيّنة صوتية للبدء"
+    },
+    "editing": "جارٍ تعديل النص المفرّغ",
+    "placeholder": "اكتب النص المرجعي…",
+    "saving": "جارٍ الحفظ…",
+    "editTranscription": "تعديل النص المفرّغ",
+    "deleteSample": "حذف العيّنة",
+    "addSample": "إضافة عيّنة",
+    "note": "ملاحظة: أفضل نتيجة تأتي من عيّنة واحدة مدتها 30 ثانية، وقد تقل الجودة عند استخدام عدة عيّنات. وفي تحديث قادم قد تصبح العيّنات قابلة للتبديل ومصنّفة لأساليب مختلفة من الصوت نفسه.",
+    "deleteDialog": {
+      "title": "حذف العيّنة",
+      "description": "هل تريد حذف هذه العيّنة الصوتية؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleting": "جارٍ الحذف…"
+    },
+    "player": {
+      "play": "تشغيل العيّنة",
+      "pause": "إيقاف العيّنة مؤقتًا",
+      "stop": "إيقاف",
+      "stopAria": "إيقاف التشغيل",
+      "position": "موضع تشغيل العيّنة",
+      "positionValue": "{{current}} من {{total}}"
+    },
+    "toast": {
+      "invalidText": "نص غير صالح",
+      "invalidTextDescription": "لا يمكن أن يكون النص المرجعي فارغًا.",
+      "updated": "حُدّثت العيّنة",
+      "updatedDescription": "حُدّث النص المرجعي بنجاح.",
+      "updateFailed": "تعذّر التحديث",
+      "updateFailedFallback": "تعذّر تحديث العيّنة"
+    }
+  },
+  "profiles": {
+    "card": {
+      "noDescription": "بلا وصف",
+      "designed": "مصمَّم",
+      "export": "تصدير الملف",
+      "edit": "تعديل الملف",
+      "delete": "حذف الملف",
+      "selectLabel": "{{name}}، {{language}}. اختره صوتًا للتوليد.",
+      "selectLabelSelected": "{{name}}، {{language}}. مختار صوتًا للتوليد."
+    },
+    "list": {
+      "errorLoading": "خطأ في تحميل الملفات: {{message}}",
+      "empty": "لا توجد ملفات صوتية بعد. أنشئ أول ملف للبدء.",
+      "createVoice": "إنشاء صوت",
+      "unsupportedNote": "لا يمكن اختيار إلا الملفات الصوتية التي يدعمها النموذج الحالي."
+    },
+    "deleteDialog": {
+      "title": "حذف الملف",
+      "body": "هل تريد حذف \"{{name}}\"؟ ستُحذف أيضًا كل التوليدات التي أُنشئت بهذا الصوت مع ملفاتها الصوتية. لا يمكن التراجع عن هذا الإجراء.",
+      "deleting": "جارٍ الحذف…"
+    }
+  },
+  "effects": {
+    "title": "المؤثرات",
+    "newPreset": "إعداد مسبق جديد",
+    "noDescription": "بلا وصف",
+    "placeholder": "اختر إعدادًا مسبقًا أو أنشئ واحدًا جديدًا",
+    "effectCount_one": "مؤثر واحد",
+    "effectCount_other": "{{count}} مؤثر",
+    "effectCount_zero": "لا مؤثرات",
+    "effectCount_two": "مؤثران",
+    "effectCount_few": "{{count}} مؤثرات",
+    "effectCount_many": "{{count}} مؤثرًا",
+    "sections": {
+      "builtin": "مدمجة",
+      "custom": "مخصصة",
+      "new": "جديد"
+    },
+    "badge": {
+      "builtin": "مدمج"
+    },
+    "unsaved": {
+      "title": "إعداد مسبق غير محفوظ",
+      "hint": "اضبط المؤثرات من اللوحة الجانبية."
+    },
+    "detail": {
+      "newTitle": "إعداد مسبق جديد",
+      "editTitle": "تعديل الإعداد المسبق",
+      "savePreset": "حفظ الإعداد المسبق",
+      "saveAsCustom": "حفظ كإعداد مخصص",
+      "saving": "جارٍ الحفظ…",
+      "deleting": "جارٍ الحذف…"
+    },
+    "fields": {
+      "name": "الاسم",
+      "namePlaceholder": "إعدادي المسبق…",
+      "description": "الوصف",
+      "descriptionPlaceholder": "صف ما يفعله هذا الإعداد المسبق…"
+    },
+    "preview": {
+      "label": "معاينة",
+      "button": "معاينة",
+      "processing": "جارٍ المعالجة…",
+      "hint": "تطبّق المعاينة المؤثرات على النسخة الأصلية دون حفظ."
+    },
+    "saveAs": {
+      "title": "حفظ كإعداد مسبق مخصص",
+      "description": "أنشئ إعدادًا مسبقًا مخصصًا جديدًا اعتمادًا على سلسلة المؤثرات الحالية.",
+      "suggestedName": "{{name}} (نسخة)"
+    },
+    "toast": {
+      "saved": "حُفظ الإعداد المسبق",
+      "createdDescription": "أُنشئ \"{{name}}\".",
+      "updated": "حُدّث الإعداد المسبق",
+      "deleted": "حُذف الإعداد المسبق",
+      "saveFailed": "تعذّر الحفظ",
+      "deleteFailed": "تعذّر الحذف",
+      "previewFailed": "تعذّرت المعاينة",
+      "nameRequired": "الاسم مطلوب"
+    },
+    "chain": {
+      "loadPreset": "تحميل إعداد مسبق…",
+      "addEffect": "إضافة مؤثر…",
+      "clear": "مسح",
+      "enable": "تفعيل",
+      "disable": "تعطيل",
+      "remove": "إزالة"
+    },
+    "types": {
+      "chorus": {
+        "label": "كورس / فلانجر",
+        "params": {
+          "rate_hz": "سرعة التذبذب (هرتز)",
+          "depth": "عمق التعديل",
+          "feedback": "مقدار الارتداد",
+          "centre_delay_ms": "التأخير المركزي (ملّي ثانية)",
+          "mix": "نسبة المزج بين المعالَج والأصلي"
+        }
+      },
+      "reverb": {
+        "label": "صدى القاعة",
+        "params": {
+          "room_size": "حجم الغرفة",
+          "damping": "تخميد الترددات العالية",
+          "wet_level": "مستوى الصوت المعالَج",
+          "dry_level": "مستوى الصوت الأصلي",
+          "width": "اتساع الستيريو"
+        }
+      },
+      "delay": {
+        "label": "تأخير (صدى مكرر)",
+        "params": {
+          "delay_seconds": "زمن التأخير (ثوانٍ)",
+          "feedback": "مقدار الارتداد",
+          "mix": "نسبة المزج بين المعالَج والأصلي"
+        }
+      },
+      "compressor": {
+        "label": "ضاغط",
+        "params": {
+          "threshold_db": "العتبة (ديسيبل)",
+          "ratio": "نسبة الضغط",
+          "attack_ms": "زمن الهجوم (ملّي ثانية)",
+          "release_ms": "زمن التحرير (ملّي ثانية)"
+        }
+      },
+      "gain": {
+        "label": "تضخيم",
+        "params": {
+          "gain_db": "التضخيم (ديسيبل)"
+        }
+      },
+      "highpass": {
+        "label": "مرشّح تمرير الترددات العالية",
+        "params": {
+          "cutoff_frequency_hz": "تردد القطع (هرتز)"
+        }
+      },
+      "lowpass": {
+        "label": "مرشّح تمرير الترددات المنخفضة",
+        "params": {
+          "cutoff_frequency_hz": "تردد القطع (هرتز)"
+        }
+      },
+      "pitch_shift": {
+        "label": "تغيير طبقة الصوت",
+        "params": {
+          "semitones": "مقدار التغيير (أنصاف نغمات)"
+        }
+      }
+    },
+    "builtinPresets": {
+      "Robotic": {
+        "name": "آلي",
+        "description": "صوت آلي معدني (فلانجر بتذبذب بطيء وارتداد عالٍ)"
+      },
+      "Radio": {
+        "name": "راديو",
+        "description": "صوت رفيع كراديو AM مع ترشيح نطاقي وضغط خفيف"
+      },
+      "Echo Chamber": {
+        "name": "غرفة الصدى",
+        "description": "صدى قاعة واسع مع صدى متلاشٍ"
+      },
+      "Deep Voice": {
+        "name": "صوت عميق",
+        "description": "طبقة أخفض مع دفء إضافي"
+      }
+    }
+  },
+  "stories": {
+    "title": "القصص",
+    "newStory": "قصة جديدة",
+    "loading": "جارٍ تحميل القصص…",
+    "searchPlaceholder": "ابحث في القصص…",
+    "empty": {
+      "title": "لا توجد قصص بعد",
+      "hint": "أنشئ أول قصة للبدء",
+      "noMatches": "لا توجد قصص تطابق \"{{query}}\""
+    },
+    "row": {
+      "itemCount_one": "عنصر واحد",
+      "itemCount_other": "{{count}} عنصر",
+      "itemCount_zero": "لا عناصر",
+      "itemCount_two": "عنصران",
+      "itemCount_few": "{{count}} عناصر",
+      "itemCount_many": "{{count}} عنصرًا",
+      "ariaLabel": "قصة {{name}}، {{count}} عناصر، {{updated}}",
+      "actionsLabel": "إجراءات {{name}}"
+    },
+    "createDialog": {
+      "title": "إنشاء قصة جديدة",
+      "description": "أنشئ قصة جديدة لتنظيم توليداتك الصوتية في محادثات.",
+      "action": "إنشاء",
+      "creating": "جارٍ الإنشاء…"
+    },
+    "editDialog": {
+      "title": "تعديل القصة",
+      "description": "حدّث اسم القصة ووصفها.",
+      "saving": "جارٍ الحفظ…"
+    },
+    "deleteDialog": {
+      "title": "هل أنت متأكد؟",
+      "description": "ستُحذف القصة وكل عناصرها نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "deleting": "جارٍ الحذف…"
+    },
+    "fields": {
+      "name": "الاسم",
+      "namePlaceholder": "قصتي",
+      "descriptionLabel": "الوصف (اختياري)",
+      "descriptionPlaceholder": "محادثة بين…"
+    },
+    "toast": {
+      "nameRequired": "الاسم مطلوب",
+      "nameRequiredDescription": "يُرجى كتابة اسم القصة",
+      "created": "أُنشئت القصة",
+      "createdDescription": "أُنشئت \"{{name}}\"",
+      "createFailed": "تعذّر إنشاء القصة",
+      "updateFailed": "تعذّر تحديث القصة",
+      "deleteFailed": "تعذّر حذف القصة"
+    }
+  },
+  "storyContent": {
+    "selectStory": {
+      "title": "اختر قصة",
+      "hint": "اختر قصة من القائمة لعرض محتواها"
+    },
+    "loading": "جارٍ تحميل القصة…",
+    "notFound": {
+      "title": "لم يُعثر على القصة",
+      "hint": "تعذّر تحميل القصة المختارة"
+    },
+    "generatingCount_one": "جارٍ توليد مقطع صوتي واحد",
+    "generatingCount_other": "جارٍ توليد {{count}} مقطع صوتي",
+    "generatingCount_zero": "لا يوجد ما يُولَّد",
+    "generatingCount_two": "جارٍ توليد مقطعين صوتيين",
+    "generatingCount_few": "جارٍ توليد {{count}} مقاطع صوتية",
+    "generatingCount_many": "جارٍ توليد {{count}} مقطعًا صوتيًا",
+    "add": "إضافة",
+    "searchPlaceholder": "ابحث بالاسم أو النص المفرّغ…",
+    "searchNoMatches": "لا توجد توليدات مطابقة",
+    "searchNoAvailable": "لا توجد توليدات متاحة",
+    "exportAudio": "تصدير الصوت",
+    "exportDropdownLabel": "تصدير القصة بصيغة",
+    "exportFormats": {
+      "wav": "صوت (WAV)",
+      "mp3": "صوت (MP3)",
+      "m4b": "كتاب صوتي (M4B، بفصول)"
+    },
+    "empty": {
+      "title": "لا توجد عناصر في هذه القصة",
+      "hint": "ولّد كلامًا من المربع أدناه لإضافة عناصر"
+    },
+    "itemActions": {
+      "playFromHere": "التشغيل من هنا",
+      "regenerate": "إعادة التوليد",
+      "removeFromStory": "إزالة من القصة"
+    },
+    "importAudio": "استيراد صوت…",
+    "importing": "جارٍ الاستيراد…",
+    "dropToImport": "أفلت الملف الصوتي لاستيراده",
+    "toast": {
+      "removeFailed": "تعذّرت إزالة العنصر",
+      "reorderFailed": "تعذّرت إعادة ترتيب العناصر",
+      "exportFailed": "تعذّر تصدير الصوت",
+      "addFailed": "تعذّرت إضافة التوليد",
+      "regenerateFailed": "تعذّرت إعادة التوليد",
+      "importFailed": "تعذّر استيراد الصوت"
+    }
+  },
+  "history": {
+    "empty": "لا توجد توليدات صوتية بعد…",
+    "actions": {
+      "menu": "الإجراءات",
+      "play": "تشغيل",
+      "exportAudio": "تصدير الصوت",
+      "exportAudioMp3": "تصدير الصوت (MP3)",
+      "exportPackage": "تصدير حزمة",
+      "applyEffects": "تطبيق المؤثرات",
+      "regenerate": "إعادة التوليد"
+    },
+    "deleteDialog": {
+      "title": "حذف التوليد",
+      "body": "هل تريد حذف هذا التوليد من \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleting": "جارٍ الحذف…"
+    },
+    "clearFailedDialog": {
+      "title": "مسح التوليدات الفاشلة",
+      "body_one": "سيُحذف توليد فاشل واحد من سجلك نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "body_other": "سيُحذف {{count}} توليد فاشل من سجلك نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "body_zero": "لا توجد توليدات فاشلة لحذفها.",
+      "body_two": "سيُحذف توليدان فاشلان من سجلك نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "body_few": "ستُحذف {{count}} توليدات فاشلة من سجلك نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "body_many": "سيُحذف {{count}} توليدًا فاشلًا من سجلك نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+      "clearing": "جارٍ المسح…",
+      "clearAll": "مسح الكل"
+    },
+    "importDialog": {
+      "title": "استيراد توليد",
+      "body": "استيراد التوليد من \"{{name}}\". سيُضاف إلى سجلك.",
+      "importing": "جارٍ الاستيراد…",
+      "action": "استيراد"
+    },
+    "effectsDialog": {
+      "title": "تطبيق المؤثرات",
+      "body": "اضبط مؤثرات المعالجة اللاحقة لتطبيقها على هذا التوليد. ستُنشأ نسخة جديدة.",
+      "sourceLabel": "المصدر",
+      "sourcePlaceholder": "اختر نسخة المصدر",
+      "apply": "تطبيق",
+      "applying": "جارٍ التطبيق…"
+    }
+  },
+  "generation": {
+    "placeholder": {
+      "storyWithEffects": "ولّد كلامًا لقصة \"{{name}}\"… (اكتب / للمؤثرات)",
+      "story": "ولّد كلامًا لقصة \"{{name}}\"…",
+      "profile": "ولّد كلامًا بصوت {{name}}…",
+      "effectsHint": "اكتب / لإضافة مؤثرات مثل [laugh] و[sigh]…",
+      "selectVoice": "اختر ملفًا صوتيًا من الأعلى…"
+    },
+    "button": {
+      "generate": "توليد الكلام",
+      "generating": "جارٍ التوليد…",
+      "selectFirst": "اختر ملفًا صوتيًا أولًا",
+      "unsupportedProfile": "لا يمكن استخدام هذا الملف الصوتي مع النموذج المختار"
+    },
+    "instruct": {
+      "show": "إظهار تعليمات الأداء",
+      "hide": "إخفاء تعليمات الأداء",
+      "tooltip": "تعليمات الأداء (النبرة، العاطفة، السرعة)",
+      "placeholder": "تعليمات الأداء، مثل: تكلّم ببطء ودفء، أو بنبرة واثقة وواضحة…",
+      "placeholderOmnivoice": "صفات الصوت مفصولة بفواصل، مثل: female, low pitch, british accent (مفردات ثابتة بالإنجليزية: الجنس، العمر، الطبقة، الهمس، اللكنة)"
+    },
+    "voiceSelector": {
+      "placeholder": "اختر صوتًا…"
+    },
+    "effects": {
+      "none": "بلا مؤثرات",
+      "profileDefault": "الافتراضي للملف"
+    },
+    "compose": {
+      "tooltip": "تأليف",
+      "ariaLabel": "تأليف جملة بأسلوب الشخصية",
+      "failedTitle": "تعذّر التأليف",
+      "failedDescription": "تعذّر توليد نص من هذه الشخصية."
+    },
+    "persona": {
+      "tooltipActive": "يتكلم بأسلوب الشخصية",
+      "tooltipInactive": "التكلم بأسلوب الشخصية",
+      "ariaLabelActive": "يتكلم بأسلوب الشخصية",
+      "ariaLabelInactive": "التكلم بأسلوب الشخصية"
+    }
+  },
+  "main": {
+    "importVoice": "استيراد صوت",
+    "createVoice": "إنشاء صوت",
+    "import": {
+      "invalidTitle": "نوع الملف غير صالح",
+      "invalidDescription": "يُرجى اختيار ملف ‎.voicebox.zip صالح",
+      "successTitle": "استُورد الملف",
+      "successDescription": "استُورد الملف الصوتي بنجاح",
+      "failedTitle": "تعذّر استيراد الملف",
+      "dialogTitle": "استيراد ملف صوتي",
+      "dialogDescription": "استيراد الملف من \"{{name}}\". سيُنشأ ملف جديد بكل عيّناته.",
+      "importing": "جارٍ الاستيراد…",
+      "action": "استيراد"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "general": "عام",
+      "generation": "التوليد",
+      "captures": "التسجيلات",
+      "mcp": "MCP",
+      "gpu": "معالج الرسوميات",
+      "logs": "السجلات",
+      "changelog": "سجل التغييرات",
+      "about": "حول البرنامج"
+    },
+    "language": {
+      "label": "اللغة",
+      "description": "اختر لغة واجهة Voicebox."
+    },
+    "theme": {
+      "label": "المظهر",
+      "description": "اتبع مظهر النظام، أو اختر مظهرًا فاتحًا أو داكنًا ثابتًا.",
+      "options": {
+        "system": "النظام",
+        "light": "فاتح",
+        "dark": "داكن"
+      }
+    },
+    "general": {
+      "docs": {
+        "title": "اقرأ الوثائق"
+      },
+      "discord": {
+        "title": "انضم إلى Discord",
+        "subtitle": "احصل على المساعدة وشارك الأصوات"
+      },
+      "serverUrl": {
+        "title": "عنوان الخادم",
+        "description": "عنوان خادم Voicebox الخلفي.",
+        "invalidUrl": "يُرجى إدخال عنوان صالح",
+        "updatedTitle": "حُدّث عنوان الخادم",
+        "updatedDescription": "متصل بـ {{url}}"
+      },
+      "keepServerRunning": {
+        "title": "إبقاء الخادم يعمل عند إغلاق البرنامج",
+        "description": "سيستمر الخادم في العمل في الخلفية بعد إغلاق البرنامج.",
+        "failedTitle": "تعذّر تحديث الإعداد",
+        "failedDescription": "تعذّرت مزامنة الإعداد مع الخادم.",
+        "updatedTitle": "حُدّث الإعداد",
+        "runningDescription": "سيستمر الخادم في العمل عند إغلاق البرنامج",
+        "stoppedDescription": "سيتوقف الخادم عند إغلاق البرنامج"
+      },
+      "networkAccess": {
+        "title": "السماح بالوصول عبر الشبكة",
+        "description": "يجعل الخادم متاحًا للأجهزة الأخرى على شبكتك. أعد تشغيل البرنامج بعد التغيير.",
+        "updatedTitle": "حُدّث الإعداد",
+        "enabled": "فُعّل الوصول عبر الشبكة. أعد تشغيل البرنامج لتطبيق التغيير.",
+        "disabled": "عُطّل الوصول عبر الشبكة. أعد تشغيل البرنامج لتطبيق التغيير."
+      },
+      "connection": {
+        "connecting": "جارٍ الاتصال",
+        "offline": "غير متصل",
+        "online": "متصل"
+      },
+      "updates": {
+        "title": "تحديثات البرنامج",
+        "devSuffix": " (نسخة تطوير)",
+        "devMode": {
+          "title": "وضع التطوير",
+          "description": "التحديثات التلقائية معطّلة في وضع التطوير."
+        },
+        "check": {
+          "title": "البحث عن تحديثات",
+          "available": "الإصدار {{version}} متاح",
+          "checking": "جارٍ البحث…",
+          "upToDate": "لديك أحدث إصدار",
+          "button": "بحث"
+        },
+        "error": "خطأ في التحديث",
+        "download": {
+          "title": "التحديث إلى {{version}}",
+          "description": "نزّل أحدث إصدار وثبّته.",
+          "button": "تنزيل"
+        },
+        "downloading": "جارٍ تنزيل التحديث…",
+        "ready": {
+          "title": "التحديث جاهز للتثبيت",
+          "description": "نُزّل الإصدار {{version}}. أعد التشغيل لإكمال التثبيت.",
+          "button": "إعادة التشغيل الآن"
+        }
+      },
+      "api": {
+        "title": "الوصول عبر واجهة API",
+        "description": "اربط Voicebox بسير عملك عبر واجهة REST API على <code>{{url}}</code>",
+        "viewReference": "عرض مرجع واجهة API كاملًا",
+        "endpoints": {
+          "generate": "توليد الكلام",
+          "health": "حالة الخادم",
+          "profiles": "قائمة الأصوات",
+          "history": "التوليدات السابقة"
+        }
+      }
+    },
+    "generation": {
+      "title": "التوليد",
+      "description": "إعدادات توليد النصوص الطويلة. تنطبق هذه الإعدادات على كل المحرّكات.",
+      "chunkLimit": {
+        "title": "حد التقسيم التلقائي",
+        "description": "يُقسَّم النص الطويل إلى أجزاء عند نهايات الجمل. القيم الأصغر قد تحسّن جودة المخرجات الطويلة.",
+        "value": "{{chars}} حرف"
+      },
+      "crossfade": {
+        "title": "التداخل بين الأجزاء",
+        "description": "يمزج الصوت بين الأجزاء لتنعيم الانتقال. اجعله 0 للقطع المباشر.",
+        "cut": "قطع",
+        "ms": "{{ms}} ملّي ثانية"
+      },
+      "normalize": {
+        "title": "توحيد مستوى الصوت",
+        "description": "يضبط مستوى صوت المخرجات ليكون متسقًا بين التوليدات."
+      },
+      "autoplay": {
+        "title": "التشغيل التلقائي بعد التوليد",
+        "description": "تشغيل الصوت تلقائيًا عند اكتمال التوليد."
+      },
+      "folder": {
+        "title": "مجلد التوليدات",
+        "description": "مكان حفظ الملفات الصوتية المولَّدة على القرص.",
+        "open": "فتح"
+      },
+      "sidebar": {
+        "aboutTitle": "عن توليد الصوت",
+        "aboutBody": "استنسخ صوتًا من عيّنة قصيرة، ثم ولّد به كلامًا بأي لغة. واستخدم تحويل النص إلى كلام في وكلاء الذكاء الاصطناعي والألعاب والبودكاست والسرد الطويل.",
+        "differencesTitle": "ما الذي يميزه",
+        "clone": {
+          "title": "استنسخ أي صوت في ثوانٍ.",
+          "body": "تكفي ثوانٍ قليلة من الصوت المرجعي، مع دعم عدة عيّنات لجودة أعلى عند الحاجة."
+        },
+        "engines": {
+          "title": "سبعة محرّكات و23 لغة.",
+          "body": "اختر ما يناسبك: الجودة، أو السرعة، أو دعم لغات أكثر."
+        },
+        "agentReady": {
+          "title": "جاهز للوكلاء.",
+          "body": "واجهة REST API مع تحكم في كل ملف صوتي، لتمنح أي ذكاء اصطناعي صوتًا استنسخته."
+        }
+      }
+    },
+    "captures": {
+      "dictation": {
+        "title": "الإملاء",
+        "description": "سجّل من أي مكان في جهازك باختصار عام.",
+        "globalShortcut": {
+          "title": "الاختصار العام",
+          "description": "اضغط الاختصار مطوّلًا للتسجيل من أي مكان في جهازك، وأفلته لتفريغ الكلام إلى نص."
+        },
+        "pushToTalk": {
+          "title": "اختصار الضغط للتحدث",
+          "description": "اضغط هذه المفاتيح مطوّلًا في أي مكان للتسجيل، وأفلتها للإيقاف والتفريغ.",
+          "change": "تغيير"
+        },
+        "toggle": {
+          "title": "اختصار التبديل",
+          "description": "اضغط مرة لبدء تسجيل دون استخدام اليدين، واضغط مرة أخرى للإيقاف. يكون عادةً اختصار الضغط للتحدث مع مفتاح المسافة.",
+          "change": "تغيير"
+        },
+        "chordPicker": {
+          "pttTitle": "تعيين اختصار الضغط للتحدث",
+          "pttDescription": "اضغط مطوّلًا على المفاتيح التي تريدها، ثم أفلتها واضغط «حفظ». توضّح العلامة بجانب مفتاح التعديل هل هو الأيمن أم الأيسر.",
+          "toggleTitle": "تعيين اختصار التبديل",
+          "toggleDescription": "اضغط مطوّلًا على المفاتيح التي تريدها، ثم أفلتها واضغط «حفظ». اختر اختصارًا مختلفًا عن اختصار الضغط للتحدث."
+        },
+        "preview": {
+          "title": "معاينة",
+          "description": "ما يظهر على الشاشة أثناء ضغطك على الاختصار."
+        },
+        "copyToClipboard": {
+          "title": "نسخ النص المفرّغ إلى الحافظة",
+          "description": "يُنسخ النص المنقّح إلى الحافظة عند انتهاء التسجيل."
+        },
+        "autoPaste": {
+          "title": "اللصق التلقائي في حقل النص النشط",
+          "description": "إذا كان حقل نص نشطًا في برنامج آخر، يُلصق النص فيه مباشرة. ويحفظ Voicebox محتوى حافظتك ويعيده كما كان."
+        }
+      },
+      "transcription": {
+        "title": "التفريغ",
+        "description": "اختر نموذج تحويل الكلام إلى نص الذي يعمل على تسجيلاتك.",
+        "model": {
+          "title": "نموذج التفريغ",
+          "description": "يأتي Whisper مع Voicebox ويعمل بالكامل على جهازك.",
+          "base": "Whisper Base · 74M · {{tail}}",
+          "small": "Whisper Small · 244M · {{tail}}",
+          "medium": "Whisper Medium · 769M · {{tail}}",
+          "large": "Whisper Large · 1.5B · {{tail}}",
+          "turbo": "Whisper Turbo · Pruned Large v3 · {{tail}}",
+          "tail": {
+            "fast": "سريع",
+            "balanced": "متوازن",
+            "higher": "دقة أعلى",
+            "best": "أفضل دقة",
+            "nearBest": "دقة شبه مثالية، وسريع"
+          }
+        },
+        "language": {
+          "title": "اللغة",
+          "description": "الاكتشاف التلقائي يناسب أغلب التسجيلات. ثبّت اللغة إن كنت تتكلم دائمًا باللغة نفسها.",
+          "auto": "اكتشاف تلقائي",
+          "en": "الإنجليزية",
+          "es": "الإسبانية",
+          "fr": "الفرنسية",
+          "de": "الألمانية",
+          "ja": "اليابانية",
+          "zh": "الصينية",
+          "hi": "الهندية"
+        },
+        "archive": {
+          "title": "أرشفة الصوت",
+          "description": "الاحتفاظ بالتسجيل الأصلي مع كل نص مفرّغ."
+        }
+      },
+      "refinement": {
+        "title": "التنقيح",
+        "description": "يمكنك تمرير النصوص المفرّغة على نموذج لغوي محلي لحذف الكلمات الحشوية وضبط الترقيم وإزالة التصحيحات الذاتية.",
+        "auto": {
+          "title": "تنقيح النصوص المفرّغة تلقائيًا",
+          "description": "يعمل بعد كل تسجيل، ويمكنك التبديل بين النص الخام والمنقّح في تبويب التسجيلات."
+        },
+        "model": {
+          "title": "نموذج التنقيح",
+          "description": "النماذج الأكبر أبطأ، لكنها تتعامل أفضل مع التصحيحات الذاتية الدقيقة والمصطلحات التقنية.",
+          "size06": "Qwen3 · 0.6B · 400 MB · {{tail}}",
+          "size17": "Qwen3 · 1.7B · 1.1 GB · {{tail}}",
+          "size40": "Qwen3 · 4B · 2.5 GB · {{tail}}",
+          "tail": {
+            "veryFast": "سريع جدًا",
+            "fast": "سريع",
+            "fullQuality": "جودة كاملة"
+          }
+        },
+        "smartCleanup": {
+          "title": "تنظيف ذكي",
+          "description": "حذف الكلمات الحشوية (مثل: آآ، يعني)، وإعادة علامات الترقيم، وتصحيح الأحرف الكبيرة، دون إعادة صياغة."
+        },
+        "selfCorrection": {
+          "title": "إزالة التصحيحات الذاتية",
+          "description": "عندما تغيّر رأيك في منتصف الجملة (\"لا، في الحقيقة...\"، \"مهلًا، قصدت...\")، يُحذف الجزء الذي تراجعت عنه ويبقى قصدك النهائي."
+        },
+        "preserveTechnical": {
+          "title": "الحفاظ على المصطلحات التقنية",
+          "description": "إبقاء أسماء الأكواد والأوامر والاختصارات كما نُطقت تمامًا. فعّله عند الإملاء في واجهات البرمجة."
+        },
+        "customEndpoint": {
+          "title": "نقطة اتصال مخصصة لنموذج لغوي (متقدم)",
+          "description": "أسند التنقيح وإعادة الصياغة بأسلوب الشخصية إلى أي خادم متوافق مع OpenAI، مثل llama.cpp وvLLM وLM Studio وLocalAI وواجهة Ollama أو OpenAI API نفسها. اتركه فارغًا لاستخدام Qwen3 المدمج.",
+          "endpointLabel": "عنوان نقطة الاتصال",
+          "endpointPlaceholder": "http://localhost:8090/v1",
+          "modelLabel": "اسم النموذج",
+          "modelPlaceholder": "اسم النموذج (مثال: qwen3-4b)",
+          "apiKeyLabel": "مفتاح API",
+          "apiKeyPlaceholder": "مفتاح API (اختياري)",
+          "apiKeyPlaceholderReplace": "أدخل مفتاحًا جديدًا ليحل محل المفتاح المحفوظ",
+          "apiKeyConfigured": "محفوظ",
+          "apiKeyClear": "مسح",
+          "statusBuiltin": "يُستخدم نموذج Qwen3 المدمج المختار أعلاه.",
+          "statusRemote": "يُرسل كل تنقيح وكل إعادة صياغة بأسلوب الشخصية إلى {{endpoint}}."
+        }
+      },
+      "playback": {
+        "title": "التشغيل",
+        "description": "الصوت الافتراضي لإجراء «تشغيل بصوت» في تبويب التسجيلات.",
+        "defaultVoice": {
+          "title": "الصوت الافتراضي",
+          "description": "يُستخدم عند الضغط على «تشغيل بصوت» دون اختيار صوت. ويمكنك تغييره لكل تسجيل.",
+          "noClonedVoices": "لا توجد أصوات مستنسخة بعد",
+          "noneSelected": "لم يُختر شيء",
+          "clonedVoices": "الأصوات المستنسخة"
+        }
+      },
+      "storage": {
+        "title": "التخزين",
+        "description": "تُحفظ التسجيلات ملفين متلازمين، صوتًا ونصًا مفرّغًا، في مجلد بيانات Voicebox.",
+        "retention": {
+          "title": "مدة الاحتفاظ",
+          "description": "مدة الاحتفاظ بالتسجيلات، وتنطبق على الصوت والنصوص المفرّغة معًا.",
+          "forever": "الاحتفاظ دائمًا",
+          "d90": "90 يومًا",
+          "d30": "30 يومًا",
+          "d7": "7 أيام"
+        },
+        "folder": {
+          "title": "مجلد التسجيلات",
+          "description": "مكان حفظ أصوات التسجيلات ونصوصها المفرّغة على القرص.",
+          "open": "فتح"
+        }
+      },
+      "sidebar": {
+        "aboutTitle": "عن التسجيلات",
+        "aboutBody": "اضغط اختصارًا من أي مكان في جهازك وتكلّم، فيحوّل Voicebox كلامك إلى نص. أعد تشغيله بأي صوت مستنسخ، أو الصقه في أي برنامج، أو مرّره إلى وكيلك البرمجي.",
+        "differencesTitle": "ما الذي يميزه",
+        "local": {
+          "title": "يعمل محليًا بالكامل.",
+          "body": "يعمل Whisper ونموذج التنقيح على جهازك، دون سحابة ولا حسابات، ولا يغادر صوتك جهازك أبدًا."
+        },
+        "remote": {
+          "title": "التنقيح يعمل عن بُعد.",
+          "body": "لا يزال Whisper يفرّغ الكلام على جهازك، لكن النصوص المنقّحة وإعادة الصياغة بأسلوب الشخصية تُرسل إلى {{endpoint}}. أما الصوت نفسه فلا يغادر جهازك أبدًا."
+        },
+        "playAs": {
+          "title": "شغّله بأي صوت.",
+          "body": "يمكن قراءة النصوص المفرّغة بأي ملف صوتي استنسخته."
+        },
+        "crossPlatform": {
+          "title": "يعمل على عدة أنظمة.",
+          "body": "الاختصار نفسه وطريقة العمل نفسها على macOS وWindows وLinux."
+        },
+        "windowsCaveat": {
+          "title": "تنبيه لمستخدمي Windows",
+          "body": "لن يعمل الاختصار إذا كان Voicebox نفسه أو أي برنامج يعمل بصلاحيات المسؤول هو النافذة النشطة. نعمل على حل ذلك."
+        }
+      }
+    },
+    "mcp": {
+      "install": {
+        "title": "التثبيت في وكيلك",
+        "description": "يوفّر Voicebox خادم MCP محليًا ما دام البرنامج مفتوحًا. الصق أحد هذه المقاطع في إعدادات MCP لدى وكيلك.",
+        "http": {
+          "title": "HTTP (موصى به)",
+          "description": "للعملاء الذين يدعمون MCP عبر HTTP، مثل Claude Code وCursor وWindsurf وVS Code."
+        },
+        "claudeCode": {
+          "title": "أمر Claude Code في سطر واحد",
+          "description": "يسجّل الخادم عبر سطر أوامر Claude Code."
+        },
+        "stdio": {
+          "title": "Stdio (بديل)",
+          "description": "للعملاء الذين لا يشغّلون إلا عمليات stdio. الملف الوسيط مرفق مع البرنامج."
+        },
+        "copy": "نسخ",
+        "copied": "نُسخ"
+      },
+      "defaultVoice": {
+        "title": "الصوت الافتراضي",
+        "description": "يُستخدم عندما يستدعي وكيلٌ voicebox_speak دون تحديد ملف صوتي، ولا يوجد صوت مربوط به.",
+        "label": "صوت التشغيل الافتراضي",
+        "labelHint": "مشترك مع قائمة «تشغيل بصوت» في تبويب التسجيلات، فهو صوت افتراضي واحد للتشغيل.",
+        "none": "(لا شيء)"
+      },
+      "bindings": {
+        "title": "صوت لكل وكيل",
+        "description": "اربط وكلاء محددين بأصوات محددة لتعرف من يتكلم دون أن تنظر. يعرّف الوكيل نفسه بالترويسة X-Voicebox-Client-Id (أو بمتغير البيئة VOICEBOX_CLIENT_ID في stdio).",
+        "empty": "لا توجد روابط بعد. أضف رابطًا أدناه، ثم اضبط عميل MCP ليرسل <code>X-Voicebox-Client-Id</code> المطابق.",
+        "lastSeen": "آخر ظهور {{when}}",
+        "lastSeenTitle": "آخر ظهور {{when}}",
+        "neverConnected": "لم يتصل قط",
+        "defaultOption": "(افتراضي)",
+        "removeAria": "إزالة الرابط الخاص بـ {{client}}",
+        "add": {
+          "title": "إضافة رابط",
+          "clientIdPlaceholder": "معرّف العميل (مثال: claude-code)",
+          "labelPlaceholder": "تسمية (اختياري)",
+          "action": "إضافة رابط"
+        }
+      },
+      "sidebar": {
+        "aboutTitle": "عن MCP",
+        "aboutBody": "يتيح بروتوكول Model Context Protocol لوكيلك البرمجي، مثل Claude Code وCursor وWindsurf، استدعاء أدوات Voicebox: النطق بصوت مستنسخ، وتفريغ الصوت، وتصفح التسجيلات.",
+        "toolsTitle": "الأدوات المتاحة",
+        "tools": {
+          "speak": "نطق النص بملف صوتي.",
+          "transcribe": "تفريغ مقطع صوتي بـ Whisper.",
+          "listCaptures": "أحدث الإملاءات والتسجيلات.",
+          "listProfiles": "الملفات الصوتية المتاحة."
+        },
+        "postSpeak": "ومتاح أيضًا عبر <code>POST /speak</code> لسكربتات الطرفية وACP وA2A."
+      }
+    },
+    "gpu": {
+      "cpuOnly": "المعالج فقط",
+      "vramUsed": "{{mb}} MB من ذاكرة الرسوميات",
+      "noAcceleration": "لم يُكتشف تسريع عبر معالج الرسوميات",
+      "active": "نشط",
+      "cuda": {
+        "title": "محرّك CUDA",
+        "activeTitle": "محرّك CUDA نشط",
+        "description": "تسريع عبر معالج رسوميات NVIDIA بمحرّك CUDA قابل للتنزيل.",
+        "downloading": "جارٍ تنزيل محرّك CUDA…",
+        "downloadingShort": "جارٍ التنزيل…",
+        "updating": "جارٍ التحديث…"
+      },
+      "activeBackend": {
+        "description": "التسريع عبر معالج الرسوميات مفعّل حاليًا."
+      },
+      "restart": {
+        "ready": "أُعيد تشغيل الخادم بنجاح",
+        "waiting": "جارٍ إعادة تشغيل الخادم…",
+        "stopping": "جارٍ إيقاف الخادم…"
+      },
+      "download": {
+        "title": "تنزيل محرّك CUDA",
+        "description": "حجم التنزيل نحو 2.4 GB. يتطلب معالج رسوميات NVIDIA يدعم CUDA.",
+        "button": "تنزيل"
+      },
+      "switchToCuda": {
+        "title": "التبديل إلى محرّك CUDA",
+        "description": "نُزّل محرّك CUDA وهو جاهز. أعد التشغيل لتفعيله.",
+        "button": "إعادة التشغيل"
+      },
+      "switchToCpu": {
+        "title": "التبديل إلى المعالج",
+        "description": "تعطيل التسريع عبر معالج الرسوميات. يمكنك تنزيل المحرّك مرة أخرى لاحقًا.",
+        "button": "تبديل"
+      },
+      "remove": {
+        "title": "إزالة محرّك CUDA",
+        "description": "حذف ملفات CUDA المنزّلة لتوفير مساحة على القرص.",
+        "button": "إزالة"
+      },
+      "errors": {
+        "downloadFailed": "تعذّر التنزيل",
+        "downloadStart": "تعذّر بدء التنزيل",
+        "restartFailed": "تعذّرت إعادة التشغيل",
+        "switchCpu": "تعذّر التبديل إلى المعالج",
+        "deleteCuda": "تعذّر حذف محرّك CUDA",
+        "deleteRocm": "تعذّر حذف محرّك ROCm"
+      },
+      "footer": "يكتشف Voicebox تلقائيًا أفضل معالج رسوميات متاح في جهازك ويستخدمه. في أجهزة Mac بمعالجات Apple Silicon يعمل محرّك MLX مباشرة على المحرّك العصبي ومعالج الرسوميات عبر Metal Performance Shaders (MPS) دون أي إعداد إضافي. وفي Windows وLinux يمكنك تنزيل محرّك CUDA (لـ NVIDIA) أو ROCm (لـ AMD) اختياريًا للتسريع. كما يدعم Intel XPU وDirectML حيث يتوفران عبر PyTorch. وإذا لم يُكتشف معالج رسوميات، يعمل Voicebox على المعالج العادي، وتبقى كل المحرّكات تعمل لكن بسرعة أقل.",
+      "rocm": {
+        "title": "محرّك AMD ROCm",
+        "activeTitle": "محرّك ROCm نشط",
+        "description": "تسريع عبر معالج رسوميات AMD بمحرّك ROCm قابل للتنزيل.",
+        "downloading": "جارٍ تنزيل محرّك ROCm…",
+        "downloadingShort": "جارٍ التنزيل…",
+        "updating": "جارٍ التحديث…"
+      },
+      "downloadRocm": {
+        "title": "تنزيل محرّك AMD ROCm",
+        "description": "حجم التنزيل نحو 2-3 GB. يتطلب معالج رسوميات AMD Radeon يدعم ROCm.",
+        "button": "تنزيل"
+      },
+      "switchToRocm": {
+        "title": "التبديل إلى محرّك ROCm",
+        "description": "نُزّل محرّك ROCm وهو جاهز. أعد التشغيل لتفعيله.",
+        "button": "إعادة التشغيل"
+      },
+      "removeRocm": {
+        "title": "إزالة محرّك ROCm",
+        "description": "حذف ملفات ROCm المنزّلة لتوفير مساحة على القرص.",
+        "button": "إزالة"
+      }
+    },
+    "logs": {
+      "title": "سجلات الخادم",
+      "lineCount_one": "سطر واحد",
+      "lineCount_other": "{{count}} سطر",
+      "lineCount_zero": "لا أسطر",
+      "lineCount_two": "سطران",
+      "lineCount_few": "{{count}} أسطر",
+      "lineCount_many": "{{count}} سطرًا",
+      "scrollToBottom": "الانتقال إلى الأسفل",
+      "clear": "مسح",
+      "empty": "لا توجد سجلات بعد.",
+      "devHint": "لا تُلتقط سجلات الخادم إلا عندما يدير البرنامج عملية الخادم (في النسخ النهائية)."
+    },
+    "changelog": {
+      "devBadge": "تطوير",
+      "showLess": "عرض أقل",
+      "showMore": "عرض المزيد"
+    },
+    "about": {
+      "tagline": "استوديو تركيب الأصوات مفتوح المصدر. استنسخ الأصوات، وولّد الكلام، وطبّق المؤثرات، وابنِ تطبيقات صوتية، وكل ذلك يعمل محليًا على جهازك.",
+      "createdBy": "من إنشاء",
+      "builtWith": "مبني باستخدام",
+      "buyCoffee": "ادعمني بثمن فنجان قهوة",
+      "license": "مرخّص بموجب <link>MIT</link>"
+    }
+  },
+  "models": {
+    "title": "النماذج",
+    "subtitle": "نزّل نماذج الذكاء الاصطناعي الخاصة بتوليد الصوت والتفريغ وأدِرها",
+    "defaultName": "نموذج",
+    "unknownSize": "حجم غير معروف",
+    "sections": {
+      "voiceGeneration": "توليد الصوت",
+      "transcription": "التفريغ",
+      "languageModels": "النماذج اللغوية"
+    },
+    "status": {
+      "loaded": "محمّل"
+    },
+    "storage": {
+      "location": "مكان التخزين",
+      "open": "فتح",
+      "change": "تغيير",
+      "migrating": "جارٍ النقل…",
+      "reset": "إعادة تعيين",
+      "pickerTitle": "اختر مجلد تخزين النماذج"
+    },
+    "progress": {
+      "connecting": "جارٍ الاتصال…",
+      "connectingHf": "جارٍ الاتصال بـ HuggingFace…"
+    },
+    "problems": {
+      "title": "المشكلات",
+      "clearAll": "مسح الكل",
+      "noDetails": "لا تتوفر تفاصيل عن الخطأ. جرّب التنزيل مرة أخرى.",
+      "startedAt": "بدأ في {{time}}"
+    },
+    "detail": {
+      "loadingInfo": "جارٍ تحميل معلومات النموذج…",
+      "byAuthor": "من {{author}}",
+      "downloads": "التنزيلات",
+      "likes": "الإعجابات",
+      "license": "الترخيص",
+      "languagesCount": "يدعم {{count}} لغة",
+      "languagesList": "اللغات: {{list}}",
+      "onDisk": "{{size}} على القرص"
+    },
+    "actions": {
+      "download": "تنزيل",
+      "retry": "إعادة محاولة التنزيل",
+      "unload": "إلغاء التحميل",
+      "unloading": "جارٍ إلغاء التحميل…",
+      "unloadFirst": "ألغِ تحميل النموذج قبل حذفه",
+      "deleteModel": "حذف النموذج"
+    },
+    "deleteDialog": {
+      "title": "حذف النموذج",
+      "body": "هل تريد حذف <strong>{{name}}</strong>؟",
+      "sizeNote": "سيوفّر هذا {{size}} من مساحة القرص، وستحتاج إلى تنزيل النموذج مرة أخرى إذا أردت استخدامه.",
+      "deleting": "جارٍ الحذف…"
+    },
+    "migrateDialog": {
+      "title": "نقل النماذج إلى المكان الجديد؟",
+      "description": "سيتوقف الخادم أثناء نقل النماذج إلى المجلد الجديد، ثم يُعاد تشغيله تلقائيًا عند اكتمال النقل.",
+      "action": "نقل النماذج",
+      "preparing": "جارٍ التحضير…",
+      "restartingServer": "جارٍ إعادة تشغيل الخادم…"
+    },
+    "migrate": {
+      "title": "جارٍ نقل النماذج",
+      "offline": "الخادم متوقف أثناء نقل النماذج."
+    },
+    "toast": {
+      "downloadFailed": "تعذّر التنزيل",
+      "cancelFailed": "تعذّر الإلغاء",
+      "cancelFailedDescription": "تعذّر إلغاء مهمة التنزيل.",
+      "deleted": "حُذف النموذج",
+      "deletedDescription": "حُذف {{name}} بنجاح.",
+      "deleteFailed": "تعذّر الحذف",
+      "unloaded": "أُلغي تحميل النموذج",
+      "unloadedDescription": "أُلغي تحميل {{name}} من الذاكرة.",
+      "unloadFailed": "تعذّر إلغاء التحميل",
+      "openFolderFailed": "تعذّر فتح مجلد النماذج",
+      "pickerFailed": "تعذّر فتح نافذة اختيار المجلد",
+      "resetToDefault": "أُعيد المكان الافتراضي. جارٍ إعادة تشغيل الخادم…",
+      "noModelsToMigrate": "لا توجد نماذج لنقلها",
+      "noModelsToMigrateDescription": "نزّل نموذجًا واحدًا على الأقل قبل تغيير مكان التخزين.",
+      "migrated": "نُقلت النماذج بنجاح",
+      "migrationFailed": "تعذّر النقل",
+      "migrationFailedGeneric": "تعذّر نقل النماذج",
+      "migrationConnectionLost": "انقطع الاتصال أثناء النقل"
+    }
+  },
+  "microphonePermission": {
+    "title": "الوصول إلى الميكروفون محجوب",
+    "blockedError": "الوصول إلى الميكروفون محجوب.",
+    "body": {
+      "windows": "لا يستطيع Voicebox استخدام الميكروفون لأن الوصول إليه رُفض. إذا كان Windows يحجبه، فاختر «فتح إعدادات الخصوصية»، وفعّل «الوصول إلى الميكروفون» و«السماح لتطبيقات سطح المكتب بالوصول إلى الميكروفون»، ثم اختر «إعادة المحاولة».",
+      "macos": "لا يستطيع Voicebox استخدام الميكروفون لأن الوصول إليه رُفض. اختر «فتح إعدادات الخصوصية» وفعّل Voicebox من «الخصوصية والأمان ← الميكروفون». يطبّق macOS التغيير بعد إغلاق Voicebox وإعادة فتحه.",
+      "linux": "لا يستطيع Voicebox استخدام الميكروفون لأن الوصول إليه رُفض. تأكد من توصيل ميكروفون وأن إعدادات الصوت أو الخصوصية في سطح المكتب تسمح لـ Voicebox باستخدامه، ثم اختر «إعادة المحاولة».",
+      "browser": "حجب متصفحك الوصول إلى الميكروفون في هذه الصفحة. اضغط أيقونة إعدادات الموقع بجانب شريط العنوان، واسمح بالميكروفون، ثم اختر «إعادة المحاولة»."
+    },
+    "stillBlocked": {
+      "default": "لا يزال الوصول إلى الميكروفون محجوبًا. راجع الإعدادات أعلاه، ثم أعد المحاولة.",
+      "macos": "لا يزال الوصول إلى الميكروفون محجوبًا. إذا فعّلته للتو، فأغلق Voicebox وأعد فتحه."
+    },
+    "retry": "إعادة المحاولة",
+    "retrying": "جارٍ المحاولة…",
+    "openSettings": "فتح إعدادات الخصوصية"
+  }
+}

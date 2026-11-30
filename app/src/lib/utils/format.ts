@@ -1,5 +1,5 @@
 import { formatDistance } from 'date-fns';
-import { es, fr, ja, zhCN, zhTW } from 'date-fns/locale';
+import { ar, es, fr, ja, zhCN, zhTW } from 'date-fns/locale';
 import i18n from '@/i18n';
 
 export function formatDuration(seconds: number): string {
@@ -20,6 +20,8 @@ function getDateLocale() {
       return zhTW;
     case 'fr':
       return fr;
+    case 'ar':
+      return ar;
     default:
       return undefined;
   }

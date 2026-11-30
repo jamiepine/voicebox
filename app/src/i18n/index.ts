@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
+import ar from './locales/ar/translation.json';
 import en from './locales/en/translation.json';
 import es from './locales/es/translation.json';
 import fr from './locales/fr/translation.json';
@@ -21,6 +22,7 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'zh-TW', label: '繁體中文' },
   { code: 'fr', label: 'Français' },
   { code: 'it', label: 'Italiano' },
+  { code: 'ar', label: 'العربية' },
 ] as const;
 
 export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number]['code'];
@@ -39,6 +41,7 @@ i18n
       'zh-TW': { translation: zhTW },
       fr: { translation: fr },
       it: { translation: it },
+      ar: { translation: ar },
     },
     fallbackLng: 'en',
     supportedLngs: SUPPORTED_LANGUAGES.map((l) => l.code),
@@ -51,5 +54,18 @@ i18n
       caches: ['localStorage'],
     },
   });
+
+// Keep <html lang/dir> in sync so right-to-left locales (Arabic) mirror the layout.
+const RTL_LANGUAGES = new Set<string>(['ar']);
+
+function applyDocumentDirection(lng: string) {
+  if (typeof document === 'undefined') return;
+  const base = lng.split('-')[0];
+  document.documentElement.lang = lng;
+  document.documentElement.dir = RTL_LANGUAGES.has(base) ? 'rtl' : 'ltr';
+}
+
+applyDocumentDirection(i18n.resolvedLanguage ?? i18n.language ?? 'en');
+i18n.on('languageChanged', applyDocumentDirection);
 
 export default i18n;
