@@ -186,6 +186,9 @@ def test_tables(text, expected):
         ("Line<br>break<br/>end", "Line break end"),
         ('<span class="x">styled</span>', "styled"),
         ("Hidden <!-- comment --> text", "Hidden text"),
+        ("Before\n<!--\nhidden text\n-->\nAfter", "Before\n\nAfter"),
+        ("Keep <!-- start\nhidden\nend --> this", "Keep this"),
+        ("Unclosed <!-- comment\nhidden", "Unclosed"),
         ("Fish &amp; chips &lt;3", "Fish & chips <3"),
         ("Before\n\n---\n\nAfter", "Before\n\nAfter"),
         ("Before\n***\nAfter", "Before\n\nAfter"),
@@ -221,3 +224,16 @@ def test_is_deterministic_and_idempotent_on_its_output():
     once = to_speakable(text)
     assert once == to_speakable(text)
     assert to_speakable(once) == once
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("`\x000\x00`", "0"),
+        ("\x000\x00 plain", "0 plain"),
+        ("`a` \x001\x00 `b`", "a 1 b"),
+        ("x\x00y", "xy"),
+    ],
+)
+def test_nul_characters_cannot_forge_placeholders(text, expected):
+    assert to_speakable(text) == expected

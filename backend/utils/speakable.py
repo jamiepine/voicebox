@@ -46,13 +46,14 @@ Inline:
   ``2*3``, ``snake_case``, ``a * b`` and a lone ``*`` are left alone.
 * Backslash escapes of markdown punctuation (``\\*``, ``\\_``, ``\\#`` ...)
   become the literal character.
-* HTML comments and tags from a fixed list of common element names are
-  removed, ``<br>`` becomes a space, and ``x <y and z>`` survives.
+* HTML comments (including ones spanning lines) and tags from a fixed list
+  of common element names are removed, ``<br>`` becomes a space, and
+  ``x <y and z>`` survives.
   ``&amp; &lt; &gt; &quot; &#39; &nbsp;`` are decoded.
 
-Whitespace: CRLF and CR become LF, runs of spaces and tabs collapse to one
-space, lines are trimmed, runs of blank lines collapse to a single blank
-line and the result is trimmed.
+Whitespace: NUL characters are dropped, CRLF and CR become LF, runs of
+spaces and tabs collapse to one space, lines are trimmed, runs of blank lines
+collapse to a single blank line and the result is trimmed.
 """
 
 from __future__ import annotations
@@ -157,9 +158,18 @@ def _inline(text: str) -> str:
             changed = changed or bool(count)
 
     text = _ENTITY_RE.sub(lambda m: _ENTITIES[m.group(0)], text)
-    while _PLACEHOLDER_RE.search(text):
-        text = _PLACEHOLDER_RE.sub(lambda m: protected[int(m.group(1))], text)
-    return text
+    # A protected value can only embed placeholders minted before it, so one
+    # in-order pass expands every value and a single substitution restores
+    # the text. NULs are stripped from the input, so callers cannot forge one.
+    resolved: list[str] = []
+
+    def restore(match: re.Match) -> str:
+        index = int(match.group(1))
+        return resolved[index] if index < len(resolved) else ""
+
+    for value in protected:
+        resolved.append(_PLACEHOLDER_RE.sub(restore, value))
+    return _PLACEHOLDER_RE.sub(restore, text)
 
 
 def _is_table_row(line: str) -> bool:
@@ -194,6 +204,17 @@ def _blocks(lines: list[str]) -> list[str]:
                 i += 1
             i += 1
             out.append("")
+            continue
+
+        comment_start = line.find("<!--")
+        if comment_start != -1 and "-->" not in line[comment_start:]:
+            before = line[:comment_start]
+            i += 1
+            while i < n and "-->" not in lines[i]:
+                i += 1
+            after = lines[i][lines[i].index("-->") + 3 :] if i < n else ""
+            out.append(_inline(f"{before} {after}"))
+            i += 1
             continue
 
         if _is_table_row(line) and i + 1 < n and "|" in lines[i + 1] and _TABLE_SEP_RE.match(lines[i + 1]):
@@ -250,7 +271,7 @@ def _blocks(lines: list[str]) -> list[str]:
 
 def to_speakable(text: str) -> str:
     """Convert markdown in ``text`` to plain speakable text (rules in the module docstring)."""
-    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    lines = text.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     result: list[str] = []
     for line in _blocks(lines):
         line = re.sub(r"[ \t\u00a0]+", " ", line).strip()
