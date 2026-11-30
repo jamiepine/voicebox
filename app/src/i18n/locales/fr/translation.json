@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "Voix",
+      "dictation": "Dictée",
+      "transcription": "Transcription",
+      "writing_help": "Aide à la rédaction"
+    },
+    "state": {
+      "ready": "Prêt",
+      "not_downloaded": "Non téléchargé",
+      "downloading": "Téléchargement",
+      "loading": "Chargement",
+      "needs_setup": "Configuration requise",
+      "error": "Erreur"
+    },
+    "actions": {
+      "download": "Télécharger",
+      "retry": "Réessayer",
+      "chooseAnother": "En choisir un autre"
+    },
+    "banner": {
+      "downloading": "{{capability}} : téléchargement de {{model}}…"
+    },
+    "status": {
+      "title": "État du moteur",
+      "allReady": "Tout est prêt",
+      "needsAttention": "Un élément demande votre attention"
+    },
+    "serverDown": {
+      "title": "Le moteur Voicebox n'est pas en cours d'exécution.",
+      "openLogs": "Ouvrir les journaux"
+    },
+    "dictate": {
+      "needsSetup": "La dictée doit être configurée. Suivez la liste de cette page."
+    }
+  },
   "common": {
     "cancel": "Annuler",
     "save": "Enregistrer",

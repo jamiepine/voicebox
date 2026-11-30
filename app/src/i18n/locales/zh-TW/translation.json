@@ -1,4 +1,40 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "語音",
+      "dictation": "聽寫",
+      "transcription": "轉錄",
+      "writing_help": "寫作協助"
+    },
+    "state": {
+      "ready": "就緒",
+      "not_downloaded": "未下載",
+      "downloading": "下載中",
+      "loading": "載入中",
+      "needs_setup": "需要設定",
+      "error": "錯誤"
+    },
+    "actions": {
+      "download": "下載",
+      "retry": "重試",
+      "chooseAnother": "選擇其他"
+    },
+    "banner": {
+      "downloading": "{{capability}}：正在下載 {{model}}…"
+    },
+    "status": {
+      "title": "引擎狀態",
+      "allReady": "全部就緒",
+      "needsAttention": "有項目需要處理"
+    },
+    "serverDown": {
+      "title": "Voicebox 引擎未執行。",
+      "openLogs": "開啟記錄"
+    },
+    "dictate": {
+      "needsSetup": "聽寫需要設定。請依照本頁的清單操作。"
+    }
+  },
   "common": {
     "cancel": "取消",
     "save": "儲存",

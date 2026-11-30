@@ -11,6 +11,8 @@ import { EffectsTab } from '@/components/EffectsTab/EffectsTab';
 import { MainEditor } from '@/components/MainEditor/MainEditor';
 import { MicrophonePermissionDialog } from '@/components/MicrophonePermissionDialog/MicrophonePermissionDialog';
 import { ModelsTab } from '@/components/ModelsTab/ModelsTab';
+import { PageReadinessBanner } from '@/components/Readiness/ReadinessBanner';
+import { ServerDownBanner } from '@/components/Readiness/ServerDownBanner';
 import { AboutPage } from '@/components/ServerTab/AboutPage';
 import { CapturesPage } from '@/components/ServerTab/CapturesPage';
 import { ChangelogPage } from '@/components/ServerTab/ChangelogPage';
@@ -46,7 +48,11 @@ function RootLayout() {
 
         <main className="flex-1 ml-20 overflow-hidden flex flex-col">
           <div className="container mx-auto px-8 max-w-[1800px] h-full overflow-hidden flex flex-col">
-            <Outlet />
+            <ServerDownBanner />
+            <PageReadinessBanner />
+            <div className="flex min-h-0 flex-1 flex-col">
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>

@@ -3,6 +3,7 @@ import { AudioLines, Box, Captions, type LucideIcon, Mic, Settings, Volume2, Wan
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import voiceboxLogo from '@/assets/voicebox-logo.png';
+import { ReadinessStatusButton } from '@/components/Readiness/ReadinessStatusButton';
 import { cn } from '@/lib/utils/cn';
 import { usePlatform } from '@/platform/PlatformContext';
 import type { UpdateStatus } from '@/platform/types';
@@ -96,6 +97,7 @@ export function Sidebar({ isMacOS }: SidebarProps) {
         className="mt-auto flex flex-col items-center gap-1.5 transition-all duration-300"
         style={{ paddingBottom: isPlayerOpen ? '7rem' : undefined }}
       >
+        <ReadinessStatusButton />
         <span className="text-[10px] text-muted-foreground/50">v{version}</span>
         {updateStatus.available && (
           <Link

@@ -18,6 +18,7 @@ import type {
   HistoryResponse,
   ModelDownloadRequest,
   ModelStatusListResponse,
+  ReadinessResponse,
   PresetVoice,
   PersonalityTextResponse,
   ProfileSampleResponse,
@@ -574,6 +575,11 @@ class ApiClient {
   }
 
   // Model Management
+  async getReadiness(speechModel?: string): Promise<ReadinessResponse> {
+    const query = speechModel ? `?speech_model=${encodeURIComponent(speechModel)}` : '';
+    return this.request<ReadinessResponse>(`/system/readiness${query}`);
+  }
+
   async getModelStatus(): Promise<ModelStatusListResponse> {
     return this.request<ModelStatusListResponse>('/models/status');
   }
