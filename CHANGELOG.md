@@ -36,6 +36,10 @@
 
 - **The MCP stdio shim reconnects after the Voicebox server restarts.** `voicebox-mcp` kept its first MCP session id forever, so once the server restarted every call failed with `Session not found` until the MCP client was restarted too. On a 404 for an unknown session, or a connection error, the shim now opens a new session by replaying the client's `initialize` handshake (its response is not passed on), then retries the request once; if that retry fails too, the client gets one JSON-RPC error for that request.
 
+### Interface
+
+- **The sidebar logo goes to the home page.** The Voicebox logo at the top of the sidebar looked clickable but did nothing; it is now a link to the Generate page, labelled for screen readers. — @mansoour ([#1241](https://github.com/jamiepine/voicebox/pull/1241))
+
 ## [0.7.0] - 2026-11-27
 
 **The reach release.** 0.6 made Voicebox hold up; 0.7 takes it further out. You can now describe a voice in words and get a profile back, try OmniVoice's zero-shot cloning and attribute-based design across 23 languages, point any OpenAI TTS client at Voicebox by changing one base URL, send dictation refinement and personalities to the LLM server of your choice, run the CUDA and ROCm backends natively on Linux, and export stories as chaptered M4B audiobooks. Every one of these is opt-in: nothing changes for an existing setup until you use it.
