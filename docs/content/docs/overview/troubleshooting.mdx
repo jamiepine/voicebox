@@ -33,9 +33,11 @@ Windows SmartScreen may warn that the app is unrecognized.
 
 **Solution:**
 ```bash
-chmod +x voicebox-*.AppImage
-./voicebox-*.AppImage
+chmod +x Voicebox_*_amd64.AppImage
+./Voicebox_*_amd64.AppImage
 ```
+
+If it fails to mount because FUSE is not available, run it with `APPIMAGE_EXTRACT_AND_RUN=1 ./Voicebox_*_amd64.AppImage`. If the window stays blank under NVIDIA's proprietary driver, make sure `WEBKIT_DISABLE_DMABUF_RENDERER` is not set to `0`.
 
 ## Server Issues
 

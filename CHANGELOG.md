@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Documentation
+
+- **Linux download links point at the AppImage and deb.** The README download table, the docs home and Installation now link Linux users to the latest release's `Voicebox_<version>_amd64.AppImage` and `.deb`, with install steps, instead of saying Linux builds are coming soon. The GPU page says the Linux CUDA and ROCm backends download from Settings → GPU. The Linux data folder is corrected to `~/.local/share/sh.voicebox.app/`. Building from source is still linked.
+
 ### First run
 
 - **First-run setup that ends with a voice you can hear.** A fresh install opens a four-step setup before the main window: Check (system, memory, free disk, model folder, GPU or CPU, model host reachability, with Re-check), Starter voice (Light = Kokoro 82M, Balanced = Qwen CustomVoice 0.6B, Best = Qwen CustomVoice 1.7B, preselected from the check, each with sizes and licence badges and one Download button with %, MB, MB/s, ETA and Cancel), Privacy, and Try it, which renders a welcome line with the starter voice and plays it as soon as it's ready. On a CPU-only machine first audio takes three clicks, and every starter model is commercially licensed. Every step can be skipped; download failures show the error with Retry, Change folder and Open logs; tiers that don't fit the disk or need a download while offline are disabled with the reason. Installs that already have voices, generations or captures never see it, and Settings → General → Run setup again reopens it. The GPU row uses the accelerator self-test when the server has it. Backed by `GET /setup/status`, `GET /setup/check`, `POST /setup/starter-profile` and `POST /setup/complete`.

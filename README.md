@@ -127,11 +127,12 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 | macOS (Apple Silicon) | [Download DMG](https://voicebox.sh/download/mac-arm)   |
 | macOS (Intel)         | [Download DMG](https://voicebox.sh/download/mac-intel) |
 | Windows               | [Download MSI](https://voicebox.sh/download/windows)   |
+| Linux (x86_64)        | [AppImage or deb](https://github.com/jamiepine/voicebox/releases/latest)  |
 | Docker                | `docker compose up`                                    |
 
 > **[View all binaries →](https://github.com/jamiepine/voicebox/releases/latest)**
 
-> **Linux** — Pre-built binaries are not yet available. See [voicebox.sh/linux-install](https://voicebox.sh/linux-install) for build-from-source instructions.
+> **Linux** — Download `Voicebox_<version>_amd64.AppImage` (any distribution with glibc 2.35 or newer: `chmod +x` it and run it) or `Voicebox_<version>_amd64.deb` (Debian and Ubuntu: `sudo apt install ./Voicebox_<version>_amd64.deb`) from the [latest release](https://github.com/jamiepine/voicebox/releases/latest). The AppImage updates itself from inside the app. To update a deb install, download and install the next `.deb`. To build from source instead, see [voicebox.sh/linux-install](https://voicebox.sh/linux-install).
 
 > **Having trouble?** See the [Troubleshooting Guide](docs/content/docs/overview/troubleshooting.mdx) for common install, generation, model-download, and GPU issues.
 
