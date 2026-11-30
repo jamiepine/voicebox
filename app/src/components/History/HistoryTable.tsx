@@ -602,23 +602,32 @@ export function HistoryTable() {
                     tabIndex={isPlayable || isSelectable ? 0 : undefined}
                     className={cn(
                       'flex items-stretch gap-4 h-26 p-3 outline-none',
-                      isPlayable && 'hover:bg-muted/70 cursor-pointer rounded-md',
+                      (isPlayable || isSelectable) && 'hover:bg-muted/70 cursor-pointer rounded-md',
                       isVersionsExpanded && 'rounded-b-none',
                     )}
+                    aria-pressed={isSelectable ? isSelected : undefined}
                     aria-label={
-                      isGenerating
-                        ? `Generating speech for ${gen.profile_name}...`
-                        : isFailed
-                          ? `Generation failed for ${gen.profile_name}`
-                          : isCurrentlyPlaying
-                            ? `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Playing. Press Enter to restart.`
-                            : `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Press Enter to play.`
+                      isSelectable
+                        ? t(
+                            isSelected
+                              ? 'history.selection.rowLabelSelected'
+                              : 'history.selection.rowLabelUnselected',
+                            { name: gen.profile_name, date: formatDate(gen.created_at) },
+                          )
+                        : isGenerating
+                          ? `Generating speech for ${gen.profile_name}...`
+                          : isFailed
+                            ? `Generation failed for ${gen.profile_name}`
+                            : isCurrentlyPlaying
+                              ? `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Playing. Press Enter to restart.`
+                              : `Sample from ${gen.profile_name}, ${formatDuration(gen.duration ?? 0)}, ${formatDate(gen.created_at)}. Press Enter to play.`
                     }
                     onMouseDown={(e) => {
                       if (selectMode) {
-                        // The checkbox toggles itself on click; don't toggle twice.
-                        const onCheckbox = (e.target as HTMLElement).closest('[role="checkbox"]');
-                        if (isSelectable && !onCheckbox) toggleSelected(gen.id);
+                        // Buttons (the checkbox included) and the transcript handle their own clicks.
+                        const target = e.target as HTMLElement;
+                        if (target.closest('button') || target.closest('textarea')) return;
+                        if (isSelectable) toggleSelected(gen.id);
                         return;
                       }
                       if (!isPlayable) return;
@@ -630,6 +639,8 @@ export function HistoryTable() {
                     }}
                     onKeyDown={(e) => {
                       if (selectMode) {
+                        const target = e.target as HTMLElement;
+                        if (target.closest('textarea') || target.closest('button')) return;
                         if (isSelectable && (e.key === 'Enter' || e.key === ' ')) {
                           e.preventDefault();
                           toggleSelected(gen.id);
