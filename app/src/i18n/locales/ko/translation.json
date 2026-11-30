@@ -1114,6 +1114,12 @@
       "vramUsed": "VRAM {{mb}} MB",
       "noAcceleration": "GPU 가속이 감지되지 않았습니다",
       "active": "활성",
+      "selfTest": {
+        "passed": "자체 테스트 통과",
+        "failed": "자체 테스트 실패, CPU에서 실행 중",
+        "pending": "자체 테스트 실행 중…",
+        "skipped": "자체 테스트 건너뜀"
+      },
       "cuda": {
         "title": "CUDA 백엔드",
         "activeTitle": "CUDA 백엔드 활성",

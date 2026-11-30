@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### GPU
+
+- **GPU self-test with automatic CPU fallback.** At startup Voicebox now tests each GPU it can see (CUDA, ROCm, Intel XPU, DirectML, Apple MPS or MLX): it checks the compute capability against the arch list the installed build was compiled for, reads bf16 support and free VRAM, and runs a tiny matmul under a 30-second timeout. A GPU that fails (no driver, an unsupported architecture, out of memory on the probe, a kernel error, a wrong result, or a hang) is skipped and engines load on CPU instead of crashing at generation time. The result, with a plain reason and a suggested fix, is in `/health` (`accelerator`), `GET /system/accelerator` and `POST /system/accelerator/self-test`, and Settings → GPU shows it on one line. Force a device with `VOICEBOX_DEVICE=auto|cpu|cuda|xpu|directml|mps|mlx` or the new `device_preference` generation setting; `VOICEBOX_FORCE_CPU=1` still wins over both. (FAN-5205)
+
 ### Agents
 
 - **Agent speech skips the markdown.** `POST /speak`, the MCP `voicebox_speak` tool and the OpenAI-compatible `POST /v1/audio/speech` now turn markdown into speakable text before synthesis: emphasis, inline-code backticks, heading and list markers, blockquotes and HTML tags are removed, links and images read as their text, bare URLs read as their host, table rows become sentences and fenced code blocks are skipped. Plain text passes through unchanged apart from whitespace, and `POST /generate` from the app is untouched.

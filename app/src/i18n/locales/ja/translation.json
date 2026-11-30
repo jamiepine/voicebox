@@ -1133,6 +1133,12 @@
       "vramUsed": "VRAM 使用量 {{mb}} MB",
       "noAcceleration": "GPU アクセラレーションは検出されていません",
       "active": "有効",
+      "selfTest": {
+        "passed": "セルフテスト成功",
+        "failed": "セルフテスト失敗、CPU で実行中",
+        "pending": "セルフテスト実行中…",
+        "skipped": "セルフテストをスキップ"
+      },
       "cuda": {
         "title": "CUDA バックエンド",
         "description": "ダウンロード可能な CUDA バックエンドによる NVIDIA GPU アクセラレーション。",

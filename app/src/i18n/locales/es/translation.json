@@ -1114,6 +1114,12 @@
       "vramUsed": "{{mb}} MB de VRAM",
       "noAcceleration": "No se detectó aceleración por GPU",
       "active": "Activa",
+      "selfTest": {
+        "passed": "Autoprueba superada",
+        "failed": "Autoprueba fallida, usando la CPU",
+        "pending": "Ejecutando autoprueba…",
+        "skipped": "Autoprueba omitida"
+      },
       "cuda": {
         "title": "Backend CUDA",
         "description": "Aceleración por GPU NVIDIA mediante un backend CUDA descargable.",

@@ -140,36 +140,55 @@ def get_torch_device(
         logger.info("%s=%s set, forcing CPU device", FORCE_CPU_ENV_VAR, FORCE_CPU_ENABLED_VALUE)
         return "cpu"
 
+    from ..services import accelerator
+
+    preference, source = accelerator.get_preference()
+    if preference == "cpu":
+        logger.info("Device preference is CPU (%s), forcing CPU device", source)
+        return "cpu"
+
     if force_cpu_on_mac and platform.system() == "Darwin":
         return "cpu"
 
     import torch
 
-    if torch.cuda.is_available():
+    def wanted(kind: str) -> bool:
+        return preference in ("auto", "mlx", kind)
+
+    def usable(kind: str) -> bool:
+        reason = accelerator.blocked_reason(kind)
+        if reason:
+            logger.warning("Not using %s: %s. Falling back.", kind, reason)
+            return False
+        return True
+
+    if wanted("cuda") and torch.cuda.is_available() and usable("cuda"):
         return "cuda"
 
-    if allow_xpu:
+    if allow_xpu and wanted("xpu"):
         try:
             import intel_extension_for_pytorch  # noqa: F401
 
-            if hasattr(torch, "xpu") and torch.xpu.is_available():
+            if hasattr(torch, "xpu") and torch.xpu.is_available() and usable("xpu"):
                 return "xpu"
         except ImportError:
             pass
 
-    if allow_directml:
+    if allow_directml and wanted("directml"):
         try:
             import torch_directml
 
-            if torch_directml.device_count() > 0:
+            if torch_directml.device_count() > 0 and usable("directml"):
                 return torch_directml.device(0)
         except ImportError:
             pass
 
-    if allow_mps:
-        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+    if allow_mps and wanted("mps"):
+        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available() and usable("mps"):
             return "mps"
 
+    if preference not in ("auto", "mlx"):
+        logger.warning("Requested device %r (%s) is not available for this engine, using CPU", preference, source)
     return "cpu"
 
 

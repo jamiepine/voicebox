@@ -332,6 +332,7 @@ class GenerationSettingsResponse(BaseModel):
     crossfade_ms: int = Field(default=50, ge=0, le=500)
     normalize_audio: bool = True
     autoplay_on_generate: bool = True
+    device_preference: str = "auto"
 
     class Config:
         from_attributes = True
@@ -344,6 +345,7 @@ class GenerationSettingsUpdate(BaseModel):
     crossfade_ms: Optional[int] = Field(default=None, ge=0, le=500)
     normalize_audio: Optional[bool] = None
     autoplay_on_generate: Optional[bool] = None
+    device_preference: Optional[str] = Field(default=None, pattern="^(auto|cpu|cuda|xpu|directml|mps|mlx)$")
 
 
 class MCPClientBindingResponse(BaseModel):
@@ -485,6 +487,52 @@ class HealthResponse(BaseModel):
     supports_rocm: bool = False  # AMD GPU on Windows or Linux (/dev/kfd) — ROCm backend applicable
     gpu_compatibility_warning: Optional[str] = None  # Warning if GPU arch unsupported
     cloud_enabled: bool = False  # VOICEBOX_CLOUD_ENABLED — the app shows the Cloud section only when true
+    accelerator: Optional["AcceleratorReport"] = None  # GPU self-test result, see services/accelerator
+
+
+class AcceleratorWarning(BaseModel):
+    code: str
+    message: str
+
+
+class AcceleratorDevice(BaseModel):
+    kind: str  # cuda | rocm | xpu | directml | mps | mlx
+    device: str  # the device id the self-test gates
+    name: Optional[str] = None
+
+
+class AcceleratorSelfTest(BaseModel):
+    kind: str
+    device: str
+    name: Optional[str] = None
+    status: str  # pending | passed | failed
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+    duration_ms: Optional[float] = None
+    details: dict = Field(default_factory=dict)
+    warnings: List[AcceleratorWarning] = Field(default_factory=list)
+
+
+class AcceleratorReport(BaseModel):
+    """GPU self-test outcome: what exists, what was picked, and why."""
+
+    available: List[AcceleratorDevice] = Field(default_factory=list)
+    preference: str = "auto"
+    preference_source: str = "default"  # default | settings | env | force_cpu_env
+    selected: str = "cpu"
+    selected_name: Optional[str] = None
+    fallback_to_cpu: bool = False
+    status: str  # not_run | pending | passed | failed | skipped
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+    warnings: List[AcceleratorWarning] = Field(default_factory=list)
+    self_tests: List[AcceleratorSelfTest] = Field(default_factory=list)
+    checked_at: Optional[str] = None
+
+
+HealthResponse.model_rebuild()
 
 
 class DirectoryCheck(BaseModel):

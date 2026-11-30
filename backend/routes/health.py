@@ -93,6 +93,10 @@ async def health():
     except ImportError:
         pass
 
+    from ..services import accelerator
+
+    accelerator_report = accelerator.get_report()
+
     gpu_compat_warning = None
     if has_cuda:
         from ..backends.base import check_cuda_compatibility
@@ -189,7 +193,25 @@ async def health():
         supports_rocm=is_amd_rocm_capable(),
         gpu_compatibility_warning=gpu_compat_warning,
         cloud_enabled=config.is_cloud_enabled(),
+        accelerator=accelerator_report,
     )
+
+
+@router.get("/system/accelerator", response_model=models.AcceleratorReport)
+async def system_accelerator():
+    """GPU self-test result: available accelerators, the one in use, and why."""
+    from ..services import accelerator
+
+    return accelerator.get_report()
+
+
+@router.post("/system/accelerator/self-test", response_model=models.AcceleratorReport)
+async def rerun_accelerator_self_test():
+    """Run the GPU self-test again. Engines already loaded keep their device
+    until they reload; the next model load uses the new result."""
+    from ..services import accelerator
+
+    return await asyncio.to_thread(accelerator.run_self_test)
 
 
 @router.get("/health/filesystem", response_model=models.FilesystemHealthResponse)
