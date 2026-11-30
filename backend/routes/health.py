@@ -205,6 +205,20 @@ async def system_accelerator():
     return accelerator.get_report()
 
 
+@router.get("/system/readiness", response_model=models.ReadinessResponse)
+async def system_readiness(speech_model: str | None = None, db: Session = Depends(get_db)):
+    """Readiness of Speech, Dictation, Transcription and Writing help.
+
+    ``speech_model`` is the TTS model the caller is about to use (the
+    ``model_name`` from /models/status); it defaults to qwen-tts-1.7B.
+    Dictation and Transcription follow the capture STT model, Writing help the
+    capture LLM model or custom endpoint.
+    """
+    from ..services import readiness
+
+    return readiness.get_readiness(db, speech_model)
+
+
 @router.post("/system/accelerator/self-test", response_model=models.AcceleratorReport)
 async def rerun_accelerator_self_test():
     """Run the GPU self-test again. Engines already loaded keep their device

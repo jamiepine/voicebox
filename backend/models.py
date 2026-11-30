@@ -99,6 +99,13 @@ class GenerationRequest(BaseModel):
         default=50, ge=0, le=500, description="Crossfade duration in ms between chunks (0 for hard cut)"
     )
     normalize: bool = Field(default=True, description="Normalize output audio volume")
+    require_downloaded: bool = Field(
+        default=False,
+        description=(
+            "Return 409 instead of downloading when the model isn't on disk. "
+            "The app sets this so a missing model is shown, never fetched silently."
+        ),
+    )
     effects_chain: Optional[List["EffectConfig"]] = Field(
         None, description="Effects chain to apply after generation (overrides profile default)"
     )
@@ -532,6 +539,36 @@ class AcceleratorReport(BaseModel):
     warnings: List[AcceleratorWarning] = Field(default_factory=list)
     self_tests: List[AcceleratorSelfTest] = Field(default_factory=list)
     checked_at: Optional[str] = None
+
+
+class CapabilityReadiness(BaseModel):
+    """One capability's readiness. Stable shape: see services/readiness.py."""
+
+    id: Literal["speech", "dictation", "transcription", "writing_help"]
+    label: str
+    state: Literal["ready", "not_downloaded", "downloading", "loading", "needs_setup", "error"]
+    engine: Optional[str] = None
+    model_name: Optional[str] = None  # id for POST /models/download
+    display_name: Optional[str] = None
+    size_mb: Optional[int] = None  # expected download size
+    progress: Optional[float] = None  # 0-100 while downloading, when known
+    remote: bool = False  # served by a custom endpoint, nothing to download
+    reason: Optional[str] = None  # one sentence for banners and disabled buttons
+    fix: Optional[Literal["download", "retry", "choose_another"]] = None
+
+
+class AcceleratorSummary(BaseModel):
+    selected: str
+    status: str
+    fallback_to_cpu: bool = False
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+
+
+class ReadinessResponse(BaseModel):
+    schema_version: int
+    capabilities: List[CapabilityReadiness]
+    accelerator: AcceleratorSummary
 
 
 HealthResponse.model_rebuild()
