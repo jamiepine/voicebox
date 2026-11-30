@@ -296,7 +296,7 @@
       "referenceRequired": "新增樣本時需要參考文字",
       "sampleRequired": "需要音訊樣本",
       "referenceTextRequired": "需要參考文字",
-      "audioTooLong": "音訊過長({{duration}})。最大時長為 {{max}}。",
+      "audioTooLong": "音訊過長({{duration}} 秒)。最大時長為 {{max}} 秒。",
       "audioFailed": "音訊檔案驗證失敗。請嘗試其他檔案。"
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "需要參考文字",
       "referenceTextRequiredDescription": "請提供音訊樣本的參考文字。",
       "invalidAudio": "音訊檔案無效",
-      "invalidAudioDescription": "音訊時長為 {{duration}},但最大為 {{max}}。",
+      "invalidAudioDescription": "音訊時長為 {{duration}} 秒,但最大為 {{max}} 秒。",
       "validationError": "驗證錯誤",
       "rollbackFailed": "復原失敗",
       "rollbackFailedDescription": "樣本上傳失敗後無法移除已建立的檔案。",

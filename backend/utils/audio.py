@@ -2,6 +2,7 @@
 Audio processing utilities.
 """
 
+import math
 import numpy as np
 import soundfile as sf
 import librosa
@@ -314,6 +315,16 @@ def preprocess_reference_audio(
     return audio
 
 
+REFERENCE_DURATION_TOLERANCE_SECONDS = 0.5
+"""Slack allowed above ``max_duration``.
+
+Container metadata, resampling and the frontend WebM-to-WAV conversion can
+make a clip trimmed or recorded to exactly the limit decode a few hundred
+milliseconds longer. Mirrors ``REFERENCE_AUDIO_TOLERANCE_SECONDS`` in
+``app/src/lib/utils/referenceAudio.ts``.
+"""
+
+
 def validate_reference_audio(
     audio_path: str,
     min_duration: float = 2.0,
@@ -361,8 +372,13 @@ def validate_and_load_reference_audio(
 
         if duration < min_duration:
             return False, f"Audio too short (minimum {min_duration} seconds)", None, None
-        if duration > max_duration:
-            return False, f"Audio too long (maximum {max_duration} seconds)", None, None
+        if duration > max_duration + REFERENCE_DURATION_TOLERANCE_SECONDS:
+            return (
+                False,
+                f"Audio too long ({math.ceil(duration * 10 - 1e-9) / 10:.1f} s, maximum {max_duration:g} s)",
+                None,
+                None,
+            )
 
         rms = np.sqrt(np.mean(audio**2))
         if rms < min_rms:

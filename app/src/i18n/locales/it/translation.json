@@ -296,7 +296,7 @@
       "referenceRequired": "Il testo di riferimento è richiesto quando si aggiunge un campione",
       "sampleRequired": "Il campione audio è richiesto",
       "referenceTextRequired": "Il testo di riferimento è richiesto",
-      "audioTooLong": "L'audio è troppo lungo ({{duration}}). La durata massima è {{max}}.",
+      "audioTooLong": "L'audio è troppo lungo ({{duration}} s). La durata massima è {{max}} s.",
       "audioFailed": "Impossibile convalidare il file audio. Prova con un file diverso."
     },
     "toast": {
@@ -336,7 +336,7 @@
       "referenceTextRequired": "Testo di riferimento richiesto",
       "referenceTextRequiredDescription": "Fornisci il testo di riferimento per il campione audio.",
       "invalidAudio": "File audio non valido",
-      "invalidAudioDescription": "La durata dell'audio è {{duration}}, ma il massimo consentito è {{max}}.",
+      "invalidAudioDescription": "La durata dell'audio è {{duration}} s, ma il massimo consentito è {{max}} s.",
       "validationError": "Errore di convalida",
       "rollbackFailed": "Ripristino non riuscito",
       "rollbackFailedDescription": "Impossibile rimuovere il profilo creato dopo il fallimento del caricamento del campione.",
