@@ -197,3 +197,21 @@ def test_deleting_active_model_flips_to_not_downloaded(hf_cache, db):
     speech = by_id(client.get("/system/readiness?speech_model=kokoro").json())["speech"]
     assert speech["state"] == "not_downloaded"
     assert speech["fix"] == "download"
+
+
+def test_cached_model_load_failure_is_error_until_a_load_succeeds(hf_cache, db):
+    fake_download(hf_cache, "kokoro")
+
+    with pytest.raises(RuntimeError):
+        with base.model_load_progress("kokoro", is_cached=True):
+            raise RuntimeError("qwen-tts is too old")
+
+    speech = by_id(readiness.get_readiness(db, "kokoro"))["speech"]
+    assert speech["state"] == "error"
+    assert speech["fix"] == "retry"
+    assert "failed to load" in speech["reason"]
+    assert "qwen-tts is too old" in speech["reason"]
+
+    with base.model_load_progress("kokoro", is_cached=True):
+        pass
+    assert by_id(readiness.get_readiness(db, "kokoro"))["speech"]["state"] == "ready"

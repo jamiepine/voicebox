@@ -327,9 +327,20 @@ async def combine_voice_prompts(
 _models_loading: set[str] = set()
 
 
+# Last load failure per model, cleared by the next successful load. Download
+# failures are tracked by the task manager; this also covers models that were
+# already on disk and failed while loading.
+_model_load_errors: dict[str, str] = {}
+
+
 def models_loading() -> set[str]:
     """Names of models whose load is in progress right now."""
     return set(_models_loading)
+
+
+def model_load_error(model_name: str) -> Optional[str]:
+    """The error from the last failed load of ``model_name``, if it hasn't loaded since."""
+    return _model_load_errors.get(model_name)
 
 
 @contextmanager
@@ -385,11 +396,13 @@ def model_load_progress(
         with force_offline_if_cached(is_cached, model_name):
             yield tracker_context
     except Exception as e:
+        _model_load_errors[model_name] = str(e)
         # Report error to both managers
         progress_manager.mark_error(model_name, str(e))
         task_manager.error_download(model_name, str(e))
         raise
     else:
+        _model_load_errors.pop(model_name, None)
         # Only mark complete if we were tracking a download
         if not is_cached:
             progress_manager.mark_complete(model_name)
