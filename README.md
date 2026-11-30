@@ -41,7 +41,8 @@
   <a href="#download">Download</a> •
   <a href="#features">Features</a> •
   <a href="#api">API</a> •
-  <a href="docs/content/docs/overview/troubleshooting.mdx">Troubleshooting</a>
+  <a href="docs/content/docs/overview/troubleshooting.mdx">Troubleshooting</a> •
+  <a href="https://discord.gg/StkzQasqPS">Discord</a>
 </p>
 
 <br/>
@@ -68,6 +69,17 @@
 
 <br/>
 
+## What's new in 0.7
+
+- **Voice design** — describe a voice in words ("a warm, gravelly older man with a slow Scottish lilt") and get a profile back, via the new Qwen VoiceDesign engine
+- **OmniVoice** — an opt-in ninth engine with zero-shot cloning and attribute-based voice design across 23 languages (non-commercial weights)
+- **OpenAI-compatible API** — `POST /v1/audio/speech` and `GET /v1/models`, so any OpenAI TTS client works by changing only the base URL
+- **Bring your own LLM** — send dictation refinement and personalities to any OpenAI-compatible chat endpoint instead of the bundled Qwen3
+- **Native Linux GPU backends** — the CUDA and ROCm backends download as native Linux binaries
+- **Audiobook export** — export stories as chaptered M4B audiobooks or MP3, and single generations as MP3
+
+0.7 also tightens the local API against DNS rebinding and cross-site requests; if you reach Voicebox through a reverse proxy, a LAN hostname, or a Docker port mapping, read the Security section of the [0.7.0 changelog](CHANGELOG.md) before upgrading. 0.7 is the last release with an Intel macOS build. The changelog also covers everything else in the release.
+
 ## Built with Capy
 
 <p align="center">
@@ -87,16 +99,16 @@ Voicebox is built and maintained with [Capy](https://capy.ai?utm_source=voicebox
 
 ## What is Voicebox?
 
-Voicebox is a **local-first AI voice studio** — a free and open-source alternative to **ElevenLabs** and **WisprFlow** in one app. Clone voices from a few seconds of audio, generate speech in 23 languages across 8 TTS engines, dictate into any text field with a global hotkey, and give any MCP-aware AI agent a voice of your choosing.
+Voicebox is a **local-first AI voice studio** — a free and open-source alternative to **ElevenLabs** and **WisprFlow** in one app. Clone voices from a few seconds of audio, generate speech in 23 languages across 9 TTS engines, dictate into any text field with a global hotkey, and give any MCP-aware AI agent a voice of your choosing.
 
 The two cloud incumbents sit on opposite halves of the voice I/O loop — ElevenLabs on output, WisprFlow on input. Voicebox does both, bridges them with a bundled local LLM for refinement and per-profile personas, and runs the whole thing on your machine.
 
 - **Complete privacy** — models, voice data, and captures never leave your machine
-- **8 TTS engines** — Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox Multilingual, Chatterbox Turbo, HumeAI TADA, and Kokoro
+- **9 TTS engines** — Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox Multilingual, Chatterbox Turbo, HumeAI TADA, Kokoro, and OmniVoice
 - **Voice cloning and preset voices** — zero-shot cloning from a reference sample, or 50+ curated preset voices via Kokoro and Qwen CustomVoice
 - **23 languages** — from English to Arabic, Japanese, Hindi, Swahili, and more
 - **Post-processing effects** — pitch shift, reverb, delay, chorus, compression, and filters
-- **Expressive speech** — paralinguistic tags like `[laugh]`, `[sigh]`, `[gasp]` via Chatterbox Turbo; natural-language delivery control via Qwen CustomVoice; voices described in plain language via Qwen VoiceDesign
+- **Expressive speech** — paralinguistic tags like `[laugh]`, `[sigh]`, `[gasp]` via Chatterbox Turbo; natural-language delivery control via Qwen CustomVoice; voices described in plain language via Qwen VoiceDesign and OmniVoice
 - **Unlimited length** — auto-chunking with crossfade for scripts, articles, and chapters
 - **Stories editor** — multi-track timeline for conversations, podcasts, and narratives
 - **Voice input** — global dictation hotkey with push-to-talk and toggle modes, accessibility-verified auto-paste on macOS, in-app mic on every text field, Whisper-based STT
@@ -129,7 +141,7 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 
 ### Multi-Engine Voice Cloning
 
-Eight TTS engines with different strengths, switchable per-generation:
+Nine TTS engines with different strengths, switchable per-generation:
 
 | Engine                      | Languages | Strengths                                                                                                                                |
 | --------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -140,7 +152,8 @@ Eight TTS engines with different strengths, switchable per-generation:
 | **Chatterbox Multilingual** | 23        | Broadest language coverage — Arabic, Danish, Finnish, Greek, Hebrew, Hindi, Malay, Norwegian, Polish, Swahili, Swedish, Turkish and more |
 | **Chatterbox Turbo**        | English   | Fast 350M model with paralinguistic emotion/sound tags                                                                                   |
 | **TADA** (1B / 3B)          | 10        | HumeAI speech-language model — 700s+ coherent audio, text-acoustic dual alignment                                                        |
-| **Kokoro**                  | 8         | 50 curated preset voices, tiny 82M model, fast CPU inference                                                                             |
+| **Kokoro**                  | 8         | 54 curated preset voices, tiny 82M model, fast CPU inference                                                                             |
+| **OmniVoice**               | 23        | Zero-shot cloning and attribute-based voice design (gender, age, pitch, accent). Non-commercial (CC-BY-NC) weights, opt-in; not available on Intel Macs |
 
 ### Emotions & Paralinguistic Tags
 
@@ -292,10 +305,10 @@ Use cases: agent dev loops (dictate a question, hear the answer in a cloned voic
 
 | Platform                 | Backend        | Notes                                          |
 | ------------------------ | -------------- | ---------------------------------------------- |
-| macOS (Apple Silicon)    | MLX (Metal)    | 4-5x faster via Neural Engine                  |
+| macOS (Apple Silicon)    | MLX (Metal)    | 4-5x faster via Metal GPU acceleration         |
 | Windows (NVIDIA)         | PyTorch (CUDA) | Auto-downloads CUDA binary from within the app |
-| Linux (NVIDIA)           | PyTorch (CUDA) | Use a local/remote Python backend with CUDA PyTorch |
-| Linux (AMD)              | PyTorch (ROCm) | Auto-configures HSA_OVERRIDE_GFX_VERSION       |
+| Linux (NVIDIA)           | PyTorch (CUDA) | Auto-downloads native Linux CUDA binary from within the app |
+| Linux (AMD)              | PyTorch (ROCm) | Downloads native Linux ROCm binary in-app; auto-configures HSA_OVERRIDE_GFX_VERSION |
 | Windows (any GPU)        | DirectML       | Universal Windows GPU support                  |
 | Intel Arc                | IPEX/XPU       | Intel discrete GPU acceleration                |
 | Any                      | CPU            | Works everywhere, just slower                  |
@@ -320,11 +333,17 @@ curl -X POST http://127.0.0.1:17493/speak \
 
 # Transcribe an audio file
 curl -X POST http://127.0.0.1:17493/transcribe \
-  -F "audio=@recording.wav" \
-  -F "model=whisper-turbo"
+  -F "file=@recording.wav" \
+  -F "model=turbo"
 
 # List voice profiles
 curl http://127.0.0.1:17493/profiles
+
+# OpenAI-compatible text-to-speech (any OpenAI TTS client works with base URL http://127.0.0.1:17493/v1)
+curl -X POST http://127.0.0.1:17493/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"model": "tts-1", "voice": "Morgan", "input": "Hello world"}' \
+  --output hello.wav
 ```
 
 `POST /speak` accepts `profile` as a name (case-insensitive) or id, and resolves via the same precedence as the MCP tool: explicit arg → per-client binding → `capture_settings.default_playback_voice_id`.
@@ -392,7 +411,7 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 | Frontend      | React, TypeScript, Tailwind CSS                                                 |
 | State         | Zustand, React Query                                                            |
 | Backend       | FastAPI (Python)                                                                |
-| TTS Engines   | Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox, Chatterbox Turbo, TADA, Kokoro |
+| TTS Engines   | Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox, Chatterbox Turbo, TADA, Kokoro, OmniVoice |
 | STT           | Whisper / Whisper Turbo (PyTorch or MLX)                                        |
 | Local LLM     | Qwen3 (0.6B / 1.7B / 4B), shared runtime with TTS / STT                         |
 | MCP Server    | FastMCP mounted at `/mcp` (Streamable HTTP) + bundled stdio shim binary         |
@@ -413,7 +432,6 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 | **Pipeline routing**               | Configurable source → transform → sink chains with webhook + MCP sinks and a preset editor |
 | **Streaming transcription**        | WebSocket `/transcribe/stream` for partial transcripts as you speak      |
 | **End-to-end speech LLMs**         | Moshi, GLM-4-Voice, Qwen2.5 Omni — real voice-to-voice, no text between  |
-| **Voice Design**                   | Create new voices from text descriptions                                 |
 | **Long-form capture**              | Dual-stream recorder (mic + system audio) with summary LLM transform     |
 | **Platform sinks**                 | Apple Notes, Obsidian, and other opt-in integrations                     |
 | **Plugin architecture**            | Extend with custom models, transforms, and sinks                         |
@@ -471,7 +489,7 @@ voicebox/
 
 ## Contributing
 
-Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, and join the [Discord](https://discord.gg/StkzQasqPS) to chat with other contributors.
 
 1. Fork the repo
 2. Create a feature branch
