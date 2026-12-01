@@ -23,6 +23,10 @@ The next release is about the first five minutes. A fresh install opens a four-s
 
 _Voicebox is free and open source, built with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=changelog&utm_campaign=built-with-capy)._
 
+### Security
+
+- **Patched `seroval` and other dependencies with security advisories.** The web bundle now ships `seroval` 1.8.3, replacing 1.5.3 (GHSA-p6vx-979v-rg4c and four more), and the desktop app's Rust dependencies (OpenSSL, rustls, quinn-proto, h2, quick-xml, bytes, cookie, url) move to patched versions.
+
 ## [0.7.0] - 2026-11-30
 
 **The reach release.** 0.6 made Voicebox hold up; 0.7 takes it further out. You can now describe a voice in words and get a profile back, try OmniVoice's zero-shot cloning and attribute-based design across 23 languages, point any OpenAI client at Voicebox for speech, voices and transcription by changing one base URL, and give any MCP-aware agent eleven tools that can find, design and clone voices as well as speak. Dictation refinement and personalities can go to the LLM server of your choice, Linux gets a desktop app (AppImage and deb) and the CUDA and ROCm backends run natively there, and stories export as chaptered M4B audiobooks. Every model now shows its licence, and the interface speaks Bengali and Vietnamese.
