@@ -425,7 +425,9 @@ class MLXSTTBackend:
             # The generate method accepts audio path directly
             model = self.model
             try:
-                decode_options = {}
+                # Feeding the previous window's text back in makes Whisper loop on the
+                # short, silence-padded final window of long audio.
+                decode_options = {"condition_on_previous_text": False}
                 if language:
                     decode_options["language"] = language
 
