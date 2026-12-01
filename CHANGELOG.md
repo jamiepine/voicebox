@@ -7,12 +7,14 @@
 
 ## [Unreleased]
 
-Long transcriptions come first: audio over about 30 seconds no longer loops or ends in garbage or the wrong script, and it transcribes faster, up to about 12x on the worst files. The rest of the release is about the first five minutes. A fresh install opens a four-step setup that checks your machine, downloads a starter voice and plays a welcome line, and every page now says whether Speech, Dictation, Transcription and Writing help can run and offers a one-click fix when they can't. Generate also stops starting multi-GB model downloads silently. The Linux download links and install docs now match the AppImage and deb that shipped in 0.7.0.
+## [0.7.1] - 2026-12-02
+
+Long transcriptions come first: on Apple Silicon, audio over about 30 seconds no longer loops or ends in garbage or the wrong script, and it transcribes faster, up to about 12x on the worst files. The rest of the release is about the first five minutes. A fresh install opens a four-step setup that checks your machine, downloads a starter voice and plays a welcome line, and every page now says whether Speech, Dictation, Transcription and Writing help can run and offers a one-click fix when they can't. Generate also stops starting multi-GB model downloads silently. The Linux download links and install docs now match the AppImage and deb that shipped in 0.7.0, and the web bundle and desktop app pick up patched dependencies for several security advisories.
 
 ### Transcription
 
-- **Long transcriptions no longer loop or end in garbage, and they're faster.** Audio longer than about 30 seconds could end in a repeating loop ("I know. I know. I know..." dozens of times), random text, or text in the wrong script. Whisper decodes in 30-second windows and fed each window the text of the one before it, so the short, silence-padded last window was primed to repeat it, and the temperature fallback then climbed until it produced garbage. Whisper on Apple Silicon (MLX) now decodes each window on its own, and the PyTorch path pins the same setting. Turbo stays the default model; in testing on real voice memos every loop was gone and the worst files transcribed up to about 12x faster. Thanks to Jamie for the investigation that found the cause. (FAN-15784; [#1350](https://github.com/jamiepine/voicebox/pull/1350))
-- Some transcripts may now come back lowercase and without periods, a known side effect of decoding each window on its own.
+- **Long transcriptions on Apple Silicon no longer loop or end in garbage, and they're faster.** On Apple Silicon, where Whisper runs on MLX, audio longer than about 30 seconds could end in a repeating loop ("I know. I know. I know..." dozens of times), random text, or text in the wrong script. Whisper decodes in 30-second windows, and the MLX path fed each window the text of the one before it, so the short, silence-padded last window was primed to repeat it, and the temperature fallback then climbed until it produced garbage. The MLX path now decodes each window on its own. The PyTorch path (Windows, Linux, Intel Macs) wasn't affected; it now pins the same setting as a guard. Turbo stays the default model; in testing on real voice memos every loop was gone and the worst files transcribed up to about 12x faster. Thanks to Jamie for the investigation that found the cause. (FAN-15784; [#1350](https://github.com/jamiepine/voicebox/pull/1350))
+- Some transcripts on Apple Silicon may now come back lowercase and without periods, a known side effect of decoding each window on its own.
 
 ### Documentation
 
@@ -26,11 +28,11 @@ Long transcriptions come first: audio over about 30 seconds no longer loops or e
 
 - **Every capability says whether it can run, and how to fix it if not.** Speech, Dictation, Transcription and Writing help each report one state (ready, not downloaded, downloading, loading, needs setup or error) from the new `GET /system/readiness`. A banner at the top of the Generate, Stories and Captures pages names what's missing ("Speech isn't ready: Kokoro 82M isn't downloaded (350 MB)") with **Download** and **Choose another**. It turns into inline progress while the model downloads and disappears when the model is ready. A status dot on the rail opens a list of every capability and its model, and a row opens the page that fixes it. Generate and Dictate stay visible but disabled, with the reason as their tooltip. Generate no longer starts a multi-GB download silently: the app sends `require_downloaded` and the server answers `409` instead of fetching. Deleting a model refreshes readiness at once. When the backend can't be reached, every page shows "The Voicebox engine isn't running" with **Retry** and **Open logs**. (FAN-15434; [#1335](https://github.com/jamiepine/voicebox/pull/1335))
 
-_Voicebox is free and open source, built with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=changelog&utm_campaign=built-with-capy)._
-
 ### Security
 
 - **Patched `seroval` and other dependencies with security advisories.** The web bundle now ships `seroval` 1.8.3, replacing 1.5.3 (GHSA-p6vx-979v-rg4c and four more), and the desktop app's Rust dependencies (OpenSSL, rustls, quinn-proto, h2, quick-xml, bytes, cookie, url) move to patched versions. (FAN-15765, #1349)
+
+_Voicebox is free and open source, built with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=changelog&utm_campaign=built-with-capy)._
 
 ## [0.7.0] - 2026-11-30
 
@@ -993,7 +995,8 @@ The first public release of Voicebox — an open-source voice synthesis studio p
 
 Tauri v2, React, TypeScript, Tailwind CSS, FastAPI, Qwen3-TTS, Whisper, SQLite
 
-[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/jamiepine/voicebox/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jamiepine/voicebox/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/jamiepine/voicebox/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/jamiepine/voicebox/compare/v0.5.0...v0.6.0
