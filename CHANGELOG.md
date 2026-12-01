@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- **Windows CUDA model downloads now load soxr.** The frozen CUDA build now bundles the `soxr.libs` directory through a new `pyi_hooks/hook-soxr.py`, so `soxr_ext.pyd` can find the DLL shipped beside the package without relying on pandas or onnx to load an identical copy first. ([#1353](https://github.com/jamiepine/voicebox/issues/1353))
+
 ## [0.7.1] - 2026-12-02
 
 Long transcriptions come first: on Apple Silicon, audio over about 30 seconds no longer loops or ends in garbage or the wrong script, and it transcribes faster, up to about 12x on the worst files. The rest of the release is about the first five minutes. A fresh install opens a four-step setup that checks your machine, downloads a starter voice and plays a welcome line, and every page now says whether Speech, Dictation, Transcription and Writing help can run and offers a one-click fix when they can't. Generate also stops starting multi-GB model downloads silently. The Linux download links and install docs now match the AppImage and deb that shipped in 0.7.0, and the web bundle and desktop app pick up patched dependencies for several security advisories.
