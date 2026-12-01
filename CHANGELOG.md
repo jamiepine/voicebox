@@ -19,6 +19,10 @@
 
 - **Every capability says whether it can run, and how to fix it if not.** Speech, Dictation, Transcription and Writing help each report one state (ready, not downloaded, downloading, loading, needs setup or error) from the new `GET /system/readiness`. A banner at the top of the Generate, Stories and Captures pages names what's missing ("Speech isn't ready: Kokoro 82M isn't downloaded (350 MB)") with **Download** and **Choose another**. It turns into inline progress while the model downloads and disappears when the model is ready. A status dot on the rail opens a list of every capability and its model, and a row opens the page that fixes it. Generate and Dictate stay visible but disabled, with the reason as their tooltip. Generate no longer starts a multi-GB download silently: the app sends `require_downloaded` and the server answers `409` instead of fetching. Deleting a model refreshes readiness at once. When the backend can't be reached, every page shows "The Voicebox engine isn't running" with **Retry** and **Open logs**. (FAN-15434)
 
+### Security
+
+- **Patched `seroval` and other dependencies with security advisories.** The web bundle now ships `seroval` 1.8.3, replacing 1.5.3 (GHSA-p6vx-979v-rg4c and four more), and the desktop app's Rust dependencies (OpenSSL, rustls, quinn-proto, h2, quick-xml, bytes, cookie, url) move to patched versions.
+
 ## [0.7.0] - 2026-11-30
 
 **The reach release.** 0.6 made Voicebox hold up; 0.7 takes it further out. You can now describe a voice in words and get a profile back, try OmniVoice's zero-shot cloning and attribute-based design across 23 languages, point any OpenAI client at Voicebox for speech, voices and transcription by changing one base URL, and give any MCP-aware agent eleven tools that can find, design and clone voices as well as speak. Dictation refinement and personalities can go to the LLM server of your choice, Linux gets a desktop app (AppImage and deb) and the CUDA and ROCm backends run natively there, and stories export as chaptered M4B audiobooks. Every model now shows its licence, and the interface speaks Bengali and Vietnamese.

@@ -44,6 +44,6 @@
     "react-loaders": "^3.0.1"
   },
   "overrides": {
-    "seroval": "1.5.3"
+    "seroval": "1.8.3"
   }
 }
