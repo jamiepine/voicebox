@@ -43,12 +43,12 @@ def longest_repeat(text: str, max_phrase_words: int = 8) -> int:
     return best
 
 
-def test_longest_repeat_counts_consecutive_phrases():
+def test_longest_repeat_counts_consecutive_phrases() -> None:
     assert longest_repeat("I went home. I know. I know. I know.") == 3
     assert longest_repeat("the cat sat on the mat") == 1
 
 
-async def test_turbo_long_form_does_not_loop_on_final_window():
+async def test_turbo_long_form_does_not_loop_on_final_window() -> None:
     backend = get_stt_backend()
     if not backend._is_model_cached("turbo"):
         pytest.skip("Whisper turbo is not in the Hugging Face cache")

@@ -7,6 +7,7 @@ garbage. Both STT backends turn it off; these tests pin the option at the
 decode/generate call with mocks, so no model is downloaded.
 """
 
+from contextlib import AbstractContextManager
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -22,7 +23,7 @@ from backend.backends.pytorch_backend import (
 
 
 @pytest.mark.parametrize("language", [None, "en"])
-async def test_mlx_whisper_disables_condition_on_previous_text(language):
+async def test_mlx_whisper_disables_condition_on_previous_text(language: str | None) -> None:
     backend = MLXSTTBackend("turbo")
     backend.model = MagicMock()
     backend.model.generate.return_value = {"text": " hello "}
@@ -36,11 +37,11 @@ async def test_mlx_whisper_disables_condition_on_previous_text(language):
 
 
 class _Features(dict):
-    def to(self, _device):
+    def to(self, _device: str) -> "_Features":
         return self
 
 
-def _pytorch_backend(num_samples):
+def _pytorch_backend(num_samples: int) -> tuple[PyTorchSTTBackend, AbstractContextManager[MagicMock]]:
     backend = PyTorchSTTBackend("turbo")
     backend.device = "cpu"
     backend.model = MagicMock()
@@ -57,7 +58,7 @@ def _pytorch_backend(num_samples):
 
 
 @pytest.mark.parametrize("language", [None, "en"])
-async def test_pytorch_whisper_long_form_disables_condition_on_prev_tokens(language):
+async def test_pytorch_whisper_long_form_disables_condition_on_prev_tokens(language: str | None) -> None:
     backend, load_audio = _pytorch_backend(WHISPER_WINDOW_SAMPLES + WHISPER_SAMPLE_RATE * 45)
 
     with load_audio:
@@ -69,7 +70,7 @@ async def test_pytorch_whisper_long_form_disables_condition_on_prev_tokens(langu
     assert kwargs["return_timestamps"] is True
 
 
-async def test_pytorch_whisper_short_form_leaves_condition_on_prev_tokens_unset():
+async def test_pytorch_whisper_short_form_leaves_condition_on_prev_tokens_unset() -> None:
     # Short-form generate() ignores the option and logs a warning when it is set.
     backend, load_audio = _pytorch_backend(WHISPER_SAMPLE_RATE * 10)
 
