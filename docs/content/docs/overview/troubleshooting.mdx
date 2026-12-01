@@ -567,6 +567,10 @@ rmdir /s %USERPROFILE%\.cache\huggingface\hub\models--Qwen*
     ```bash
     # Allow port on Ubuntu/Debian
     sudo ufw allow 17493
+
+    # Allow port on openSUSE
+    sudo firewall-cmd --permanent --add-port=17493/tcp
+    sudo firewall-cmd --reload
     ```
   </Step>
 
