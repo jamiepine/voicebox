@@ -391,6 +391,10 @@ class PyTorchSTTBackend:
             if is_long_form:
                 generate_kwargs["attention_mask"] = inputs["attention_mask"]
                 generate_kwargs["return_timestamps"] = True
+                # Feeding the previous window's text back in makes Whisper loop on the
+                # short, silence-padded final window of long audio. Only long-form
+                # generation reads it; short-form warns that it is ignored.
+                generate_kwargs["condition_on_prev_tokens"] = False
 
             with torch.no_grad():
                 predicted_ids = self.model.generate(
