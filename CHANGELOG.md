@@ -21,7 +21,7 @@
 
 ### Security
 
-- **Patched `seroval` and other dependencies with security advisories.** The web bundle now ships `seroval` 1.8.3, replacing 1.5.3 (GHSA-p6vx-979v-rg4c and four more), and the desktop app's Rust dependencies (OpenSSL, rustls, quinn-proto, h2, quick-xml, bytes, cookie, url) move to patched versions.
+- **Patched `seroval` and other dependencies with security advisories.** The web bundle now ships `seroval` 1.8.3, replacing 1.5.3 (GHSA-p6vx-979v-rg4c and four more), and the desktop app's Rust dependencies (OpenSSL, rustls, quinn-proto, h2, quick-xml, bytes, cookie, url) move to patched versions. (FAN-15765, #1349)
 
 ## [0.7.0] - 2026-11-30
 
