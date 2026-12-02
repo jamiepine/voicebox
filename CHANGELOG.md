@@ -10,7 +10,7 @@
 ### Fixes
 
 - **Windows builds load soxr again.** v0.7.0's frozen Windows backend (CPU, CUDA and ROCm) failed with `DLL load failed while importing soxr_ext`, which broke Qwen model downloads and loads and adding voice samples. The wheel keeps soxr's DLL in a sibling `soxr.libs` directory that PyInstaller did not collect; a new `pyi_hooks/hook-soxr.py` bundles it, the same way `hook-onnx.py` already does for `onnx.libs`. — @Ha1baraA11 ([#1355](https://github.com/jamiepine/voicebox/pull/1355), [#1352](https://github.com/jamiepine/voicebox/issues/1352), [#1353](https://github.com/jamiepine/voicebox/issues/1353), [#1354](https://github.com/jamiepine/voicebox/issues/1354), [#1360](https://github.com/jamiepine/voicebox/issues/1360))
-- **Out-of-memory failures on small GPUs now say what to do.** When a generation runs out of GPU memory, for example loading Qwen 1.7B on a 4 GB card, the failed generation now suggests the 0.6B model (or a smaller model, closing other GPU apps, or CPU mode) instead of only showing the raw CUDA error. ([#1361](https://github.com/jamiepine/voicebox/pull/1361))
+- **Out-of-memory failures on small GPUs now say what to do.** When a generation runs out of GPU memory, for example loading Qwen 1.7B on a 4 GB card, the failed generation now suggests the 0.6B model (or a smaller model, closing other GPU apps, or CPU mode) instead of only showing the raw CUDA error. Thanks to @epsteinchile for the report. ([#1358](https://github.com/jamiepine/voicebox/issues/1358), [#1361](https://github.com/jamiepine/voicebox/pull/1361))
 
 ## [0.7.1] - 2026-12-02
 
