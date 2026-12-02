@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- **The Linux AppImage plays audio again, and starts under NVIDIA's driver.** 0.7.0's AppImage bundled GStreamer without any of its plugins and told it to look only inside the AppImage, so on every distribution the window logged "GStreamer element autoaudiosink not found", played nothing, and on Fedora and Nobara could hang. The AppImage now bundles the playback, decoding, PulseAudio/PipeWire and ALSA output, and Opus/WebM recording plugins that match its GStreamer, and the release build fails if they go missing. With NVIDIA's proprietary driver loaded, the app also turns off WebKit's accelerated compositing, which froze the window at startup on KDE Wayland. (#1359)
+
 ## [0.7.1] - 2026-12-02
 
 Long transcriptions come first: on Apple Silicon, audio over about 30 seconds no longer loops or ends in garbage or the wrong script, and it transcribes faster, up to about 12x on the worst files. The rest of the release is about the first five minutes. A fresh install opens a four-step setup that checks your machine, downloads a starter voice and plays a welcome line, and every page now says whether Speech, Dictation, Transcription and Writing help can run and offers a one-click fix when they can't. Generate also stops starting multi-GB model downloads silently. The Linux download links and install docs now match the AppImage and deb that shipped in 0.7.0, and the web bundle and desktop app pick up patched dependencies for several security advisories. Windows builds also load soxr again, which fixes the "DLL load failed while importing soxr_ext" error that broke Qwen downloads and adding voice samples.

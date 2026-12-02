@@ -1,8 +1,12 @@
 #!/bin/bash
-# linuxdeploy input plugin for the Linux AppImage, installed by release.yml as
-# ~/.cache/tauri/linuxdeploy-plugin-gtk.sh next to Tauri's own GTK plugin
-# (saved there as tauri-gtk-plugin.sh). It runs Tauri's plugin,
-# then removes the bundled libwayland-* libraries.
+# linuxdeploy input plugin wrapper for the Linux AppImage. release.yml installs
+# it in ~/.cache/tauri as linuxdeploy-plugin-gtk.sh and
+# linuxdeploy-plugin-gstreamer.sh, in front of Tauri's own plugins (saved
+# there as tauri-linuxdeploy-plugin-gtk.sh and
+# tauri-linuxdeploy-plugin-gstreamer.sh). It runs the Tauri plugin of the
+# same name, then removes the bundled libwayland-* libraries. Both plugins
+# need it: the GStreamer plugin reruns linuxdeploy, which bundles libwayland
+# again after the GTK plugin removed it.
 #
 # The AppImage is built on Ubuntu 22.04. The host's Mesa EGL loads the
 # libwayland it was built against, and the older bundled copy shadows it, so
@@ -11,7 +15,7 @@
 # GTK 3 also ships libwayland, so the host copy is always there.
 set -euo pipefail
 
-"$(dirname "$0")/tauri-gtk-plugin.sh" "$@"
+"$(dirname "$0")/tauri-$(basename "$0")" "$@"
 
 appdir=""
 while [ $# -gt 0 ]; do
