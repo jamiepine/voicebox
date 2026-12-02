@@ -148,6 +148,23 @@
   }
 }
 
+/* WebKitGTK 2.54 with the shared-memory renderer repaints only each frame's
+   damage in a transparent window and clears the rest, so the static parts of
+   the dictate pill never reach the screen (#1365). An imperceptible,
+   compositor-only animation keeps the whole window in every frame's damage. */
+@keyframes dictateFullRepaint {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.999;
+  }
+}
+
+.dictate-full-repaint {
+  animation: dictateFullRepaint 1s linear infinite alternate;
+}
+
 .animate-fade-in-scale {
   animation: fadeInScale 0.5s ease-out forwards;
 }
