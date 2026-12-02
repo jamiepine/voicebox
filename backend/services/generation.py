@@ -199,7 +199,7 @@ def describe_generation_error(exc: BaseException, engine: str, model_size: Optio
     if not is_gpu_out_of_memory(exc):
         return str(exc)
     hint = "Your GPU ran out of memory while loading or running this model."
-    if model_size == "1.7B":
+    if engine in ("qwen", "qwen_custom_voice") and model_size == "1.7B":
         hint += " Switch to the 0.6B model, which needs far less memory, or close other apps that use the GPU."
     else:
         hint += " Pick a smaller model, close other apps that use the GPU, or switch to CPU in Settings → GPU."

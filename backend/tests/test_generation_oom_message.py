@@ -36,3 +36,8 @@ def test_non_oom_error_is_unchanged():
 
 def test_host_ram_error_is_not_gpu_oom():
     assert not is_gpu_out_of_memory(MemoryError("out of memory"))
+
+
+def test_single_size_engine_does_not_suggest_missing_variant():
+    text = describe_generation_error(OutOfMemoryError(CUDA_MSG), "chatterbox", "1.7B")
+    assert "0.6B" not in text
