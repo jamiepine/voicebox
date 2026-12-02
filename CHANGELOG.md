@@ -9,7 +9,7 @@
 
 ### Fixes
 
-- **The dictate pill paints fully on Linux again.** With WebKitGTK 2.54 and the shared-memory renderer that Voicebox uses by default on Linux, the transparent pill showed only its animated bars and, now and then, the timer. The capsule, status dot and "Speaking" or "Recording" label never appeared. WebKit was repainting only the parts of the window that changed each frame and clearing the rest. The pill now runs an invisible animation that makes WebKit repaint the whole window each frame. The renderer defaults stay as they are, so the 0.7.0 fixes for NVIDIA and Fedora still apply. Thanks to @MAST1999 for the report and the diagnosis. ([#1365](https://github.com/jamiepine/voicebox/issues/1365))
+- **The dictate pill paints fully on Linux again.** With WebKitGTK 2.54 and the shared-memory renderer that Voicebox uses by default on Linux, the transparent pill showed only its animated bars and, now and then, the timer. The capsule, status dot and "Speaking" or "Recording" label never appeared. WebKit was repainting only the parts of the window that changed each frame and clearing the rest. The pill now runs an invisible animation that makes WebKit repaint the whole window each frame. The renderer defaults stay as they are, so the 0.7.0 fixes for NVIDIA and Fedora still apply. Thanks to @MAST1999 for the report and the diagnosis. ([#1365](https://github.com/jamiepine/voicebox/issues/1365), [#1368](https://github.com/jamiepine/voicebox/pull/1368))
 
 ## [0.7.1] - 2026-12-02
 
