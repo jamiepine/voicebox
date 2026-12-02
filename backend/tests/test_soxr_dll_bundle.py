@@ -15,6 +15,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock, patch
 
+import pytest
+
 BACKEND_DIR = Path(__file__).parent.parent
 
 
@@ -75,14 +77,15 @@ def test_soxr_hook_collects_delvewheel_libs():
     assert namespace["binaries"] == binaries
 
 
-def test_cuda_build_uses_pyi_hooks_dir():
+@pytest.mark.parametrize("variant", ["cpu", "cuda", "rocm"])
+def test_every_build_variant_uses_pyi_hooks_dir(variant):
     build_binary = _load_build_binary()
     with (
         patch.object(build_binary.PyInstaller.__main__, "run") as mock_run,
         patch.object(build_binary.platform, "system", return_value="Linux"),
         patch.object(build_binary.os, "chdir"),
     ):
-        build_binary.build_server(cuda=True)
+        build_binary.build_server(cuda=variant == "cuda", rocm=variant == "rocm")
     args = mock_run.call_args[0][0]
     assert args[args.index("--additional-hooks-dir") + 1] == "pyi_hooks"
 
