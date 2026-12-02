@@ -5,6 +5,9 @@ import { CapturePill } from '@/components/CapturePill/CapturePill';
 import { apiClient } from '@/lib/api/client';
 import type { FocusSnapshot } from '@/lib/api/types';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
+import { cn } from '@/lib/utils/cn';
+
+const IS_LINUX = typeof navigator !== 'undefined' && navigator.userAgent.includes('Linux');
 
 /**
  * Floating dictate surface shown in a separate transparent Tauri window.
@@ -281,7 +284,10 @@ export function DictateWindow() {
 
   return (
     <div
-      className="h-screen w-screen flex items-center justify-center px-3"
+      className={cn(
+        'h-screen w-screen flex items-center justify-center px-3',
+        IS_LINUX && 'dictate-full-repaint',
+      )}
       style={{ background: 'transparent' }}
     >
       {effectiveState !== 'hidden' ? (
