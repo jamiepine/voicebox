@@ -1520,10 +1520,20 @@ fn finish_main_window_close(window: &tauri::Window) {
 /// first frame under NVIDIA's proprietary driver and on machines without GPU
 /// acceleration (VMs, some Wayland setups). Fall back to the shared-memory
 /// renderer unless the user chose a value.
+///
+/// Under NVIDIA's driver the window can still hang at startup with
+/// accelerated compositing on, so it is turned off there too (#1359). The
+/// driver exposes /proc/driver/nvidia; nouveau and other drivers keep
+/// compositing.
 #[cfg(target_os = "linux")]
 fn default_webkit_renderer() {
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+    if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none()
+        && std::path::Path::new("/proc/driver/nvidia").exists()
+    {
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
     }
 }
 

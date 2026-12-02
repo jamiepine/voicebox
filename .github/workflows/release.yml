@@ -253,7 +253,9 @@ jobs:
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
             librsvg2-dev patchelf libxdo-dev libssl-dev file \
-            llvm-dev libasound2-dev
+            llvm-dev libasound2-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-pulseaudio gstreamer1.0-alsa
 
       - name: Setup Python
         timeout-minutes: 5
@@ -315,9 +317,12 @@ jobs:
       # plugin into ~/.cache/tauri, and the plugin downloads the AppImage
       # runtime, all without a timeout. Fetch them here with one, so a stalled
       # download fails this step instead of the bundle step. The bundler keeps
-      # a GTK plugin it finds there, so install scripts/appimage-gtk-plugin.sh
-      # in front of Tauri's own (same tauri-bundler version as the CLI in
-      # bun.lock) to drop the bundled libwayland.
+      # the GTK and GStreamer plugins it finds there, so install
+      # scripts/appimage-linuxdeploy-plugin.sh in front of Tauri's own (same
+      # tauri-bundler version as the CLI in bun.lock) to drop the bundled
+      # libwayland. The AppImage also bundles the GStreamer plugins WebKit
+      # needs for audio; collect them for linuxdeploy's GStreamer plugin (see
+      # scripts/appimage-gstreamer-plugins.sh).
       - name: Prefetch AppImage tools
         timeout-minutes: 10
         run: |
@@ -332,9 +337,13 @@ jobs:
           fetch linuxdeploy-x86_64.AppImage https://github.com/tauri-apps/binary-releases/releases/download/linuxdeploy/linuxdeploy-x86_64.AppImage
           fetch linuxdeploy-plugin-appimage.AppImage https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage
           fetch appimage-runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
-          fetch tauri-gtk-plugin.sh https://raw.githubusercontent.com/tauri-apps/tauri/tauri-bundler-v2.7.5/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy-plugin-gtk.sh
-          install -m 755 scripts/appimage-gtk-plugin.sh "$TOOLS/linuxdeploy-plugin-gtk.sh"
+          for plugin in gtk gstreamer; do
+            fetch "tauri-linuxdeploy-plugin-$plugin.sh" "https://raw.githubusercontent.com/tauri-apps/tauri/tauri-bundler-v2.7.5/crates/tauri-bundler/src/bundle/linux/appimage/linuxdeploy-plugin-$plugin.sh"
+            install -m 755 scripts/appimage-linuxdeploy-plugin.sh "$TOOLS/linuxdeploy-plugin-$plugin.sh"
+          done
           echo "LDAI_RUNTIME_FILE=$TOOLS/appimage-runtime-x86_64" >> "$GITHUB_ENV"
+          scripts/appimage-gstreamer-plugins.sh "$RUNNER_TEMP/gstreamer-plugins"
+          echo "GSTREAMER_PLUGINS_DIR=$RUNNER_TEMP/gstreamer-plugins" >> "$GITHUB_ENV"
           ls -la "$TOOLS"
 
       - name: Extract release notes from CHANGELOG.md
@@ -381,7 +390,23 @@ jobs:
           "$GITHUB_WORKSPACE/$APPIMAGE" --appimage-extract >/dev/null
           squashfs-root/usr/bin/voicebox-server --version
           if ls squashfs-root/usr/lib/libwayland-* 2>/dev/null; then
-            echo "::error::The AppImage bundles libwayland; scripts/appimage-gtk-plugin.sh did not run"
+            echo "::error::The AppImage bundles libwayland; scripts/appimage-linuxdeploy-plugin.sh did not run"
+            exit 1
+          fi
+          # The AppRun limits GStreamer to the bundled plugins, so a bundled
+          # libgstreamer without them plays no audio on any distribution.
+          for f in usr/lib/gstreamer-1.0/libgstautodetect.so \
+                   usr/lib/gstreamer-1.0/libgstpulseaudio.so \
+                   usr/lib/gstreamer-1.0/libgstplayback.so \
+                   usr/lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner \
+                   apprun-hooks/linuxdeploy-plugin-gstreamer.sh; do
+            if [ ! -e "squashfs-root/$f" ]; then
+              echo "::error::The AppImage is missing $f; bundleMediaFramework or GSTREAMER_PLUGINS_DIR did not take effect"
+              exit 1
+            fi
+          done
+          if ! diff <(ls "$GSTREAMER_PLUGINS_DIR") <(ls squashfs-root/usr/lib/gstreamer-1.0); then
+            echo "::error::The bundled GStreamer plugins differ from scripts/appimage-gstreamer-plugins.sh"
             exit 1
           fi
           rm -rf squashfs-root
