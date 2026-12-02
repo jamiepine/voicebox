@@ -9,7 +9,7 @@
 
 ### Fixes
 
-- **The Linux AppImage plays audio again, and starts under NVIDIA's driver.** 0.7.0's AppImage bundled GStreamer without any of its plugins and told it to look only inside the AppImage, so on every distribution the window logged "GStreamer element autoaudiosink not found", played nothing, and on Fedora and Nobara could hang. The AppImage now bundles the playback, decoding, PulseAudio/PipeWire and ALSA output, and Opus/WebM recording plugins that match its GStreamer, and the release build fails if they go missing. With NVIDIA's proprietary driver loaded, the app also turns off WebKit's accelerated compositing, which froze the window at startup on KDE Wayland. (#1359)
+- **The Linux AppImage no longer freezes on Fedora and plays audio.** 0.7.0's AppImage bundled GStreamer without any of its plugins and told it to look only inside the AppImage, so on every distribution WebKit logged "GStreamer element autoaudiosink not found" when the app started and played nothing. On Fedora 44 the window then stopped updating on its loading spinner. The AppImage now bundles the GStreamer plugins that match its own GStreamer (playback and decoding, PulseAudio/PipeWire and ALSA output, Opus/WebM recording), and the release build fails if they go missing. With NVIDIA's proprietary driver loaded, the app also turns off WebKit's accelerated compositing, which the reporter needed on KDE Wayland. ([#1359](https://github.com/jamiepine/voicebox/issues/1359))
 
 ## [0.7.1] - 2026-12-02
 
