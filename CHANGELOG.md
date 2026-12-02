@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- **The dictate pill paints fully on Linux again.** With WebKitGTK 2.54 and the shared-memory renderer that Voicebox uses by default on Linux, the transparent pill showed only its animated bars and, now and then, the timer. The capsule, status dot and "Speaking" or "Recording" label never appeared. WebKit was repainting only the parts of the window that changed each frame and clearing the rest. The pill now runs an invisible animation that makes WebKit repaint the whole window each frame. The renderer defaults stay as they are, so the 0.7.0 fixes for NVIDIA and Fedora still apply. Thanks to @MAST1999 for the report and the diagnosis. ([#1365](https://github.com/jamiepine/voicebox/issues/1365))
+
 ## [0.7.1] - 2026-12-02
 
 Long transcriptions come first: on Apple Silicon, audio over about 30 seconds no longer loops or ends in garbage or the wrong script, and it transcribes faster, up to about 12x on the worst files. The rest of the release is about the first five minutes. A fresh install opens a four-step setup that checks your machine, downloads a starter voice and plays a welcome line, and every page now says whether Speech, Dictation, Transcription and Writing help can run and offers a one-click fix when they can't. Generate also stops starting multi-GB model downloads silently. The Linux download links and install docs now match the AppImage and deb that shipped in 0.7.0, and the web bundle and desktop app pick up patched dependencies for several security advisories. Windows builds also load soxr again, which fixes the "DLL load failed while importing soxr_ext" error that broke Qwen downloads and adding voice samples. On Linux, the AppImage plays audio again and no longer freezes on Fedora.
