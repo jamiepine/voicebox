@@ -17,6 +17,7 @@ from fastmcp import FastMCP
 
 from .agent_tools import register_agent_tools
 from .context import ClientIdMiddleware
+from .dub_tools import register_dub_tools
 from .tools import register_tools
 
 logger = logging.getLogger(__name__)
@@ -33,11 +34,15 @@ def build_mcp_server() -> FastMCP:
             "languages and captures. `voicebox_design_voice` and "
             "`voicebox_clone_voice` create voices; `voicebox_health` and "
             "`voicebox_capabilities` report readiness and the API surface. "
+            "`voicebox_dub_start` dubs a video into other languages; poll "
+            "`voicebox_dub_status`, review `voicebox_dub_get_lines` and finish "
+            "with `voicebox_dub_export`. "
             "The `history://recent` resource holds the last 20 generations."
         ),
     )
     register_tools(mcp)
     register_agent_tools(mcp)
+    register_dub_tools(mcp)
     return mcp
 
 
