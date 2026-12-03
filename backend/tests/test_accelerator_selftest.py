@@ -451,6 +451,22 @@ def test_native_xpu_is_detected_without_ipex(monkeypatch):
     assert get_torch_device(allow_xpu=True) == "xpu"
 
 
+def test_xpu_availability_failure_is_logged_once(monkeypatch, caplog):
+    torch = use_torch(monkeypatch, cuda_available=False, built_cuda=None)
+
+    def boom():
+        raise RuntimeError("level zero driver exploded")
+
+    torch.xpu = types.SimpleNamespace(is_available=boom)
+    from backend.utils import platform_detect
+
+    platform_detect._xpu_warned.clear()
+    with caplog.at_level("WARNING"):
+        assert platform_detect.xpu_available() is False
+        assert platform_detect.xpu_available() is False
+    assert [r.getMessage() for r in caplog.records].count("XPU availability check failed: level zero driver exploded") == 1
+
+
 def test_forced_device_missing_reports_preference_unavailable(monkeypatch):
     monkeypatch.setenv("VOICEBOX_DEVICE", "xpu")
     use_torch(monkeypatch)
