@@ -298,3 +298,65 @@ def test_damaged_cached_separator_is_not_installed(tmp_path, monkeypatch):
     bad.write_bytes(b"not the model")
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **k: str(bad))
     assert dub_models.local_path(dub_models.SEPARATOR_STANDARD) is None
+
+
+def test_subtitle_project_refuses_inline_subtitles_and_oversized_text(client, tmp_path):
+    srt = tmp_path / "talk.srt"
+    srt.write_text(SRT, encoding="utf-8")
+    body = {"path": str(srt), "target_languages": ["es"], "consent": True, "source_language": "en",
+            "options": {"voice": "library", "voice_profile_id": "p1"},
+            "subtitles": {"text": SRT, "role": "target", "language": "es"}}
+    res = client.post("/dub/projects", json=body)
+    assert res.status_code == 400
+    assert res.json()["detail"]["code"] == "bad_subtitles"
+    assert client.get("/dub/projects").json()["projects"] == []
+
+    huge = "字" * (2 * 1024**2)  # 2 M characters, 6 MB of UTF-8
+    body = {"path": str(srt), "target_languages": ["es"], "consent": True, "source_language": "en",
+            "options": {"voice": "library", "voice_profile_id": "p1"}}
+    pid = client.post("/dub/projects", json=body).json()["project"]["id"]
+    res = client.post(f"/dub/projects/{pid}/subtitles", json={"text": huge, "role": "source"})
+    assert res.status_code == 422
+
+
+def test_unloading_one_backend_waits_only_for_its_own_calls():
+    import asyncio
+    import time
+
+    from backend import backends
+
+    class Model:
+        def __init__(self, seconds):
+            self.seconds, self.loaded, self.finished = seconds, True, False
+
+        async def transcribe(self, *args, **kwargs):
+            await asyncio.sleep(self.seconds)
+            self.finished = True
+
+        def is_loaded(self):
+            return self.loaded
+
+        def unload_model(self):
+            assert self.finished, "unloaded mid-call"
+            self.loaded = False
+
+    whisper, other = Model(0.3), Model(5.0)
+    whisper.transcribe = backends._counted(whisper.transcribe)
+    other.transcribe = backends._counted(other.transcribe)
+
+    async def main():
+        busy_whisper = asyncio.ensure_future(whisper.transcribe())
+        busy_other = asyncio.ensure_future(other.transcribe())
+        await asyncio.sleep(0.05)
+        started = time.monotonic()
+        unloaded = await asyncio.to_thread(backends.unload_when_idle, whisper, 0.01)
+        waited = time.monotonic() - started
+        await busy_whisper
+        busy_other.cancel()
+        return unloaded, waited
+
+    unloaded, waited = asyncio.run(main())
+    assert unloaded
+    assert waited < 2.0
+    assert not whisper.loaded
+    assert other.loaded

@@ -25,6 +25,7 @@ from ..database import session as db_session
 from ..services.dub import events, jobs, pipeline, projects  # noqa: F401 - pipeline registers stages
 from ..services.dub.projects import ProjectError
 from ..services.dub.schemas import (
+    MAX_SUBTITLE_BYTES,
     DubJobResponse,
     DubLinesPatch,
     DubProjectCreate,
@@ -38,7 +39,6 @@ router = APIRouter(prefix="/dub", tags=["dub"])
 UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024
 # Uploads are for remote clients; the desktop app sends a local path and copies nothing.
 MAX_UPLOAD_BYTES = 8 * 1024**3
-MAX_SUBTITLE_BYTES = 5 * 1024**2
 
 
 def _raise(exc: ProjectError):
