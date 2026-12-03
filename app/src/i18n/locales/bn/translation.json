@@ -1227,6 +1227,15 @@
     "about": {
       "tagline": "ওপেন-সোর্স কণ্ঠস্বর সংশ্লেষণ স্টুডিও। কণ্ঠস্বর ক্লোন করুন, বক্তৃতা তৈরি করুন, ইফেক্ট প্রয়োগ করুন এবং কণ্ঠস্বর-চালিত অ্যাপ তৈরি করুন — সবকিছু আপনার মেশিনে স্থানীয়ভাবে চলে।",
       "createdBy": "তৈরি করেছেন",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "builtWith": "যা দিয়ে তৈরি",
       "buyCoffee": "আমাকে কফি কিনে দিন",
       "license": "<link>MIT</link> লাইসেন্সের অধীনে"
