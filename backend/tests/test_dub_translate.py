@@ -526,8 +526,7 @@ def test_a_recovered_provider_error_is_not_reported(client, llm):
 
 
 def test_skipped_paste_creates_no_translation_row(client, monkeypatch):
-    from backend.database import DubLine
-    from backend.database import session as db_session
+    from backend.database import DubLine, session as db_session
 
     pid, ids = _project(_rows(1))
     real_plan = translate.plan_paste
