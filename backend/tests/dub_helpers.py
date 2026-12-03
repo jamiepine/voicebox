@@ -62,6 +62,12 @@ def stub_models(monkeypatch) -> None:
     FakeSTT.cached_sizes = ("base",)
     monkeypatch.setattr(backends, "get_stt_backend", lambda: FakeSTT())
     monkeypatch.setattr(backends, "load_stt_model", fake_load)
+
+    def fake_unload_all(poll_seconds: float = 0.2) -> list[str]:
+        FakeSTT.unloaded = True
+        return ["FakeSTT"]
+
+    monkeypatch.setattr(backends, "unload_all_loaded_models", fake_unload_all)
     monkeypatch.setattr(dub_models, "local_path", lambda name: None)
 
 

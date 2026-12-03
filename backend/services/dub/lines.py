@@ -132,9 +132,12 @@ def _split_long(line: Line) -> list[Line]:
         gaps = [(line.words[i + 1].start - line.words[i].end, i) for i in range(len(line.words) - 1)]
         cut = max(gaps)[1]
     left, right = line.words[: cut + 1], line.words[cut + 1:]
+    # The outer edges stay the segment's own; approximate words only choose where to cut.
+    approx = any(w.approx for w in line.words)
+    left_end = right[0].start if approx else left[-1].end
     return [
-        *_split_long(Line(left[0].start, left[-1].end, left, speaker=line.speaker)),
-        *_split_long(Line(right[0].start, right[-1].end, right, speaker=line.speaker)),
+        *_split_long(Line(line.start, left_end, left, speaker=line.speaker, flags=list(line.flags))),
+        *_split_long(Line(right[0].start, line.end, right, speaker=line.speaker, flags=list(line.flags))),
     ]
 
 
@@ -151,8 +154,12 @@ def _merge_fragments(lines: list[Line]) -> list[Line]:
                 and line.end - prev.start <= MAX_LINE_SECONDS
                 and ((short and gap < MERGE_GAP_SECONDS) or (unfinished and gap < SENTENCE_JOIN_GAP_SECONDS))
             ):
-                prev.words.extend(line.words)
                 prev.text = f"{prev.render_text()} {line.render_text()}".strip()
+                if prev.words and line.words:
+                    prev.words.extend(line.words)
+                else:
+                    # A side without words (a zero-length segment) would vanish from a word render.
+                    prev.words = []
                 prev.end = max(prev.end, line.end)
                 prev.flags = sorted(set(prev.flags) | set(line.flags))
                 continue
@@ -220,10 +227,12 @@ def shape(segments: list[dict], turns: list[tuple[float, float, str]] | None = N
             for w in seg.get("words") or []
             if str(w.get("word") or "").strip()
         ]
-        if not words:
+        if words:
+            start, end = words[0].start, words[-1].end
+        else:
+            # Segment times are Whisper's own; approximate words never move them.
             words = approximate_words(text, float(seg["start"]), float(seg["end"]))
-        start = words[0].start if words else float(seg["start"])
-        end = words[-1].end if words else float(seg["end"])
+            start, end = float(seg["start"]), float(seg["end"])
         line = Line(start, max(end, start), words, text=text, flags=_flags(seg, text, seen))
         seen.append(_normalise(text))
         raw.append(line)

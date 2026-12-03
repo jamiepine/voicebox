@@ -71,10 +71,10 @@ async def capabilities():
 
     return {
         "ffmpeg": media.available(),
-        "speech_recognition": _whisper_status(),
+        "speech_recognition": await asyncio.to_thread(_whisper_status),
         "speaker_detection": {"ready": False, "available": False},
-        "separation": dub_models.status(dub_models.SEPARATOR_STANDARD),
-        "models": [dub_models.status(name) for name in dub_models.DUB_MODELS],
+        "separation": await asyncio.to_thread(dub_models.status, dub_models.SEPARATOR_STANDARD),
+        "models": await asyncio.to_thread(lambda: [dub_models.status(name) for name in dub_models.DUB_MODELS]),
         "stages": jobs.registered_stages(),
     }
 
@@ -83,7 +83,7 @@ async def capabilities():
 async def list_dub_models():
     from ..services.dub import models as dub_models
 
-    return {"models": [dub_models.status(name) for name in dub_models.DUB_MODELS]}
+    return {"models": await asyncio.to_thread(lambda: [dub_models.status(name) for name in dub_models.DUB_MODELS])}
 
 
 @router.post("/models/{name}/install")
@@ -94,8 +94,8 @@ async def install_dub_model(name: str):
 
     if name not in dub_models.DUB_MODELS:
         raise HTTPException(status_code=404, detail=f"Unknown dubbing model '{name}'")
-    if dub_models.is_installed(name) or dub_models.is_installing(name):
-        return dub_models.status(name)
+    if dub_models.is_installing(name) or await asyncio.to_thread(dub_models.is_installed, name):
+        return await asyncio.to_thread(dub_models.status, name)
 
     async def _install():
         try:
@@ -104,7 +104,7 @@ async def install_dub_model(name: str):
             pass
 
     create_background_task(_install())
-    status = dub_models.status(name)
+    status = await asyncio.to_thread(dub_models.status, name)
     status["installing"] = True
     return status
 
@@ -115,8 +115,8 @@ async def remove_dub_model(name: str):
 
     if name not in dub_models.DUB_MODELS:
         raise HTTPException(status_code=404, detail=f"Unknown dubbing model '{name}'")
-    dub_models.remove(name)
-    return dub_models.status(name)
+    await asyncio.to_thread(dub_models.remove, name)
+    return await asyncio.to_thread(dub_models.status, name)
 
 
 def _inline_refs(schema: dict) -> dict:
@@ -310,8 +310,8 @@ async def import_subtitles(project_id: str, body: SubtitleImport, db: Session = 
     project = _project_or_404(db, project_id)
     try:
         if body.role == "source":
-            count = projects.import_source_subtitles(db, project, body.text, force=body.force)
-            return {"role": "source", "lines": count}
+            result = projects.import_source_subtitles(db, project, body.text, force=body.force, preview=body.preview)
+            return {"role": "source", **result}
         raise ProjectError("Target-language subtitles are imported with Paste translation.", code="unsupported")
     except ProjectError as exc:
         db.rollback()

@@ -507,8 +507,12 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
     return {"lines": [line_payload(line, translations.get(line.id)) for line in touched], "deleted": deleted}
 
 
-def import_source_subtitles(db: Session, project: DubProject, text: str, force: bool = False) -> int:
-    """Replace the lines with source-language subtitle cues (skips transcription)."""
+def import_source_subtitles(db: Session, project: DubProject, text: str, force: bool = False,
+                            preview: bool = False) -> dict:
+    """Replace the lines with source-language subtitle cues (skips transcription).
+
+    ``preview`` only reports what the import would do and changes nothing.
+    """
     from .subtitles import parse
     from .transcribe import lines_from_cues
 
@@ -520,6 +524,12 @@ def import_source_subtitles(db: Session, project: DubProject, text: str, force: 
         .filter(DubLineTranslation.project_id == project.id, DubLineTranslation.text != "")
         .count()
     )
+    if preview:
+        return {"lines": len(cues), "replaces": len(lines_of(db, project.id)), "translations": has_work,
+                "preview": True}
+    if any(job.kind == "analyze" for job in jobs.active_jobs(db, project.id)):
+        raise ProjectError("The project is still being analyzed, which would replace these lines. "
+                           "Cancel it or wait for it to finish, then import.", status=409, code="analysis_running")
     if has_work and not force:
         raise ProjectError(
             "Importing source subtitles replaces every line and its translations.",
@@ -530,7 +540,7 @@ def import_source_subtitles(db: Session, project: DubProject, text: str, force: 
     store.record_artifact(project, "lines", store.project_dir(project.id), store.fingerprint("import", text))
     clear_warning(project, "no_speech")
     db.commit()
-    return count
+    return {"lines": count, "preview": False}
 
 
 def delete_project(db: Session, project: DubProject) -> None:

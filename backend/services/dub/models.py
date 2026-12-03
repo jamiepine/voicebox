@@ -44,8 +44,10 @@ DUB_MODELS: dict[str, DubModel] = {
         revision="048ddcf9a0db28453d71943c1e18a1e25291a642",
         sha256="534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111",
         size_mb=64,
-        licence="MIT",
-        credit="UVR-MDX-NET-Voc_FT by the Ultimate Vocal Remover developers (Anjok07, aufr33), MIT",
+        # UVR's code is MIT; the weights have no licence file of their own and UVR asks for credit.
+        licence="Credit required",
+        credit="UVR-MDX-NET-Voc_FT by the Ultimate Vocal Remover developers (Anjok07, aufr33). "
+        "UVR's code is MIT-licensed; the model weights carry no separate licence and UVR asks to be credited.",
         source_url="https://github.com/Anjok07/ultimatevocalremovergui",
     ),
 }
@@ -61,17 +63,38 @@ def get(name: str) -> DubModel:
     return DUB_MODELS[name]
 
 
+_verified: dict[tuple[str, int, int], bool] = {}
+
+
+def _matches(path: Path, expected: str) -> bool:
+    """Checksum the file once per (path, size, mtime)."""
+    import hashlib
+
+    stat = path.stat()
+    key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
+    if key not in _verified:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+        _verified[key] = digest.hexdigest() == expected
+    return _verified[key]
+
+
 def local_path(name: str) -> Path | None:
-    """The model file in the Hugging Face cache, or None when it isn't installed."""
+    """The verified model file in the Hugging Face cache, or None when it isn't installed or is damaged."""
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import LocalEntryNotFoundError
 
     model = get(name)
     try:
-        path = hf_hub_download(model.repo_id, model.filename, revision=model.revision, local_files_only=True)
+        path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision, local_files_only=True))
+        if not _matches(path, model.sha256):
+            logger.warning("Cached %s doesn't match its checksum; it will be downloaded again", name)
+            return None
     except (LocalEntryNotFoundError, FileNotFoundError, OSError):
         return None
-    return Path(path)
+    return path
 
 
 def is_installed(name: str) -> bool:
@@ -82,23 +105,15 @@ def is_installing(name: str) -> bool:
     return get_task_manager().is_download_active(_progress_name(get(name)))
 
 
-def _verify(path: Path, expected: str) -> None:
-    import hashlib
-
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    if digest.hexdigest() != expected:
-        path.unlink(missing_ok=True)
-        raise RuntimeError("The downloaded model didn't match its checksum; try installing again.")
-
-
 def _download(model: DubModel) -> Path:
     from huggingface_hub import hf_hub_download
 
     path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision))
-    _verify(path, model.sha256)
+    if not _matches(path, model.sha256):
+        # A damaged blob already in the shared cache: fetch it again over the top.
+        path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision, force_download=True))
+        if not _matches(path, model.sha256):
+            raise RuntimeError("The downloaded model didn't match its checksum; try installing again.")
     return path
 
 

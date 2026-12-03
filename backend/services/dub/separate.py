@@ -13,8 +13,10 @@ The model is loaded for this stage only and released when it ends.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import gc
 import logging
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +25,7 @@ import soundfile as sf
 from ...utils import media
 from . import models as dub_models
 from . import projects, store
-from .jobs import JobContext, StageError, stage
+from .jobs import JobCancelled, JobContext, StageError, stage
 
 logger = logging.getLogger(__name__)
 
@@ -177,21 +179,35 @@ async def run_separate(ctx: JobContext) -> None:
 
     loop = asyncio.get_running_loop()
     state = {"fraction": 0.0}
+    # The worker thread stops on its own flag: the runner's cancel flag is cleared as soon as
+    # the stage raises, and the thread must not keep writing stems after that.
+    stop = threading.Event()
 
     def on_progress(fraction: float) -> None:
         state["fraction"] = fraction
 
     def should_stop() -> None:
-        ctx.check_cancel()
+        if stop.is_set():
+            raise JobCancelled()
 
     task = loop.run_in_executor(
         None, separate_file, model_path, mix44, folder / "vocals44.wav", folder / "background44.wav",
         on_progress, should_stop,
     )
-    while not task.done():
-        await asyncio.wait({task}, timeout=0.5)
-        await ctx.progress(state["fraction"] * 0.9, "Separating voice and background")
-    await task
+    try:
+        while not task.done():
+            await asyncio.wait({task}, timeout=0.5)
+            ctx.check_cancel()
+            await ctx.progress(state["fraction"] * 0.9, "Separating voice and background")
+        await task
+    except BaseException:
+        stop.set()
+        with contextlib.suppress(BaseException):
+            await asyncio.shield(task)
+        for name in ("vocals44.wav", "background44.wav"):
+            (folder / name).unlink(missing_ok=True)
+        mix44.unlink(missing_ok=True)
+        raise
 
     try:
         for name in ("vocals", "background"):

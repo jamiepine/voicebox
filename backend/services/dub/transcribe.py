@@ -103,8 +103,9 @@ async def run_transcribe(ctx: JobContext) -> None:
     options = projects.options_of(project)
     audio_path, input_fp = await _input_audio(ctx, project)
 
-    stt = get_stt_backend()
-    size = pick_whisper_size(stt, options.whisper_model)
+    # Building the backend can wait on the accelerator self-test, and the cache scan touches disk.
+    stt = await asyncio.to_thread(get_stt_backend)
+    size = await asyncio.to_thread(pick_whisper_size, stt, options.whisper_model)
     if size is None:
         wanted = options.whisper_model or "turbo"
         raise StageError(
@@ -131,45 +132,46 @@ async def run_transcribe(ctx: JobContext) -> None:
     await ctx.progress(0.01, "Loading speech recognition")
     # One model at a time: a voice model left loaded from an earlier dub would sit beside Whisper.
     await asyncio.to_thread(unload_all_loaded_models)
-    await load_stt_model(stt, size)
+    try:
+        await load_stt_model(stt, size)
 
-    segments: list[dict] = []
-    detected: str | None = None
-    for index, (lo, hi) in enumerate(bounds):
-        ctx.check_cancel()
-        offset = lo / sr
-        window_fp = store.fingerprint(transcript_fp, lo, hi)
-        name = f"transcript_w{index}"
-        cached = store.artifact_valid(project, name, window_fp)
-        if cached is not None:
-            data = store.read_json(cached)
-        else:
-            await ctx.progress(index / len(bounds), f"Transcribing {_clock(offset)}–{_clock(hi / sr)}")
-            wav = folder / f"w{index}.wav"
-            await asyncio.to_thread(sf.write, str(wav), audio[lo:hi], sr)
-            try:
-                result = await stt.transcribe_timed(str(wav), language or detected, size, word_timestamps=False)
-            finally:
-                wav.unlink(missing_ok=True)
-            data = {
-                "language": result.language,
-                "segments": [_offset(seg.model_dump(), offset) for seg in result.segments],
-            }
-            out = store.write_json(folder / f"w{index}.json", data)
-            store.record_artifact(project, name, out, window_fp)
-            ctx.db.commit()
-        detected = detected or data.get("language")
-        segments.extend(data["segments"])
+        segments: list[dict] = []
+        detected: str | None = None
+        for index, (lo, hi) in enumerate(bounds):
+            ctx.check_cancel()
+            offset = lo / sr
+            window_fp = store.fingerprint(transcript_fp, lo, hi)
+            name = f"transcript_w{index}"
+            cached = store.artifact_valid(project, name, window_fp)
+            if cached is not None:
+                data = store.read_json(cached)
+            else:
+                await ctx.progress(index / len(bounds), f"Transcribing {_clock(offset)}–{_clock(hi / sr)}")
+                wav = folder / f"w{index}.wav"
+                await asyncio.to_thread(sf.write, str(wav), audio[lo:hi], sr)
+                try:
+                    result = await stt.transcribe_timed(str(wav), language or detected, size, word_timestamps=False)
+                finally:
+                    wav.unlink(missing_ok=True)
+                data = {
+                    "language": result.language,
+                    "segments": [_offset(seg.model_dump(), offset) for seg in result.segments],
+                }
+                out = store.write_json(folder / f"w{index}.json", data)
+                store.record_artifact(project, name, out, window_fp)
+                ctx.db.commit()
+            detected = detected or data.get("language")
+            segments.extend(data["segments"])
 
-    transcript = {"language": language or detected, "model": f"whisper-{size}", "segments": segments}
-    out = store.write_json(store.project_dir(project.id) / "transcript.json", transcript)
-    store.record_artifact(project, "transcript", out, transcript_fp)
-    if not project.source_language and detected:
-        project.detected_language = detected
-    ctx.db.commit()
-
-    # One model at a time: free Whisper before the next stage loads anything.
-    await asyncio.to_thread(stt.unload_model)
+        transcript = {"language": language or detected, "model": f"whisper-{size}", "segments": segments}
+        out = store.write_json(store.project_dir(project.id) / "transcript.json", transcript)
+        store.record_artifact(project, "transcript", out, transcript_fp)
+        if not project.source_language and detected:
+            project.detected_language = detected
+        ctx.db.commit()
+    finally:
+        # Waits for any other transcription using Whisper to finish before unloading it.
+        await asyncio.to_thread(unload_all_loaded_models)
     await ctx.progress(1.0)
 
 
@@ -249,14 +251,25 @@ def lines_from_cues(db, project, cues: list[subtitles.Cue], role: str, language:
         }
         for cue in cues
     ]
+    # Pair each cue with its row and order both the way replace_lines does (normalized times, stable).
+    order = sorted(range(len(rows)), key=lambda i: (rows[i]["start"], rows[i]["end"]))
+    rows = [rows[i] for i in order]
+    ordered_cues = [cues[i] for i in order]
     created = projects.replace_lines(db, project, rows)
     if role == "target" and language:
-        for line, cue in zip(created, sorted(cues, key=lambda c: (c.start, c.end))):
+        for line, cue in zip(created, ordered_cues, strict=True):
             row = projects.translation_for(db, line, language)
             row.text = cue.text
             row.origin = "srt"
             row.status = "ready"
     return len(created)
+
+
+MAX_SUBTITLE_BYTES = 5 * 1024**2
+
+
+def _read_cues(path: Path) -> list[subtitles.Cue]:
+    return subtitles.parse(path.read_text(encoding="utf-8-sig", errors="replace"))
 
 
 @stage("subtitles", "Reading subtitles")
@@ -273,8 +286,9 @@ async def run_subtitles(ctx: JobContext) -> None:
     if store.artifact_fingerprint(project, "lines") == fp:
         await ctx.progress(1.0)
         return
-    text = path.read_text(encoding="utf-8-sig", errors="replace")
-    cues = subtitles.parse(text)
+    if path.stat().st_size > MAX_SUBTITLE_BYTES:
+        raise StageError("The subtitle file is larger than 5 MB.", code="bad_subtitles")
+    cues = await asyncio.to_thread(_read_cues, path)
     if not cues:
         raise StageError("No subtitle cues were found in that file.", code="bad_subtitles")
     role = spec.get("role", "source")
