@@ -528,15 +528,27 @@ def test_deleting_a_line_deletes_its_take(client, tmp_path, fake_tts):
     assert _dub_generations() == 1 and not fitted.exists()
 
 
-def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path, fake_tts):
+def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path, fake_tts, monkeypatch):
+    import threading
+
     from backend.services.dub import export as dub_export
 
     rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
     pid, _ = _library_project(tmp_path, rows, ["Hola."])
     wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     out = tmp_path / "race.wav"
+    # Hold the first export mid-render until the second one is queued.
+    both_queued = threading.Event()
+    real_write = dub_export._write_wav24
+
+    def held_write(src, dest):
+        assert both_queued.wait(30)
+        real_write(src, dest)
+
+    monkeypatch.setattr(dub_export, "_write_wav24", held_write)
     first = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav", "output_path": str(out)})
     second = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav", "output_path": str(out)})
+    both_queued.set()
     jobs = [wait_job(client, r.json()["job"]["id"]) for r in (first, second)]
     assert [j["status"] for j in jobs] == ["done", "failed"] and jobs[1]["error_code"] == "exists"
 
@@ -579,3 +591,18 @@ def test_generation_never_downloads_an_engine(client, tmp_path, fake_tts, monkey
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     assert job["status"] == "failed" and job["error_code"] == "model_missing", job
     assert job["result"]["action"] == {"kind": "install_model", "model": "qwen-tts-1.7B"} and fake_tts == []
+
+
+def test_a_rejected_edit_batch_keeps_the_deleted_lines_take(client, tmp_path, fake_tts):
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}, {"start": 3.0, "end": 5.0, "text": "Bye."}]
+    pid, ids = _library_project(tmp_path, rows, ["Hola.", "Adiós."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    fitted = tmp_path / "dubs" / pid / "takes" / "es" / f"{ids[1]}.wav"
+    res = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True},
+                                                                      {"id": "nope", "start": 1.0}]})
+    assert res.status_code == 404
+    assert _dub_generations() == 2
+    assert fitted.exists()
+    res = client.patch(f"/dub/projects/{pid}/lines", json={"language": "../..", "edits": [{"id": ids[0],
+                                                                                           "translation": "x"}]})
+    assert res.status_code == 400

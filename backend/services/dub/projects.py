@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from ... import config
@@ -15,6 +17,8 @@ from ...database import DubExport, DubJob, DubLine, DubLineTranslation, DubProje
 from ...utils import media
 from . import jobs, store
 from .schemas import CONSENT_TEXT, DubLinesPatch, DubOptions, DubProjectCreate, DubProjectPatch
+
+logger = logging.getLogger(__name__)
 
 SPEAKER_COLORS = ["#6366f1", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"]
 LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
@@ -537,6 +541,8 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
     if any(e.translation is not None or e.allow_overlap is not None or e.accept_suggestion for e in body.edits):
         if not language:
             raise ProjectError("Say which language the translation edits are for.", code="language_required")
+    if language is not None and language not in (project.target_languages or []):
+        raise ProjectError("Pick one of the project's target languages.", code="language_required")
     by_id = {line.id: line for line in lines_of(db, project.id)}
     touched: list[DubLine] = []
     deleted: list[str] = []
@@ -673,12 +679,45 @@ def _delete_generations(db: Session, take_ids: list[str]) -> None:
 
 
 def _delete_line_takes(db: Session, project_id: str, rows: list[DubLineTranslation]) -> None:
-    """A removed line's takes: the generation, its audio and the fitted copies."""
-    _delete_generations(db, [row.generation_id for row in rows if row.generation_id])
-    root = store.dubs_root() / project_id / "takes"
+    """Schedule a removed line's takes (generation, audio, fitted copies) for deletion.
+
+    Nothing is deleted until the session commits, so an edit batch that fails
+    and rolls back keeps its takes. Fitted files resolve only inside the
+    project's takes folder.
+    """
+    root = (store.dubs_root() / project_id / "takes").resolve()
+    files = []
     for row in rows:
         for suffix in (".wav", ".fp"):
-            (root / row.language / f"{row.line_id}{suffix}").unlink(missing_ok=True)
+            path = (root / row.language / f"{row.line_id}{suffix}").resolve()
+            if path.is_relative_to(root) and path.parent != root:
+                files.append(path)
+    doomed = db.info.setdefault("dub_doomed_takes", {"generations": [], "files": []})
+    doomed["generations"].extend(row.generation_id for row in rows if row.generation_id)
+    doomed["files"].extend(files)
+    if not db.info.get("dub_doomed_hooked"):
+        db.info["dub_doomed_hooked"] = True
+        event.listen(db, "after_commit", _purge_doomed_takes)
+        event.listen(db, "after_rollback", lambda session: session.info.pop("dub_doomed_takes", None))
+
+
+def _purge_doomed_takes(session: Session) -> None:
+    doomed = session.info.pop("dub_doomed_takes", None)
+    if not doomed:
+        return
+    from ...database import session as db_session
+
+    other = db_session.SessionLocal()
+    try:
+        _delete_generations(other, doomed["generations"])
+        other.commit()
+    except Exception as exc:  # noqa: BLE001 - leftover takes are harmless; the edit already committed
+        other.rollback()
+        logger.warning("Couldn't delete removed dub takes: %s", exc)
+    finally:
+        other.close()
+    for path in doomed["files"]:
+        path.unlink(missing_ok=True)
 
 
 def _delete_takes_and_clones(db: Session, project_id: str, take_ids: list[str]) -> None:
