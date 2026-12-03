@@ -816,7 +816,10 @@
       "sourcePlaceholder": "Chọn phiên bản nguồn",
       "apply": "Áp dụng",
       "applying": "Đang áp dụng…"
-    }
+    },
+    "renderedIn": "rendered in {{time}}",
+    "rtfFaster": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, faster than real time. Includes loading the model when it had to load.",
+    "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
     "placeholder": {
@@ -830,7 +833,9 @@
       "generate": "Tạo giọng nói",
       "generating": "Đang tạo…",
       "selectFirst": "Hãy chọn một hồ sơ giọng trước",
-      "unsupportedProfile": "Không thể dùng hồ sơ giọng này với mô hình đã chọn"
+      "unsupportedProfile": "Không thể dùng hồ sơ giọng này với mô hình đã chọn",
+      "addToQueue_one": "Add to queue ({{count}} in progress)",
+      "addToQueue_other": "Add to queue ({{count}} in progress)"
     },
     "instruct": {
       "show": "Hiện hướng dẫn thể hiện",
@@ -857,6 +862,56 @@
       "tooltipInactive": "Nói đúng tính cách",
       "ariaLabelActive": "Đang nói đúng tính cách",
       "ariaLabelInactive": "Nói đúng tính cách"
+    },
+    "capabilities": {
+      "instructUnsupported": "{{engine}} doesn't follow delivery instructions, so they're turned off for this model.",
+      "cloningUnsupported": "{{engine}} can't use cloned voices. Pick one of its voices, or switch to a model that clones.",
+      "designUnsupported": "{{engine}} can't use designed voices. Switch to Qwen VoiceDesign to use this voice.",
+      "presetOtherEngine": "{{name}} is a built-in {{engine}} voice and only works with that model.",
+      "tagsReadAloud_one": "{{engine}} would read {{tags}} aloud instead of performing it.",
+      "tagsReadAloud_other": "{{engine}} would read {{tags}} aloud instead of performing them.",
+      "link": {
+        "instruct": "Models that follow instructions",
+        "tags": "Models that perform tags",
+        "cloning": "Models that clone voices",
+        "presets": "Models with built-in voices",
+        "design": "Models that design voices"
+      }
+    },
+    "tags": {
+      "label": "Insert a sound or style tag",
+      "hint": "Tags {{engine}} performs. Click one to insert it.",
+      "noneSupported": "{{engine}} doesn't perform tags. Any tag you type is read aloud as words.",
+      "readAloud": "would be read aloud"
+    },
+    "presetPicker": {
+      "label": "{{engine}} voice",
+      "placeholder": "Pick a {{engine}} voice",
+      "yourVoices": "Your voices",
+      "builtIn": "Add a built-in {{engine}} voice",
+      "added": "Added {{name}} to your voices",
+      "addFailed": "Couldn't add the voice",
+      "gender": {
+        "male": "male",
+        "female": "female"
+      }
+    },
+    "queue": {
+      "title": "Queue",
+      "summaryRunning_one": "{{count}} generating",
+      "summaryRunning_other": "{{count}} generating",
+      "summaryQueued_one": "{{count}} queued",
+      "summaryQueued_other": "{{count}} queued",
+      "summaryDone_one": "{{count}} done",
+      "summaryDone_other": "{{count}} done",
+      "clearFinished": "Clear finished",
+      "cancel": "Cancel",
+      "cancelFailed": "Couldn't cancel",
+      "loadingModel": "Loading model",
+      "generating": "Generating",
+      "failed": "Failed",
+      "done": "Done",
+      "cancelled": "Cancelled"
     }
   },
   "main": {
@@ -1445,6 +1500,14 @@
       "migrationFailed": "Chuyển mô hình thất bại",
       "migrationFailedGeneric": "Không chuyển được mô hình",
       "migrationConnectionLost": "Mất kết nối trong lúc chuyển"
+    },
+    "capabilityFilter": {
+      "instruct": "Showing voice models that follow delivery instructions.",
+      "tags": "Showing voice models that perform tags like [laugh].",
+      "cloning": "Showing voice models that clone a voice from a sample.",
+      "presets": "Showing voice models with built-in voices.",
+      "design": "Showing voice models that design a voice from a description.",
+      "showAll": "Show all models"
     }
   },
   "microphonePermission": {

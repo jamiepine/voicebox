@@ -46,6 +46,7 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
   const { toast } = useToast();
   const generation = useGeneration();
   const addPendingGeneration = useGenerationStore((state) => state.addPendingGeneration);
+  const addToQueue = useGenerationStore((state) => state.addToQueue);
   const { settings: genSettings } = useGenerationSettings();
   const maxChunkChars = genSettings?.max_chunk_chars ?? 800;
   const crossfadeMs = genSettings?.crossfade_ms ?? 50;
@@ -107,6 +108,7 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
 
       // Track this generation for SSE status updates
       addPendingGeneration(result.id);
+      addToQueue(result.id);
 
       // Reset form immediately — user can start typing again
       form.reset({

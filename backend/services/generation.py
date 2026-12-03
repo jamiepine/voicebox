@@ -152,7 +152,9 @@ async def run_generation(
                 db=bg_db,
             )
 
-        _record_generation_time(generation_id, time.monotonic() - started, bg_db)
+        _record_generation_time(
+            generation_id, time.monotonic() - started, bg_db, sample_rate=sample_rate
+        )
         await history.update_generation_status(
             generation_id=generation_id,
             status="completed",
@@ -206,14 +208,18 @@ def describe_generation_error(exc: BaseException, engine: str, model_size: Optio
     return f"{hint} ({str(exc).splitlines()[0] if str(exc).strip() else type(exc).__name__})"
 
 
-def _record_generation_time(generation_id: str, seconds: float, db) -> None:
-    """Store how long the run took. Timing is informational, so failures are only logged."""
+def _record_generation_time(
+    generation_id: str, seconds: float, db, *, sample_rate: Optional[int] = None
+) -> None:
+    """Store how long the run took and its sample rate. Both are informational, so failures are only logged."""
     from ..database import Generation as DBGeneration
 
     try:
         gen = db.query(DBGeneration).filter_by(id=generation_id).first()
         if gen is not None:
             gen.generation_seconds = round(seconds, 1)
+            if sample_rate:
+                gen.sample_rate = int(sample_rate)
             db.commit()
     except Exception:
         db.rollback()

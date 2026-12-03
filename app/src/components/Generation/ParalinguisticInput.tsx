@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils/cn';
 
 // ── Tag definitions ─────────────────────────────────────────────────
-const PARALINGUISTIC_TAGS = [
+export const PARALINGUISTIC_TAGS = [
   { tag: '[laugh]', label: 'laugh', emoji: '\u{1F602}' },
   { tag: '[chuckle]', label: 'chuckle', emoji: '\u{1F60F}' },
   { tag: '[gasp]', label: 'gasp', emoji: '\u{1F62E}' },

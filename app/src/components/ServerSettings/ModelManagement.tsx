@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import {
   ChevronDown,
   ChevronRight,
@@ -43,8 +44,10 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
 import type { ActiveDownloadTask, HuggingFaceModelInfo, ModelStatus } from '@/lib/api/types';
+import { useEngineCapabilities } from '@/lib/hooks/useEngineCapabilities';
 import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
 import { READINESS_QUERY_KEY } from '@/lib/hooks/useReadiness';
+import { type EngineCapabilityFilter, engineHas } from '@/lib/utils/engineCapabilities';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 
@@ -131,8 +134,9 @@ function formatBytes(bytes: number): string {
   return `${(bytes / k ** i).toFixed(1)} ${sizes[i]}`;
 }
 
-export function ModelManagement() {
+export function ModelManagement({ capability }: { capability?: EngineCapabilityFilter } = {}) {
   const { t } = useTranslation();
+  const engineCaps = useEngineCapabilities();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const platform = usePlatform();
@@ -413,7 +417,7 @@ export function ModelManagement() {
     setDetailOpen(true);
   };
 
-  const voiceModels =
+  const allVoiceModels =
     modelStatus?.models.filter(
       (m) =>
         m.model_name.startsWith('qwen-tts') ||
@@ -425,15 +429,29 @@ export function ModelManagement() {
         m.model_name.startsWith('kokoro') ||
         m.model_name.startsWith('omnivoice'),
     ) ?? [];
+  // A capability filter (from the Generate box's "which engines can?" links)
+  // narrows the list to voice models whose engine has it.
+  const capabilityModelNames = capability
+    ? new Set(
+        [...engineCaps.values()]
+          .filter((caps) => engineHas(caps, capability))
+          .flatMap((caps) => caps.models.map((m) => m.model_name)),
+      )
+    : null;
+  const voiceModels = capabilityModelNames
+    ? allVoiceModels.filter((m) => capabilityModelNames.has(m.model_name))
+    : allVoiceModels;
   const whisperModels = modelStatus?.models.filter((m) => m.model_name.startsWith('whisper')) ?? [];
   const llmModels = modelStatus?.models.filter((m) => m.model_name.startsWith('qwen3-')) ?? [];
 
   // Build sections
-  const sections: { label: string; models: ModelStatus[] }[] = [
-    { label: t('models.sections.voiceGeneration'), models: voiceModels },
-    { label: t('models.sections.transcription'), models: whisperModels },
-    { label: t('models.sections.languageModels'), models: llmModels },
-  ];
+  const sections: { label: string; models: ModelStatus[] }[] = capability
+    ? [{ label: t('models.sections.voiceGeneration'), models: voiceModels }]
+    : [
+        { label: t('models.sections.voiceGeneration'), models: voiceModels },
+        { label: t('models.sections.transcription'), models: whisperModels },
+        { label: t('models.sections.languageModels'), models: llmModels },
+      ];
 
   // Get detail modal state for selected model
   const selectedState = selectedModel ? getModelState(selectedModel) : null;
@@ -541,6 +559,16 @@ export function ModelManagement() {
         </div>
       ) : modelStatus ? (
         <div className="flex-1 min-h-0 overflow-y-auto space-y-6 pb-6">
+          {capability && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm">
+              <span>{t(`models.capabilityFilter.${capability}`)}</span>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
+                <Link to="/models" search={{}}>
+                  {t('models.capabilityFilter.showAll')}
+                </Link>
+              </Button>
+            </div>
+          )}
           {sections.map((section) => (
             <div key={section.label}>
               <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1 px-1">

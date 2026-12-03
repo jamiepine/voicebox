@@ -189,6 +189,8 @@ def _migrate_generations(engine, inspector, tables: set[str]) -> None:
         )
     if "generation_seconds" not in columns:
         _add_column(engine, "generations", "generation_seconds FLOAT", "generation_seconds")
+    if "sample_rate" not in columns:
+        _add_column(engine, "generations", "sample_rate INTEGER", "sample_rate")
 
 
 def _migrate_effect_presets(engine, inspector, tables: set[str]) -> None:

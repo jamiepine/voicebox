@@ -46,6 +46,10 @@ import { VoicesTab } from '@/components/VoicesTab/VoicesTab';
 import { useGlobalShortcuts } from '@/lib/hooks/useGlobalShortcuts';
 import { useGenerationProgress } from '@/lib/hooks/useGenerationProgress';
 import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
+import {
+  type EngineCapabilityFilter,
+  isEngineCapabilityFilter,
+} from '@/lib/utils/engineCapabilities';
 import { MODEL_DISPLAY_NAMES, useRestoreActiveTasks } from '@/lib/hooks/useRestoreActiveTasks';
 
 // Simple platform check that works in both web and Tauri
@@ -204,6 +208,8 @@ const modelsRoute = createRoute({
       keywords: ['download', 'install', 'engines', 'weights', 'whisper', 'qwen'],
     },
   },
+  validateSearch: (search: Record<string, unknown>): { capability?: EngineCapabilityFilter } =>
+    isEngineCapabilityFilter(search.capability) ? { capability: search.capability } : {},
 });
 
 // Settings layout route (parent for sub-tabs)
