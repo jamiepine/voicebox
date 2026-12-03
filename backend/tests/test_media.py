@@ -1,0 +1,171 @@
+"""Tests for backend.utils.media: probe, extract, mux with a bit-identical video stream."""
+
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import soundfile as sf
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from backend.utils import ffmpeg as ffmpeg_util
+from backend.utils import media
+
+HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
+needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
+
+
+def _make_video(path: Path, seconds: float = 3.0, audio: bool = True) -> Path:
+    cmd = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", f"testsrc=size=160x120:rate=25:duration={seconds}",
+    ]
+    if audio:
+        cmd += ["-f", "lavfi", "-i", f"sine=frequency=330:sample_rate=44100:duration={seconds}"]
+    cmd += ["-c:v", "mpeg4", "-q:v", "5"]
+    if audio:
+        cmd += ["-c:a", "aac", "-b:a", "96k", "-shortest"]
+    cmd.append(str(path))
+    subprocess.run(cmd, check=True)
+    return path
+
+
+def _tone_wav(path: Path, seconds: float, sr: int = 48000) -> Path:
+    import numpy as np
+
+    t = np.arange(int(seconds * sr)) / sr
+    sf.write(path, (0.2 * np.sin(2 * np.pi * 440 * t)).astype("float32"), sr)
+    return path
+
+
+def _streams(path: Path) -> list[dict]:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-print_format", "json", "-show_streams", str(path)],
+        check=True, capture_output=True,
+    ).stdout
+    return json.loads(out)["streams"]
+
+
+def test_bundled_dir_wins_over_path(tmp_path, monkeypatch):
+    fake = tmp_path / ("ffmpeg.exe" if sys.platform == "win32" else "ffmpeg")
+    fake.write_text("")
+    monkeypatch.setenv("VOICEBOX_FFMPEG_DIR", str(tmp_path))
+    assert ffmpeg_util.find_ffmpeg("ffmpeg") == str(fake)
+
+
+def test_frozen_build_looks_next_to_the_server(tmp_path, monkeypatch):
+    fake = tmp_path / ("ffprobe.exe" if sys.platform == "win32" else "ffprobe")
+    fake.write_text("")
+    monkeypatch.delenv("VOICEBOX_FFMPEG_DIR", raising=False)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "voicebox-server"))
+    assert ffmpeg_util.find_ffmpeg("ffprobe") == str(fake)
+
+
+def test_missing_ffmpeg_raises_media_error(monkeypatch):
+    monkeypatch.setattr(media, "find_ffmpeg", lambda name="ffmpeg": None)
+    with pytest.raises(media.MediaError) as exc:
+        media.require()
+    assert exc.value.code == "ffmpeg_missing"
+
+
+def test_language_tags():
+    assert media.language_tag("es") == "spa"
+    assert media.language_tag("ja") == "jpn"
+    assert media.language_tag("pt-BR") == "por"
+    assert media.language_tag(None) is None
+    assert media.container_for("a.MOV") == ".mov"
+    assert media.container_for("a.webm") == ".mp4"
+
+
+@needs_ffmpeg
+def test_probe_video(tmp_path):
+    info = media.probe(_make_video(tmp_path / "v.mp4"))
+    assert info.has_video and info.video.codec == "mpeg4"
+    assert info.video.width == 160 and info.video.fps == 25.0
+    assert len(info.audio) == 1 and info.audio[0].codec == "aac"
+    assert 2.9 < info.duration < 3.2
+    assert not info.web_playable
+    assert media.MediaInfo.from_dict(info.to_dict()) == info
+
+
+@needs_ffmpeg
+def test_probe_refuses_video_without_audio(tmp_path):
+    with pytest.raises(media.MediaError) as exc:
+        media.probe(_make_video(tmp_path / "silent.mp4", audio=False))
+    assert exc.value.code == "no_audio"
+
+
+@needs_ffmpeg
+def test_probe_missing_file(tmp_path):
+    with pytest.raises(media.MediaError) as exc:
+        media.probe(tmp_path / "nope.mp4")
+    assert exc.value.code == "not_found"
+
+
+@needs_ffmpeg
+def test_extract_audio_mono_16k(tmp_path):
+    src = _make_video(tmp_path / "v.mp4")
+    out = media.extract_audio(src, tmp_path / "a.wav", sample_rate=16000, channels=1)
+    info = sf.info(out)
+    assert info.samplerate == 16000 and info.channels == 1
+    assert 2.9 < info.duration < 3.2
+    assert not list(tmp_path.glob(".*partial*"))
+
+
+@needs_ffmpeg
+def test_extract_audio_window(tmp_path):
+    src = _make_video(tmp_path / "v.mp4")
+    out = media.extract_audio(src, tmp_path / "w.wav", sample_rate=48000, channels=2, start=1.0, duration=1.0)
+    info = sf.info(out)
+    assert info.channels == 2 and abs(info.duration - 1.0) < 0.05
+
+
+@needs_ffmpeg
+def test_mux_copies_video_bit_for_bit_and_tags_audio(tmp_path):
+    src = _make_video(tmp_path / "v.mp4")
+    dub = _tone_wav(tmp_path / "dub.wav", 3.0)
+    info = media.probe(src)
+    out = media.mux_dub(
+        src,
+        [
+            media.AudioTrack(language="es", title="Spanish (dub)", path=dub, default=True),
+            media.AudioTrack(language="en", title="Original", source_stream=info.audio[0]),
+        ],
+        tmp_path / "out.mp4",
+    )
+    assert media.video_stream_hash(out) == media.video_stream_hash(src)
+    audio = [s for s in _streams(out) if s["codec_type"] == "audio"]
+    assert [a["tags"]["language"] for a in audio] == ["spa", "eng"]
+    assert audio[0]["disposition"]["default"] == 1
+    assert audio[1]["disposition"]["default"] == 0
+    assert audio[0]["codec_name"] == "aac"
+    assert not list(tmp_path.glob(".*partial*"))
+
+
+@needs_ffmpeg
+def test_mux_failure_leaves_no_partial_file(tmp_path):
+    src = _make_video(tmp_path / "v.mp4")
+    bogus = tmp_path / "not-audio.wav"
+    bogus.write_text("nope")
+    with pytest.raises(media.MediaError):
+        media.mux_dub(src, [media.AudioTrack(language="es", title="x", path=bogus)], tmp_path / "out.mp4")
+    assert not (tmp_path / "out.mp4").exists()
+    assert not list(tmp_path.glob(".*partial*"))
+
+
+@needs_ffmpeg
+def test_thumbnail(tmp_path):
+    src = _make_video(tmp_path / "v.mp4")
+    thumb = media.thumbnail(src, tmp_path / "t.jpg", at=0.5, width=80)
+    assert thumb is not None and thumb.stat().st_size > 0
+
+
+def test_free_space_check(tmp_path):
+    media.ensure_free_space(tmp_path, 1)
+    with pytest.raises(media.MediaError) as exc:
+        media.ensure_free_space(tmp_path / "missing" / "dir", 10**18)
+    assert exc.value.code == "disk_full"
