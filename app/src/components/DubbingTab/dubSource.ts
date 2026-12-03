@@ -1,4 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { usePlatform } from '@/platform/PlatformContext';
+import type { Platform } from '@/platform/types';
+import { isLocalServerUrl, useServerStore } from '@/stores/serverStore';
 
 export const DUB_MEDIA_EXTENSIONS = [
   'mp4',
@@ -38,70 +41,61 @@ export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
-export async function pickNativeMedia(title: string): Promise<DubSource | null> {
-  const { open } = await import('@tauri-apps/plugin-dialog');
-  const picked = await open({
-    title,
-    multiple: false,
-    directory: false,
-    filters: [{ name: 'Media', extensions: [...DUB_MEDIA_EXTENSIONS] }],
-  });
-  if (!picked || Array.isArray(picked)) return null;
-  return { kind: 'path', path: picked, name: baseName(picked) };
+const MEDIA_FILTERS = [{ name: 'Media', extensions: [...DUB_MEDIA_EXTENSIONS] }];
+
+/**
+ * Native file paths only help when the server reads the same disk: the desktop
+ * app talking to a backend on this machine. Otherwise media is uploaded and
+ * exports are downloaded.
+ */
+export function useDubNativeFiles(): boolean {
+  const platform = usePlatform();
+  const serverUrl = useServerStore((s) => s.serverUrl);
+  return platform.metadata.isTauri && isLocalServerUrl(serverUrl);
 }
 
-export async function pickNativeSavePath(
+export async function pickNativeMedia(
+  platform: Platform,
+  title: string,
+): Promise<DubSource | null> {
+  const picked = await platform.filesystem.pickFile(title, MEDIA_FILTERS);
+  return picked ? { kind: 'path', path: picked, name: baseName(picked) } : null;
+}
+
+export function pickNativeSavePath(
+  platform: Platform,
   defaultName: string,
   extension: string,
 ): Promise<string | null> {
-  const { save } = await import('@tauri-apps/plugin-dialog');
-  return save({
-    defaultPath: defaultName,
-    filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
-  });
+  return platform.filesystem.pickSavePath(defaultName, [
+    { name: extension.toUpperCase(), extensions: [extension] },
+  ]);
 }
 
 /**
- * In the desktop app the webview handles file drops itself and reports paths,
- * so dropped media is read from disk instead of uploaded.
+ * In the desktop app the webview handles file drops itself and reports paths;
+ * the browser delivers drops as DOM events, so this does nothing there.
  */
 export function useNativeFileDrop(
-  enabled: boolean,
-  onDrop: (source: DubSource) => void,
+  onDrop: (path: string | null) => void,
   onHover?: (hovering: boolean) => void,
 ) {
+  const platform = usePlatform();
   const dropRef = useRef(onDrop);
   const hoverRef = useRef(onHover);
   dropRef.current = onDrop;
   hoverRef.current = onHover;
 
-  useEffect(() => {
-    if (!enabled) return;
-    let unlisten: (() => void) | undefined;
-    let cancelled = false;
-    import('@tauri-apps/api/webview')
-      .then(({ getCurrentWebview }) =>
-        getCurrentWebview().onDragDropEvent((event) => {
-          const payload = event.payload;
-          if (payload.type === 'enter' || payload.type === 'over') {
-            hoverRef.current?.(true);
-          } else if (payload.type === 'leave') {
-            hoverRef.current?.(false);
-          } else if (payload.type === 'drop') {
-            hoverRef.current?.(false);
-            const path = payload.paths.find((p) => isDubMedia(p));
-            if (path) dropRef.current({ kind: 'path', path, name: baseName(path) });
-          }
-        }),
-      )
-      .then((fn) => {
-        if (cancelled) fn();
-        else unlisten = fn;
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-      unlisten?.();
-    };
-  }, [enabled]);
+  useEffect(
+    () =>
+      platform.filesystem.subscribeToFileDrops((event) => {
+        if (event.type === 'hover') hoverRef.current?.(true);
+        else if (event.type === 'leave') hoverRef.current?.(false);
+        else {
+          hoverRef.current?.(false);
+          dropRef.current(event.paths.find((p) => isDubMedia(p)) ?? null);
+        }
+      }),
+    [platform],
+  );
 }
