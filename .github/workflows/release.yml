@@ -110,27 +110,58 @@ jobs:
       - name: Install dependencies
         run: bun install
 
-      # LGPL ffmpeg/ffprobe sidecars (tauri.conf.json externalBin). macOS builds
-      # FFmpeg + LAME from source (a few minutes, cached by script hash);
-      # Windows downloads BtbN's static LGPL build. See scripts/fetch_ffmpeg.py.
+      # LGPL ffmpeg/ffprobe sidecars (tauri.conf.json externalBin), built from
+      # the FFmpeg + LAME source tarballs with a minimal configure (a few
+      # minutes, cached by script hash). Windows builds under MSYS2 MINGW64.
+      # See scripts/fetch_ffmpeg.py.
       - name: Install nasm (macOS Intel)
         if: matrix.platform == 'macos-15-intel'
         run: brew install nasm
 
-      - name: Cache ffmpeg build
-        uses: actions/cache@v4
+      - name: Setup MSYS2 (Windows ffmpeg build)
+        if: matrix.platform == 'windows-latest'
+        uses: msys2/setup-msys2@v2
         with:
-          path: ~/.cache/voicebox-ffmpeg
-          key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/fetch_ffmpeg.py') }}
+          msystem: MINGW64
+          update: false
+          install: >-
+            mingw-w64-x86_64-gcc
+            make
+            nasm
+            pkgconf
+            diffutils
+            python
 
-      - name: Fetch LGPL ffmpeg sidecars
+      - name: Resolve ffmpeg target and cache dir
         shell: bash
         run: |
           set -euo pipefail
           TRIPLE=$(echo "${{ matrix.args }}" | sed -n 's/.*--target \([a-z0-9_-]*\).*/\1/p')
           TRIPLE=${TRIPLE:-$(rustc --print host-tuple)}
           echo "FFMPEG_TRIPLE=$TRIPLE" >> "$GITHUB_ENV"
-          python scripts/fetch_ffmpeg.py "$TRIPLE" --cache-dir ~/.cache/voicebox-ffmpeg
+          # A workspace-relative cache dir means the same folder to actions/cache
+          # and to MSYS2, whose ~ is not the Windows home.
+          echo "FFMPEG_CACHE=.ffmpeg-cache" >> "$GITHUB_ENV"
+
+      - name: Cache ffmpeg build
+        uses: actions/cache@v4
+        with:
+          path: .ffmpeg-cache
+          key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/fetch_ffmpeg.py') }}
+
+      - name: Build LGPL ffmpeg sidecars (macOS)
+        if: matrix.platform != 'windows-latest'
+        run: |
+          python scripts/fetch_ffmpeg.py "$FFMPEG_TRIPLE" --cache-dir "$FFMPEG_CACHE"
+          ls -la tauri/src-tauri/binaries/
+
+      # Falls back to BtbN's static LGPL build only if asked
+      # (--method btbn: ~270 MB, LGPL-3.0).
+      - name: Build LGPL ffmpeg sidecars (Windows, MSYS2 MINGW64)
+        if: matrix.platform == 'windows-latest'
+        shell: msys2 {0}
+        run: |
+          python scripts/fetch_ffmpeg.py "$FFMPEG_TRIPLE" --cache-dir "$FFMPEG_CACHE"
           ls -la tauri/src-tauri/binaries/
 
       # Imports onnxruntime + python_stretch inside the frozen sidecar and runs
