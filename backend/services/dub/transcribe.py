@@ -97,7 +97,7 @@ async def _input_audio(ctx: JobContext, project) -> tuple[Path, str]:
 
 @stage("transcribe", "Transcribing")
 async def run_transcribe(ctx: JobContext) -> None:
-    from ...backends import WHISPER_HF_REPOS, get_stt_backend, load_stt_model
+    from ...backends import WHISPER_HF_REPOS, get_stt_backend, load_stt_model, unload_all_loaded_models
 
     project = ctx.project()
     options = projects.options_of(project)
@@ -129,6 +129,8 @@ async def run_transcribe(ctx: JobContext) -> None:
     folder.mkdir(exist_ok=True)
 
     await ctx.progress(0.01, "Loading speech recognition")
+    # One model at a time: a voice model left loaded from an earlier dub would sit beside Whisper.
+    await asyncio.to_thread(unload_all_loaded_models)
     await load_stt_model(stt, size)
 
     segments: list[dict] = []
