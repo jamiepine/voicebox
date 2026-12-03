@@ -365,6 +365,17 @@ class ApiClient {
     return this.request<HistoryResponse>(`/history/${generationId}`);
   }
 
+  /** Like getGeneration, but resolves to null when the take no longer exists (404). Other failures still throw. */
+  async findGeneration(generationId: string): Promise<HistoryResponse | null> {
+    const response = await fetch(`${this.getBaseUrl()}/history/${generationId}`);
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: response.statusText }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+    return response.json();
+  }
+
   async deleteGeneration(generationId: string): Promise<void> {
     await this.request<void>(`/history/${generationId}`, {
       method: 'DELETE',
