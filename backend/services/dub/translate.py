@@ -23,6 +23,7 @@ import logging
 import re
 import unicodedata
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from ...database import DubLine, DubLineTranslation, DubProject
@@ -419,12 +420,11 @@ async def translate_lines(
             try:
                 got = await _ask(backend, size, system, request, wanted, _max_tokens(request_lines, budgets), sources)
                 answers.update(got)
-                for key in got:
+                for key in wanted:  # the provider answered; any earlier exception no longer applies
                     line_errors.pop(key, None)
             except Exception as exc:  # noqa: BLE001 - recorded per line
                 error = redact_secrets(str(exc) or exc.__class__.__name__)
                 logger.warning("Translation batch failed: %s", error)
-                errors.append(error)
                 for key in wanted:
                     line_errors[key] = error
                 if not split:
@@ -471,6 +471,8 @@ async def translate_lines(
             else:
                 if not shorten:
                     row.status = "failed"
+                if ids[line.id] in line_errors:
+                    errors.append(line_errors[ids[line.id]])
                 row.error = line_errors.get(ids[line.id]) or ("The model didn't return a shorter version of this line." if shorten
                                       else "The model's reply didn't include this line, or didn't line up with it.")
                 failed += 1
@@ -632,21 +634,31 @@ def plan_paste(db: Session, project: DubProject, language: str, text: str) -> di
 
 
 def apply_paste(db: Session, project: DubProject, language: str, text: str, origin: str = "paste") -> dict:
-    """Write a paste plan. A line locked or edited since the plan was made keeps its text."""
+    """Write a paste plan. A line locked or edited since the plan was made keeps its text.
+
+    The write lock is taken before the lines are rechecked, so a concurrent edit
+    either commits before the check (and is kept) or waits until paste commits.
+    """
     plan = plan_paste(db, project, language, text)
+    # A no-op write takes SQLite's write lock for this transaction.
+    db.execute(update(DubProject).where(DubProject.id == project.id).values(updated_at=DubProject.updated_at))
     by_id = {line.id: line for line in projects.lines_of(db, project.id)}
+    existing = projects.translations_of(db, project.id, language)
     applied = skipped = 0
     for row in plan["rows"]:
         if not row["applies"]:
             continue
         line = by_id[row["line_id"]]
-        translation = projects.translation_for(db, line, language)
         db.refresh(line)
-        if translation.id is not None:
+        translation = existing.get(line.id)
+        if translation is not None:
             db.refresh(translation)
-        if line.locked or (translation.text or "") != (row["before"] or ""):
+        current = translation.text if translation is not None else ""
+        if line.locked or (current or "") != (row["before"] or ""):
             skipped += 1
             continue
+        if translation is None:
+            translation = projects.translation_for(db, line, language)
         translation.text = row["after"]
         translation.origin = origin
         translation.status = "ready" if row["after"] else "none"

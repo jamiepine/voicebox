@@ -490,3 +490,41 @@ def test_each_line_keeps_its_own_provider_error(client, llm):
     rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert rows[0]["translation"]["error"] == "first line broke"
     assert "didn't include" in rows[1]["translation"]["error"]
+
+
+def test_a_recovered_provider_error_is_not_reported(client, llm):
+    pid, _ = _project(_rows(1))
+
+    def flaky(payload):
+        raise RuntimeError("temporary 503")
+
+    def empty(payload):
+        return json.dumps({"translations": []})
+
+    llm.script = [flaky, empty, empty]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "done", job
+    row = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"]
+    assert row["status"] == "failed"
+    assert "503" not in row["error"]
+
+
+def test_skipped_paste_creates_no_translation_row(client, monkeypatch):
+    from backend.database import DubLine
+    from backend.database import session as db_session
+
+    pid, ids = _project(_rows(1))
+    real_plan = translate.plan_paste
+
+    def plan_then_lock(db, project, language, text):
+        plan = real_plan(db, project, language, text)
+        other = db_session.SessionLocal()
+        other.get(DubLine, ids[0]).locked = True
+        other.commit()
+        other.close()
+        return plan
+
+    monkeypatch.setattr(translate, "plan_paste", plan_then_lock)
+    res = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": "Uno", "preview": False}).json()
+    assert res["skipped"] == 1
+    assert client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"] is None
