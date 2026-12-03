@@ -581,6 +581,31 @@ def test_publish_without_hard_links_still_never_replaces(tmp_path, monkeypatch):
     assert out.read_bytes() == b"new" and not tmp.exists()
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="exercises the renameat2 path")
+def test_publish_reports_a_real_rename_failure(tmp_path, monkeypatch):
+    import ctypes
+    import errno
+
+    from backend.services.dub import export as dub_export
+
+    def no_links(src, dst):
+        raise OSError("hard links not supported")
+
+    class Libc:
+        def renameat2(self, *args):
+            ctypes.set_errno(errno.ENOSPC)
+            return -1
+
+    monkeypatch.setattr(dub_export.os, "link", no_links)
+    monkeypatch.setattr(ctypes, "CDLL", lambda *args, **kwargs: Libc())
+    tmp, out = tmp_path / "b.partial.wav", tmp_path / "b.wav"
+    tmp.write_bytes(b"new")
+    with pytest.raises(dub_export.ExportError) as caught:
+        dub_export.publish(tmp, out, overwrite=False)
+    assert caught.value.code == "write_failed"
+    assert not out.exists()
+
+
 def test_a_stuck_fitted_file_does_not_fail_a_committed_delete(client, tmp_path, fake_tts, monkeypatch):
     from pathlib import Path
 
