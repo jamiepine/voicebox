@@ -268,6 +268,7 @@ async def list_generations(
             is_favorited=bool(generation.is_favorited),
             created_at=generation.created_at,
             generation_seconds=generation.generation_seconds,
+            sample_rate=generation.sample_rate,
             versions=versions,
             active_version_id=active_version_id,
         ))

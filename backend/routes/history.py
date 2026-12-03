@@ -112,6 +112,7 @@ async def get_generation(
         is_favorited=bool(gen.is_favorited),
         created_at=gen.created_at,
         generation_seconds=gen.generation_seconds,
+        sample_rate=gen.sample_rate,
         queue_position=get_queue_position(gen.id),
     )
 

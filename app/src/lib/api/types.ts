@@ -48,6 +48,24 @@ export interface PresetVoice {
   language: string;
 }
 
+/** What one TTS engine can do (GET /engines). */
+export interface EngineCapabilities {
+  engine: string;
+  display_name: string;
+  models: {
+    model_name: string;
+    display_name: string;
+    /** Null for engines with a single model. */
+    model_size: string | null;
+    languages: string[];
+  }[];
+  instruct: boolean;
+  instruct_style: 'prose' | 'attributes' | null;
+  paralinguistic_tags: string[];
+  voice_types: ('cloned' | 'preset' | 'designed')[];
+  unavailable_reason: string | null;
+}
+
 /** What Voicebox reads from a voice description (backend services/voice_design.py). */
 export interface VoiceDesignAttributes {
   gender: string | null;
@@ -144,6 +162,8 @@ export interface GenerationResponse {
   generation_seconds?: number | null;
   /** Jobs ahead of this one in the generation queue; 0 while running. */
   queue_position?: number | null;
+  /** Sample rate of the rendered audio in Hz. */
+  sample_rate?: number | null;
 }
 
 export interface HistoryQuery {

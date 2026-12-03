@@ -85,6 +85,8 @@ class Generation(Base):
     # Seconds the last successful run took, from leaving the queue to saved
     # audio (includes loading the model when it had to be loaded).
     generation_seconds = Column(Float, nullable=True)
+    # Sample rate of the engine's output for the last successful run, in Hz.
+    sample_rate = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
 

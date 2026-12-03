@@ -61,9 +61,10 @@ import {
   useImportGeneration,
 } from '@/lib/hooks/useHistory';
 import { cn } from '@/lib/utils/cn';
-import { formatDate, formatDuration, formatElapsed, formatEngineName } from '@/lib/utils/format';
+import { formatDate, formatDuration, formatEngineName } from '@/lib/utils/format';
 import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import { RenderMetadata } from './RenderMetadata';
 
 const isRunning = (g: HistoryResponse) => g.status === 'loading_model' || g.status === 'generating';
 
@@ -702,24 +703,21 @@ export function HistoryTable() {
                     </div>
 
                     {/* Left side - Meta information */}
-                    <div className="flex flex-col gap-1.5 w-48 shrink-0 justify-center">
+                    <div className="flex flex-col gap-1 w-48 shrink-0 justify-center">
                       <div className="font-medium text-sm truncate" title={gen.profile_name}>
                         {gen.profile_name}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">{gen.language}</span>
-                        <span className="text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>{gen.language}</span>
+                        <span className="truncate">
                           {formatEngineName(gen.engine, gen.model_size)}
                         </span>
-                        {isFailed ? (
-                          <span className="text-xs text-destructive">Failed</span>
-                        ) : !isGenerating ? (
-                          <span className="text-xs text-muted-foreground">
-                            {formatDuration(gen.duration ?? 0)}
-                          </span>
-                        ) : null}
+                        {isFailed && <span className="text-destructive">Failed</span>}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs text-muted-foreground truncate">
+                        {formatDate(gen.created_at)}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">
                         {isInProgress ? (
                           <span className="text-accent">
                             {gen.status === 'loading_model'
@@ -728,17 +726,13 @@ export function HistoryTable() {
                                 ? t('history.queued', { count: gen.queue_position ?? 0 })
                                 : 'Generating...'}
                           </span>
-                        ) : (
-                          <>
-                            {formatDate(gen.created_at)}
-                            {gen.generation_seconds != null && (
-                              <span title={t('history.tookHint')}>
-                                {' · '}
-                                {t('history.took', { time: formatElapsed(gen.generation_seconds) })}
-                              </span>
-                            )}
-                          </>
-                        )}
+                        ) : !isFailed ? (
+                          <RenderMetadata
+                            duration={gen.duration ?? 0}
+                            renderSeconds={gen.generation_seconds}
+                            sampleRate={gen.sample_rate}
+                          />
+                        ) : null}
                       </div>
                     </div>
 

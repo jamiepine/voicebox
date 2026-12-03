@@ -62,14 +62,37 @@ async def generate_speech_endpoint(
     data: models.GenerationRequest,
     db: Session = Depends(get_db),
 ):
-    """Generate speech from text using a voice profile."""
-    return await generate_speech(data, db)
+    """Generate speech from text using a voice profile.
+
+    A control the chosen engine can't honour (instruct, a language it doesn't
+    speak, personality on a voice without one) is refused with a 400 that
+    names the fix, rather than dropped.
+    """
+    return await generate_speech(data, db, strict_controls=True)
+
+
+def _check_controls(data: models.GenerationRequest, profile, engine: str, model_size) -> None:
+    from ..services.engine_capabilities import check_generation_controls
+
+    try:
+        check_generation_controls(
+            engine=engine,
+            model_size=model_size,
+            language=data.language,
+            instruct=data.instruct,
+            personality=data.personality,
+            profile=profile,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 async def generate_speech(
     data: models.GenerationRequest,
     db: Session,
     source: "models.GenerationSource | None" = None,
+    *,
+    strict_controls: bool = False,
 ):
     task_manager = get_task_manager()
     generation_id = str(uuid.uuid4())
@@ -87,6 +110,9 @@ async def generate_speech(
         raise HTTPException(status_code=400, detail=str(e))
 
     model_size = (data.model_size or "1.7B") if engine_has_model_sizes(engine) else None
+
+    if strict_controls:
+        _check_controls(data, profile, engine, model_size)
 
     if data.require_downloaded:
         from ..services.readiness import require_speech_model_downloaded
@@ -364,8 +390,9 @@ async def stream_speech(
         profiles.validate_profile_engine(profile, engine)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    tts_model = get_tts_backend_for_engine(engine)
     model_size = data.model_size or "1.7B"
+    _check_controls(data, profile, engine, model_size)
+    tts_model = get_tts_backend_for_engine(engine)
 
     await ensure_model_cached_or_raise(engine, model_size)
     await load_engine_model(engine, model_size)

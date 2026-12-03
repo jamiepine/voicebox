@@ -9,6 +9,7 @@ import type {
   EffectConfig,
   EffectPresetCreate,
   EffectPresetResponse,
+  EngineCapabilities,
   GenerationExportFormat,
   GenerationRequest,
   GenerationResponse,
@@ -152,6 +153,10 @@ class ApiClient {
 
   async listPresetVoices(engine: string): Promise<{ engine: string; voices: PresetVoice[] }> {
     return this.request<{ engine: string; voices: PresetVoice[] }>(`/profiles/presets/${engine}`);
+  }
+
+  async listEngines(): Promise<{ engines: EngineCapabilities[] }> {
+    return this.request<{ engines: EngineCapabilities[] }>('/engines');
   }
 
   async listDesignStartingPoints(): Promise<{ starting_points: DesignStartingPoint[] }> {
