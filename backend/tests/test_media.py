@@ -218,9 +218,12 @@ def test_cover_art_is_never_taken_for_the_video(tmp_path, monkeypatch):
 
     # FFmpeg's lowercase "v" would also match a cover placed first; every video map uses "V".
     seen = []
-    monkeypatch.setattr(
-        media, "_run", lambda cmd, *a, **k: seen.append(cmd) or (_ for _ in ()).throw(media.MediaError("stop"))
-    )
+
+    def stop(cmd, *args, **kwargs):
+        seen.append(cmd)
+        raise media.MediaError("stop")
+
+    monkeypatch.setattr(media, "_run", stop)
     with pytest.raises(media.MediaError):
         media.mux_dub(src, [media.AudioTrack(language="es", title="Dub", path=dub)], tmp_path / "x.mp4")
     assert "0:V:0" in seen[0]
