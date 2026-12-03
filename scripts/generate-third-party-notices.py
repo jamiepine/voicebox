@@ -77,7 +77,7 @@ APPLE_SILICON_PACKAGES = [
 ]
 
 
-def ffmpeg_components():
+def ffmpeg_components() -> list[tuple[str, str, str, str]]:
     """The desktop app's FFmpeg sidecars, from the pins in scripts/fetch_ffmpeg.py."""
     spec = importlib.util.spec_from_file_location("fetch_ffmpeg", ROOT / "scripts" / "fetch_ffmpeg.py")
     pins = importlib.util.module_from_spec(spec)
@@ -196,7 +196,8 @@ def ffmpeg_section() -> list[str]:
         "",
         "The desktop installers ship `ffmpeg` and `ffprobe` as separate executables, built",
         "from source with an LGPL configuration (no `--enable-gpl`, no `--enable-nonfree`).",
-        "`FFMPEG-NOTICE.txt`, installed next to them, records the exact configure line.",
+        "`FFMPEG-NOTICE.txt` in the app's resource folder (`Contents/Resources` on macOS,",
+        "the install folder on Windows and Linux) records the exact configure line.",
         "",
         table(ffmpeg_components()),
         "",
