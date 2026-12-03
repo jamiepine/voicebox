@@ -21,16 +21,19 @@ export function useGenerationQueue() {
   const removeFromQueue = useGenerationStore((s) => s.removeFromQueue);
   const results = useQueries({
     queries: queueIds.map((id) => ({
-      queryKey: ['history', id],
-      queryFn: () => apiClient.getGeneration(id),
-      refetchInterval: (q: { state: { data?: HistoryResponse } }) =>
-        !q.state.data || isActive(q.state.data) ? ACTIVE_REFETCH_MS : false,
-      retry: false,
+      queryKey: ['history', 'queue', id],
+      queryFn: () => apiClient.findGeneration(id),
+      refetchInterval: (q: { state: { data?: HistoryResponse | null } }) =>
+        q.state.data === null
+          ? false
+          : !q.state.data || isActive(q.state.data)
+            ? ACTIVE_REFETCH_MS
+            : false,
     })),
   });
 
-  // A take deleted from History leaves the queue too.
-  const goneIds = queueIds.filter((_, i) => results[i]?.isError);
+  // A take deleted from History leaves the queue too. A failed poll keeps it and retries.
+  const goneIds = queueIds.filter((_, i) => results[i]?.data === null);
   useEffect(() => {
     if (goneIds.length) removeFromQueue(goneIds);
   }, [goneIds, removeFromQueue]);
