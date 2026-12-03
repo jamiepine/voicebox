@@ -40,12 +40,7 @@ import { isMacPlatform, matchesShortcut, SHORTCUTS, shortcutHint } from '@/lib/u
 import { useGenerationStore } from '@/stores/generationStore';
 import { useStoryStore } from '@/stores/storyStore';
 import { useUIStore } from '@/stores/uiStore';
-import {
-  ComposerNotice,
-  PresetVoicePicker,
-  TagMenu,
-  UnsupportedControl,
-} from './ComposerControls';
+import { ComposerNotice, PresetVoicePicker, TagMenu, UnsupportedControl } from './ComposerControls';
 import { EngineModelSelector, isProfileCompatibleWithEngine } from './EngineModelSelector';
 import { GenerationQueue, useGenerationQueue } from './GenerationQueue';
 import { PARALINGUISTIC_TAGS, ParalinguisticInput } from './ParalinguisticInput';
