@@ -18,8 +18,9 @@ The GPL-3.0 components are:
 version and licence.
 The desktop app also ships `ffmpeg` and `ffprobe` as separate LGPL executables;
 their versions, licences and source archives are listed there under "FFmpeg
-sidecars in the desktop app", and `FFMPEG-NOTICE.txt` next to them records how
-they were built.
+sidecars in the desktop app", and `FFMPEG-NOTICE.txt` in the app's resource
+folder (`Contents/Resources` on macOS, the install folder on Windows and Linux)
+records how they were built.
 
 ## Where to get the source
 
