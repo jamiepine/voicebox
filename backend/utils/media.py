@@ -8,8 +8,6 @@ exception, and it only uses encoders an LGPL build can carry (the OS H.264
 encoders, OpenH264 or libvpx).
 """
 
-from __future__ import annotations
-
 import functools
 import json
 import logging
@@ -21,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .ffmpeg import find_ffmpeg
+from .redact import redact_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +29,12 @@ SUBTITLE_EXTS = {".srt", ".vtt"}
 
 # Codecs every webview Voicebox runs in can decode without a proxy.
 WEB_VIDEO_CODECS = {"h264", "vp8", "vp9", "av1"}
+# Webviews decode 8-bit 4:2:0 reliably; 10-bit and 4:2:2/4:4:4 variants of the same codecs often fail.
+WEB_PIXEL_FORMATS = {"yuv420p", "yuvj420p"}
+# Video codecs the MP4 muxer can stream-copy; anything else goes to Matroska.
+MP4_VIDEO_COPY_CODECS = {"h264", "hevc", "av1", "vp9", "mpeg4"}
+# "V" (capital) skips attached pictures such as cover art, matching what probe() reports.
+VIDEO_MAP = "0:V:0"
 
 # Audio codecs MP4/MOV can carry as-is, so an original track is copied, not re-encoded.
 MP4_AUDIO_COPY_CODECS = {"aac", "mp3", "alac", "ac3", "eac3", "opus"}
@@ -80,7 +85,7 @@ def _run(cmd: list[str], timeout: float, what: str) -> subprocess.CompletedProce
         raise MediaError(f"{what} could not start: {exc}", code="ffmpeg_missing") from exc
     if result.returncode != 0:
         stderr = result.stderr.decode("utf-8", errors="replace").strip()
-        tail = "\n".join(stderr.splitlines()[-6:])
+        tail = redact_secrets("\n".join(stderr.splitlines()[-6:]))
         raise MediaError(f"{what} failed: {tail or f'exit {result.returncode}'}")
     return result
 
@@ -92,6 +97,7 @@ class VideoStream:
     width: int
     height: int
     fps: float | None = None
+    pix_fmt: str | None = None
 
 
 @dataclass
@@ -118,7 +124,9 @@ class MediaInfo:
 
     @property
     def web_playable(self) -> bool:
-        return self.video is None or self.video.codec in WEB_VIDEO_CODECS
+        if self.video is None:
+            return True
+        return self.video.codec in WEB_VIDEO_CODECS and (self.video.pix_fmt or "yuv420p") in WEB_PIXEL_FORMATS
 
     def to_dict(self) -> dict:
         return {
@@ -183,6 +191,7 @@ def probe(path: str | Path, timeout: float = 60) -> MediaInfo:
                 width=int(stream.get("width") or 0),
                 height=int(stream.get("height") or 0),
                 fps=_fps(stream.get("avg_frame_rate")) or _fps(stream.get("r_frame_rate")),
+                pix_fmt=stream.get("pix_fmt"),
             )
         elif kind == "audio":
             audio.append(
@@ -301,7 +310,7 @@ def make_proxy(src: str | Path, dst_stem: str | Path, max_height: int = 480, tim
             audio = ["-an"]
         cmd = [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(src),
-            "-map", "0:v:0", "-map", "0:a:0?", "-vf", f"scale=-2:'min({max_height},ih)'",
+            "-map", VIDEO_MAP, "-map", "0:a:0?", "-vf", f"scale=-2:'min({max_height},ih)'",
             "-c:v", name, *extra, "-pix_fmt", "yuv420p", *audio, str(tmp),
         ]
         try:
@@ -322,15 +331,20 @@ def thumbnail(src: str | Path, dst: str | Path, at: float = 1.0, width: int = 32
         return None
     dst = Path(dst)
     tmp = partial_path(dst)
-    cmd = [
-        ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", f"{max(at, 0):.3f}",
-        "-i", str(src), "-map", "0:v:0", "-frames:v", "1", "-vf", f"scale={width}:-2",
-        "-c:v", "mjpeg", "-q:v", "4", "-f", "image2", str(tmp),
-    ]
     try:
-        _run(cmd, timeout, "Making a thumbnail")
-        os.replace(tmp, dst)
-        return dst
+        # A seek past the end of a short clip yields no frame, so fall back to the first one.
+        for seek in dict.fromkeys((max(at, 0.0), 0.0)):
+            cmd = [
+                ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", f"{seek:.3f}",
+                "-i", str(src), "-map", VIDEO_MAP, "-frames:v", "1", "-vf", f"scale={width}:-2",
+                "-c:v", "mjpeg", "-q:v", "4", "-f", "image2", str(tmp),
+            ]
+            _run(cmd, timeout, "Making a thumbnail")
+            if tmp.is_file() and tmp.stat().st_size > 0:
+                os.replace(tmp, dst)
+                return dst
+        logger.info("No thumbnail for %s: no frame found", src)
+        return None
     except MediaError as exc:
         logger.info("No thumbnail for %s: %s", src, exc)
         return None
@@ -354,10 +368,18 @@ class AudioTrack:
     default: bool = False
 
 
-def container_for(src: str | Path) -> str:
-    """Output extension for a dubbed video: MOV and MKV keep their container, the rest become MP4."""
+def container_for(src: str | Path, video_codec: str | None = None) -> str:
+    """Output extension for a dubbed video, so the video stream can always be copied.
+
+    MOV and MKV keep their container. Others become MP4 when MP4 can carry the
+    video codec, and Matroska otherwise (VP8 WebM, for example).
+    """
     ext = Path(src).suffix.lower()
-    return ext if ext in (".mov", ".mkv") else ".mp4"
+    if ext in (".mov", ".mkv"):
+        return ext
+    if video_codec is not None and video_codec not in MP4_VIDEO_COPY_CODECS:
+        return ".mkv"
+    return ".mp4"
 
 
 def language_tag(code: str | None) -> str | None:
@@ -397,7 +419,7 @@ def mux_dub(
         else:
             raise ValueError("AudioTrack needs a path or a source_stream")
 
-    cmd += ["-map", "0:v:0", "-c:v", "copy"]
+    cmd += ["-map", VIDEO_MAP, "-c:v", "copy"]
     for out_index, (track, input_index) in enumerate(zip(tracks, input_of)):
         if input_index is not None:
             cmd += ["-map", f"{input_index}:a:0", f"-c:a:{out_index}", "aac", f"-b:a:{out_index}", bitrate]
@@ -412,6 +434,9 @@ def mux_dub(
         if tag:
             cmd += [f"-metadata:s:a:{out_index}", f"language={tag}"]
         cmd += [f"-metadata:s:a:{out_index}", f"title={track.title}"]
+        if ext in (".mp4", ".mov", ".m4v"):
+            # MP4-family players label tracks from the handler name, not the title tag.
+            cmd += [f"-metadata:s:a:{out_index}", f"handler_name={track.title}"]
         cmd += [f"-disposition:a:{out_index}", "default" if track.default else "0"]
     if ext in (".mp4", ".mov", ".m4v"):
         cmd += ["-movflags", "+faststart"]
@@ -432,7 +457,7 @@ def video_stream_hash(path: str | Path, timeout: float = 600) -> str:
     """SHA-256 over the first video stream's packets, for proving a stream copy."""
     ffmpeg = require()
     result = _run(
-        [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(path), "-map", "0:v:0",
+        [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(path), "-map", VIDEO_MAP,
          "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"],
         timeout,
         "Hashing the video stream",

@@ -78,6 +78,8 @@ def test_language_tags():
     assert media.language_tag("pt-BR") == "por"
     assert media.language_tag(None) is None
     assert media.container_for("a.MOV") == ".mov"
+    assert media.container_for("a.webm", "vp9") == ".mp4"
+    assert media.container_for("a.webm", "vp8") == ".mkv"
     assert media.container_for("a.webm") == ".mp4"
 
 
@@ -89,6 +91,7 @@ def test_probe_video(tmp_path):
     assert len(info.audio) == 1 and info.audio[0].codec == "aac"
     assert 2.9 < info.duration < 3.2
     assert not info.web_playable
+    assert info.video.pix_fmt == "yuv420p"
     assert media.MediaInfo.from_dict(info.to_dict()) == info
 
 
@@ -143,7 +146,44 @@ def test_mux_copies_video_bit_for_bit_and_tags_audio(tmp_path):
     assert audio[0]["disposition"]["default"] == 1
     assert audio[1]["disposition"]["default"] == 0
     assert audio[0]["codec_name"] == "aac"
+    assert [a["tags"]["handler_name"] for a in audio] == ["Spanish (dub)", "Original"]
     assert not list(tmp_path.glob(".*partial*"))
+
+
+@needs_ffmpeg
+def test_cover_art_is_never_taken_for_the_video(tmp_path, monkeypatch):
+    plain = _make_video(tmp_path / "plain.mp4")
+    cover = tmp_path / "cover.jpg"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    "color=c=red:size=64x64", "-frames:v", "1", str(cover)], check=True)
+    src = tmp_path / "with-cover.mp4"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(cover), "-i", str(plain),
+                    "-map", "0", "-map", "1:v", "-map", "1:a", "-c", "copy", "-disposition:v:0", "attached_pic",
+                    str(src)], check=True)
+    assert any(st["disposition"]["attached_pic"] for st in _streams(src))
+    assert media.probe(src).video.codec == "mpeg4"
+    dub = _tone_wav(tmp_path / "d.wav", 3.0)
+    out = media.mux_dub(src, [media.AudioTrack(language="es", title="Dub", path=dub, default=True)], tmp_path / "o.mp4")
+    assert media.video_stream_hash(out) == media.video_stream_hash(plain)
+    assert [st["codec_name"] for st in _streams(out) if st["codec_type"] == "video"] == ["mpeg4"]
+
+    # FFmpeg's lowercase "v" would also match a cover placed first; every video map uses "V".
+    seen = []
+    monkeypatch.setattr(media, "_run", lambda cmd, *a, **k: seen.append(cmd) or (_ for _ in ()).throw(
+        media.MediaError("stop")))
+    with pytest.raises(media.MediaError):
+        media.mux_dub(src, [media.AudioTrack(language="es", title="Dub", path=dub)], tmp_path / "x.mp4")
+    assert "0:V:0" in seen[0]
+    assert "0:v:0" not in seen[0]
+
+
+@needs_ffmpeg
+def test_failure_messages_hide_credentials(tmp_path):
+    with pytest.raises(media.MediaError) as exc:
+        media.extract_audio("http://user:hunter2@127.0.0.1:9/a.mp4?api_key=sk-abcdefghijklmnopqrstuv", tmp_path / "a.wav",
+                            sample_rate=16000, channels=1, timeout=30)
+    assert "hunter2" not in str(exc.value)
+    assert "sk-abcdefghijklmnopqrstuv" not in str(exc.value)
 
 
 @needs_ffmpeg
@@ -162,6 +202,9 @@ def test_thumbnail(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     thumb = media.thumbnail(src, tmp_path / "t.jpg", at=0.5, width=80)
     assert thumb is not None and thumb.stat().st_size > 0
+    short = media.thumbnail(_make_video(tmp_path / "short.mp4", seconds=0.4), tmp_path / "s.jpg", at=1.0, width=80)
+    assert short is not None
+    assert short.stat().st_size > 0
 
 
 def test_free_space_check(tmp_path):
