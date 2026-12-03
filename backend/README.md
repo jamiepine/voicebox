@@ -92,6 +92,7 @@ Detection is handled by `utils/platform_detect.py`. Both backends implement the 
 | Models | `/models` | Load, unload, download, migrate, status |
 | Tasks | `/tasks`, `/cache` | Active task tracking, cache management |
 | CUDA | `/backend/cuda-*` | CUDA binary download and management |
+| Dubbing | `/dub` | Dub projects, their lines and jobs, media for the player, progress SSE (see below) |
 
 ### Quick examples
 
@@ -126,6 +127,21 @@ curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 `GET /engines` returns `{"engines": [...]}` with one entry per TTS engine: `engine`, `display_name`, `models` (each with `model_name`, `display_name`, `model_size` and its `languages`), `instruct` (whether it follows delivery instructions), `instruct_style`, `paralinguistic_tags` (tags it performs rather than reads aloud), `voice_types` (`cloned`, `preset`, `designed`) and `unavailable_reason`. The app uses it to show only the controls the selected model supports.
 
 `POST /generate` rejects controls the selected model would ignore with a 400 that names the fix: `instruct` on a model that doesn't follow instructions, a `language` the model size doesn't list, or `personality` on a profile without one. Generation history entries include `sample_rate` (Hz) for takes rendered after this column was added.
+
+### Dubbing
+
+A dub project holds one source file, its lines, and a translation and take per target language. Long work runs as a job: create and edit calls return at once with the job, and the client follows `GET /dub/jobs/{id}` or the `GET /dub/events` SSE stream (event `job`, data is the job). Jobs run one at a time and survive a restart as `interrupted`; `POST /dub/jobs/{id}/resume` continues from the step they stopped in.
+
+| Method | Path | Body | Returns |
+|--------|------|------|---------|
+| `GET` | `/dub/capabilities` | none | What dubbing can do here: ffmpeg, registered stages |
+| `POST` | `/dub/projects` | JSON `{"path", "target_languages", "consent": true, "source_language"?, "options"?, "copy_source"?, "auto_generate"?}`, or multipart `file` + `payload` (the same JSON without `path`; uploads up to 8 GB, subtitles up to 5 MB) | `{"project", "job"}`; the job is the analysis. `consent` must be true |
+| `GET` | `/dub/projects` | none | `{"projects": [...]}`, newest first |
+| `GET` `PATCH` `DELETE` | `/dub/projects/{id}` | PATCH: `name`, `source_language`, `target_languages`, `options`, `glossary`, or `source_path` to relink a moved source (must be the same file) | The project with languages, speakers, recent jobs and warnings |
+| `GET` `PATCH` | `/dub/projects/{id}/lines` | PATCH: `{"language"?, "edits": [{"id", "source_text"?, "translation"?, "start"?, "end"?, "locked"?, "direction"?, ...}]}` | Lines with their translation, take and fit state, and issues |
+| `GET` | `/dub/projects/{id}/media/{kind}` | none | `source`, `proxy` or `thumbnail`, with range requests |
+| `GET` | `/dub/projects/{id}/jobs`, `/dub/jobs/{job_id}` | none | Jobs with `status` (`queued`, `running`, `done`, `failed`, `cancelled`, `interrupted`), `stage`, `progress`, `message`, `error_code` |
+| `POST` | `/dub/jobs/{job_id}/cancel`, `/dub/jobs/{job_id}/resume` | none | The job |
 
 ## Data directory
 

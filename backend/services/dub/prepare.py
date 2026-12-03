@@ -12,10 +12,10 @@ ANALYSIS_RATE = 16000
 HQ_RATE = 48000
 
 
-def _bytes_needed(duration: float) -> int:
-    # 16 kHz mono s16 + 48 kHz stereo f32 extracts, with 20% headroom.
-    per_second = ANALYSIS_RATE * 2 + HQ_RATE * 2 * 4
-    return int(duration * per_second * 1.2)
+def _bytes_needed(duration: float, extracts: list[str]) -> int:
+    """Space for the extracts still to write (16 kHz mono s16, 48 kHz stereo f32), with 20% headroom."""
+    per_second = {"analysis": ANALYSIS_RATE * 2, "hq": HQ_RATE * 2 * 4}
+    return int(duration * sum(per_second[name] for name in extracts) * 1.2)
 
 
 @stage("prepare", "Preparing")
@@ -48,15 +48,16 @@ async def run_prepare(ctx: JobContext) -> None:
     ctx.db.commit()
 
     folder = store.project_dir(project.id)
-    try:
-        await asyncio.to_thread(media.ensure_free_space, folder, _bytes_needed(info.duration))
-    except media.MediaError as exc:
-        raise StageError(str(exc), code=exc.code) from exc
-
     steps = [
         ("analysis", "analysis.wav", dict(sample_rate=ANALYSIS_RATE, channels=1, codec="pcm_s16le")),
         ("hq", "hq.wav", dict(sample_rate=HQ_RATE, channels=2, codec="pcm_f32le")),
     ]
+    missing = [name for name, _, _ in steps if store.artifact_valid(project, name, fp) is None]
+    try:
+        await asyncio.to_thread(media.ensure_free_space, folder, _bytes_needed(info.duration, missing))
+    except media.MediaError as exc:
+        raise StageError(str(exc), code=exc.code) from exc
+
     for index, (name, filename, kwargs) in enumerate(steps):
         ctx.check_cancel()
         if store.artifact_valid(project, name, fp) is None:

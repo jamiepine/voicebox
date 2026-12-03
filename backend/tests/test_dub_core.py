@@ -122,8 +122,9 @@ def test_cancel_running_then_queued_job(client, tmp_path):
                          warnings=[])
     db.add(project)
     db.commit()
-    running = jobs.submit(db, project.id, "test", ["test_units"])
-    queued = jobs.submit(db, project.id, "test", ["test_units"])
+    # Submit on the app's loop, where the worker's queue lives.
+    running = client.portal.call(lambda: jobs.submit(db, project.id, "test", ["test_units"]))
+    queued = client.portal.call(lambda: jobs.submit(db, project.id, "test", ["test_units"]))
     running_id, queued_id = running.id, queued.id
     db.close()
 
@@ -160,6 +161,38 @@ def test_missing_source_fails_with_locate_action(client, tmp_path):
     assert job["result"]["action"] == {"kind": "locate_source"}
     detail = client.get(f"/dub/projects/{project_id}").json()
     assert detail["status"] == "needs_attention" and detail["source_missing"]
+    resumed = client.post(f"/dub/jobs/{job_id}/resume").json()
+    assert "action" not in (resumed["result"] or {})
+
+
+def test_upload_refuses_unsupported_files_before_saving(client, tmp_path):
+    import json
+
+    res = client.post("/dub/projects", data={"payload": json.dumps({"target_languages": ["es"], "consent": True})},
+                      files={"file": ("notes.exe", b"MZ" * 100, "application/octet-stream")})
+    assert res.status_code == 400
+    assert res.json()["detail"]["code"] == "unsupported"
+    assert not list(tmp_path.glob("tmp*"))
+    big = client.post("/dub/projects", headers={"content-length": str(20 * 1024**3), "content-type": "multipart/form-data; boundary=x"},
+                      content=b"")
+    assert big.status_code == 413
+
+
+async def test_job_events_keep_their_name_and_payload():
+    import threading
+
+    from backend.services.dub import events
+
+    queue = events.subscribe()
+    try:
+        events.publish("job", {"kind": "analyze", "id": "j1"})
+        assert await queue.get() == {"event": "job", "data": {"kind": "analyze", "id": "j1"}}
+        thread = threading.Thread(target=events.publish, args=("job", {"kind": "generate"}))
+        thread.start()
+        thread.join()
+        assert (await asyncio.wait_for(queue.get(), 2))["data"]["kind"] == "generate"
+    finally:
+        events.unsubscribe(queue)
 
 
 @needs_ffmpeg
@@ -233,6 +266,12 @@ def test_line_edits(client, tmp_path):
     assert no_lang.json()["detail"]["code"] == "language_required"
     bad = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "end": 1.0}]})
     assert bad.json()["detail"]["code"] == "bad_times"
+    from pydantic import ValidationError
+
+    from backend.services.dub.schemas import DubLineEdit
+
+    with pytest.raises(ValidationError):
+        DubLineEdit.model_validate({"id": ids[1], "end": float("inf")})
 
     listed = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert [line["source_text"] for line in listed] == ["Hello there.", "Fine."]
