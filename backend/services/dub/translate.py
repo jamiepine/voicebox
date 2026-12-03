@@ -67,6 +67,9 @@ SYSTEM_PROMPT = (
 SHORTEN_PROMPT = (
     "You shorten dubbing translations. For each line, rewrite text in the same language so it is at "
     "most max_chars characters, keeps the meaning and register, and sounds natural spoken aloud. "
+    "Drop filler and secondary detail and prefer short words; a looser paraphrase is better than a "
+    "line that runs long. If max_chars can't be reached, return the shortest natural version you can, "
+    "always shorter than the current text. "
     "Apply the glossary and keep listed names unchanged. Reply with JSON only: "
     '{"translations": [{"id": "<line id>", "text": "<shorter text>"}]} with one entry per line id.'
 )
@@ -394,7 +397,8 @@ async def translate_lines(
             pairs, keep = glossary_for(project, language)
             payload = {
                 "language": language_name(language),
-                "lines": [{"id": ids[line.id], "text": rows[line.id].text, "max_chars": limits[line.id]}
+                "lines": [{"id": ids[line.id], "text": rows[line.id].text, "chars": len(rows[line.id].text),
+                           "max_chars": limits[line.id]}
                           for line in batch],
                 **({"glossary": pairs} if pairs else {}),
                 **({"keep": keep} if keep else {}),

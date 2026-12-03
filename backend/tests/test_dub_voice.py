@@ -262,6 +262,25 @@ def test_autofit_shortens_and_regenerates_overflow(client, tmp_path, fake_tts, l
     assert line["translation"]["text"] == "Rápido." and line["translation"]["fit_status"] in ("fits", "tight")
 
 
+def test_autofit_tries_again_when_the_first_shorten_changes_nothing(client, tmp_path, fake_tts, llm):
+    rows = [{"start": 0.5, "end": 1.5, "text": "Quick."}]
+    pid, _ids = _library_project(tmp_path, rows, ["Esto es demasiado largo para un segundo"])
+
+    def same(payload):
+        return json.dumps({"translations": [{"id": line["id"], "text": line["text"]} for line in payload["lines"]]})
+
+    def shorter(payload):
+        return json.dumps({"translations": [{"id": line["id"], "text": "Rápido."} for line in payload["lines"]]})
+
+    llm.script = [same, shorter]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "done", job
+    assert fake_tts == ["Esto es demasiado largo para un segundo", "Rápido."]
+    sent = llm.prompts[0]["payload"]["lines"][0]
+    assert sent["chars"] == len("Esto es demasiado largo para un segundo")
+    assert sent["max_chars"] < sent["chars"]
+
+
 def test_failed_take_and_locked_lines(client, tmp_path, fake_tts):
     rows = [{"start": 0.5, "end": 2.5, "text": "One."}, {"start": 3.0, "end": 5.0, "text": "Two."}]
     pid, ids = _library_project(tmp_path, rows, ["FAIL uno", "Dos."])
