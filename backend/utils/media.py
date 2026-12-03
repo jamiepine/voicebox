@@ -8,6 +8,7 @@ exception, and it only uses encoders an LGPL build can carry (the OS H.264
 encoders, OpenH264 or libvpx).
 """
 
+import contextlib
 import functools
 import json
 import logging
@@ -42,11 +43,36 @@ MKV_AUDIO_COPY_CODECS = MP4_AUDIO_COPY_CODECS | {"vorbis", "flac", "pcm_s16le", 
 
 # ISO 639-1 -> ISO 639-2/B, the form MP4 and Matroska language tags use.
 ISO639_2 = {
-    "ar": "ara", "cs": "cze", "da": "dan", "de": "ger", "el": "gre", "en": "eng", "es": "spa",
-    "fi": "fin", "fr": "fre", "he": "heb", "hi": "hin", "hu": "hun", "id": "ind", "it": "ita",
-    "ja": "jpn", "ko": "kor", "ms": "may", "nl": "dut", "no": "nor", "pl": "pol", "pt": "por",
-    "ro": "rum", "ru": "rus", "sv": "swe", "sw": "swa", "th": "tha", "tr": "tur", "uk": "ukr",
-    "vi": "vie", "zh": "chi",
+    "ar": "ara",
+    "cs": "cze",
+    "da": "dan",
+    "de": "ger",
+    "el": "gre",
+    "en": "eng",
+    "es": "spa",
+    "fi": "fin",
+    "fr": "fre",
+    "he": "heb",
+    "hi": "hin",
+    "hu": "hun",
+    "id": "ind",
+    "it": "ita",
+    "ja": "jpn",
+    "ko": "kor",
+    "ms": "may",
+    "nl": "dut",
+    "no": "nor",
+    "pl": "pol",
+    "pt": "por",
+    "ro": "rum",
+    "ru": "rus",
+    "sv": "swe",
+    "sw": "swa",
+    "th": "tha",
+    "tr": "tur",
+    "uk": "ukr",
+    "vi": "vie",
+    "zh": "chi",
 }
 
 
@@ -208,10 +234,8 @@ def probe(path: str | Path, timeout: float = 60) -> MediaInfo:
         raise MediaError("This file has no audio track, so there's nothing to dub.", code="no_audio")
 
     duration = 0.0
-    try:
+    with contextlib.suppress(TypeError, ValueError):
         duration = float(fmt.get("duration") or 0.0)
-    except (TypeError, ValueError):
-        pass
     if duration <= 0:
         raise MediaError("Couldn't tell how long this file is; it may be damaged.", code="unsupported")
 
@@ -309,9 +333,27 @@ def make_proxy(src: str | Path, dst_stem: str | Path, max_height: int = 480, tim
         else:
             audio = ["-an"]
         cmd = [
-            ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(src),
-            "-map", VIDEO_MAP, "-map", "0:a:0?", "-vf", f"scale=-2:'min({max_height},ih)'",
-            "-c:v", name, *extra, "-pix_fmt", "yuv420p", *audio, str(tmp),
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostdin",
+            "-y",
+            "-i",
+            str(src),
+            "-map",
+            VIDEO_MAP,
+            "-map",
+            "0:a:0?",
+            "-vf",
+            f"scale=-2:'min({max_height},ih)'",
+            "-c:v",
+            name,
+            *extra,
+            "-pix_fmt",
+            "yuv420p",
+            *audio,
+            str(tmp),
         ]
         try:
             _run(cmd, timeout, "Making a preview copy")
@@ -335,9 +377,29 @@ def thumbnail(src: str | Path, dst: str | Path, at: float = 1.0, width: int = 32
         # A seek past the end of a short clip yields no frame, so fall back to the first one.
         for seek in dict.fromkeys((max(at, 0.0), 0.0)):
             cmd = [
-                ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", f"{seek:.3f}",
-                "-i", str(src), "-map", VIDEO_MAP, "-frames:v", "1", "-vf", f"scale={width}:-2",
-                "-c:v", "mjpeg", "-q:v", "4", "-f", "image2", str(tmp),
+                ffmpeg,
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-nostdin",
+                "-y",
+                "-ss",
+                f"{seek:.3f}",
+                "-i",
+                str(src),
+                "-map",
+                VIDEO_MAP,
+                "-frames:v",
+                "1",
+                "-vf",
+                f"scale={width}:-2",
+                "-c:v",
+                "mjpeg",
+                "-q:v",
+                "4",
+                "-f",
+                "image2",
+                str(tmp),
             ]
             _run(cmd, timeout, "Making a thumbnail")
             if tmp.is_file() and tmp.stat().st_size > 0:
@@ -420,7 +482,7 @@ def mux_dub(
             raise ValueError("AudioTrack needs a path or a source_stream")
 
     cmd += ["-map", VIDEO_MAP, "-c:v", "copy"]
-    for out_index, (track, input_index) in enumerate(zip(tracks, input_of)):
+    for out_index, (track, input_index) in enumerate(zip(tracks, input_of, strict=False)):
         if input_index is not None:
             cmd += ["-map", f"{input_index}:a:0", f"-c:a:{out_index}", "aac", f"-b:a:{out_index}", bitrate]
         else:
@@ -457,8 +519,24 @@ def video_stream_hash(path: str | Path, timeout: float = 600) -> str:
     """SHA-256 over the first video stream's packets, for proving a stream copy."""
     ffmpeg = require()
     result = _run(
-        [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(path), "-map", VIDEO_MAP,
-         "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"],
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostdin",
+            "-i",
+            str(path),
+            "-map",
+            VIDEO_MAP,
+            "-c",
+            "copy",
+            "-f",
+            "streamhash",
+            "-hash",
+            "sha256",
+            "-",
+        ],
         timeout,
         "Hashing the video stream",
     )
