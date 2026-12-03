@@ -116,6 +116,11 @@ def create_project(
     if kind == "subtitles" and not source_language:
         raise ProjectError("Say which language the subtitles are in.", code="source_language_required")
 
+    if kind == "subtitles" and body.subtitles is not None:
+        raise ProjectError(
+            "A subtitles project takes its cues from the file itself; send the other subtitles after it's created.",
+            code="bad_subtitles",
+        )
     if body.subtitles is not None:
         from .subtitles import parse
 

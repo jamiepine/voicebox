@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 BackgroundMode = Literal["separate", "voice_only", "voice_over"]
 VoiceMode = Literal["clone", "library"]
@@ -32,6 +32,10 @@ class DubOptions(BaseModel):
     translation_model: str = "4B"
 
 
+# Subtitle files and inline subtitle text share one limit, in UTF-8 bytes.
+MAX_SUBTITLE_BYTES = 5 * 1024**2
+
+
 class SubtitleInput(BaseModel):
     """Subtitles sent with a new project or imported later.
 
@@ -39,9 +43,16 @@ class SubtitleInput(BaseModel):
     "target" gives the translation for ``language`` and skips translation too.
     """
 
-    text: str = Field(..., min_length=1, max_length=5_000_000)
+    text: str = Field(..., min_length=1)
     role: Literal["source", "target"] = "source"
     language: str | None = None
+
+    @field_validator("text")
+    @classmethod
+    def _within_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > MAX_SUBTITLE_BYTES:
+            raise ValueError(f"Subtitles are limited to {MAX_SUBTITLE_BYTES // 1024**2} MB.")
+        return value
 
 
 class SubtitleImport(SubtitleInput):

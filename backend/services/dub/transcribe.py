@@ -25,6 +25,7 @@ from ...utils import media
 from . import lines as line_shaping
 from . import projects, store, subtitles
 from .jobs import JobContext, StageError, stage
+from .schemas import MAX_SUBTITLE_BYTES
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,13 @@ async def _input_audio(ctx: JobContext, project) -> tuple[Path, str]:
 
 @stage("transcribe", "Transcribing")
 async def run_transcribe(ctx: JobContext) -> None:
-    from ...backends import WHISPER_HF_REPOS, get_stt_backend, load_stt_model, unload_all_loaded_models
+    from ...backends import (
+        WHISPER_HF_REPOS,
+        get_stt_backend,
+        load_stt_model,
+        unload_all_loaded_models,
+        unload_when_idle,
+    )
 
     project = ctx.project()
     options = projects.options_of(project)
@@ -170,8 +177,8 @@ async def run_transcribe(ctx: JobContext) -> None:
             project.detected_language = detected
         ctx.db.commit()
     finally:
-        # Waits for any other transcription using Whisper to finish before unloading it.
-        await asyncio.to_thread(unload_all_loaded_models)
+        # Only Whisper: waits for other transcriptions using it, leaves other models alone.
+        await asyncio.to_thread(unload_when_idle, stt)
     await ctx.progress(1.0)
 
 
@@ -265,7 +272,6 @@ def lines_from_cues(db, project, cues: list[subtitles.Cue], role: str, language:
     return len(created)
 
 
-MAX_SUBTITLE_BYTES = 5 * 1024**2
 
 
 def _read_cues(path: Path) -> list[subtitles.Cue]:

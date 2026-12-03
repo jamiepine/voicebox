@@ -252,6 +252,8 @@ _tts_backend: Optional[TTSBackend] = None
 _tts_backends: dict[str, TTSBackend] = {}
 _tts_backends_lock = threading.Lock()
 _stt_backend: Optional[STTBackend] = None
+# Building a backend can wait on device resolution; two threads must not both build one.
+_stt_backend_lock = threading.Lock()
 _llm_backends: dict[str, LLMBackend] = {}
 _llm_backends_lock = threading.Lock()
 
@@ -900,6 +902,9 @@ _activity_lock = threading.Lock()
 _sweep_lock = threading.Lock()
 _active_calls = 0
 _sweeping = False
+# Per-backend in-flight calls and the backends being unloaded on their own.
+_active_by_backend: dict[int, int] = {}
+_unloading: set[int] = set()
 # Calls whose caller was cancelled but whose work is still running.
 _detached_calls: set = set()
 
@@ -914,10 +919,11 @@ def _track_activity(backend):
     return backend
 
 
-def _release_call(task: "asyncio.Future") -> None:
+def _release_call(task: "asyncio.Future", key: int) -> None:
     global _active_calls
     with _activity_lock:
         _active_calls -= 1
+        _active_by_backend[key] -= 1
     if not task.cancelled():
         task.exception()  # retrieved, so a detached failure isn't logged as unhandled
 
@@ -926,17 +932,19 @@ def _counted(method):
     @functools.wraps(method)
     async def wrapper(*args, **kwargs):
         global _active_calls
+        key = id(getattr(method, "__self__", method))
         while True:
             with _activity_lock:
-                if not _sweeping:
+                if not _sweeping and key not in _unloading:
                     _active_calls += 1
+                    _active_by_backend[key] = _active_by_backend.get(key, 0) + 1
                     break
             await asyncio.sleep(0.05)
         # The work runs as its own task and holds the reservation until it
         # finishes. Cancelling the caller can't stop a worker thread the
         # call is waiting on, so the model must stay loaded until it returns.
         task = asyncio.ensure_future(method(*args, **kwargs))
-        task.add_done_callback(_release_call)
+        task.add_done_callback(functools.partial(_release_call, key=key))
         try:
             return await asyncio.shield(task)
         except asyncio.CancelledError:
@@ -958,6 +966,34 @@ def unload_all_loaded_models(poll_seconds: float = 0.2) -> list[str]:
     # One sweep at a time: a second one would reopen the gate when it finished.
     with _sweep_lock:
         return _sweep_when_idle(poll_seconds)
+
+
+def unload_when_idle(backend, poll_seconds: float = 0.2) -> bool:
+    """Unload one backend once its own calls finish; new calls to it wait meanwhile.
+
+    Other backends keep running and stay loaded. Blocks, so call it off the
+    event loop. Returns whether it unloaded anything.
+    """
+    key = id(backend)
+    while True:
+        with _activity_lock:
+            if key not in _unloading:
+                _unloading.add(key)
+                break
+        time.sleep(poll_seconds)
+    try:
+        while True:
+            with _activity_lock:
+                if not _active_by_backend.get(key):
+                    break
+            time.sleep(poll_seconds)
+        if not backend.is_loaded():
+            return False
+        backend.unload_model()
+        return True
+    finally:
+        with _activity_lock:
+            _unloading.discard(key)
 
 
 def _sweep_when_idle(poll_seconds: float) -> list[str]:
@@ -1156,19 +1192,20 @@ def get_stt_backend() -> STTBackend:
     """
     global _stt_backend
 
-    if _stt_backend is None:
-        backend_type = get_backend_type()
-
-        if backend_type == "mlx":
-            from .mlx_backend import MLXSTTBackend
-
-            _stt_backend = _track_activity(MLXSTTBackend())
-        else:
-            from .pytorch_backend import PyTorchSTTBackend
-
-            _stt_backend = _track_activity(PyTorchSTTBackend())
-
+    with _stt_backend_lock:
+        if _stt_backend is None:
+            _stt_backend = _make_stt_backend()
     return _stt_backend
+
+
+def _make_stt_backend() -> STTBackend:
+    if get_backend_type() == "mlx":
+        from .mlx_backend import MLXSTTBackend
+
+        return _track_activity(MLXSTTBackend())
+    from .pytorch_backend import PyTorchSTTBackend
+
+    return _track_activity(PyTorchSTTBackend())
 
 
 def set_llm_config(
