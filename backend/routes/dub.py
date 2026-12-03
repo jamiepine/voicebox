@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 
 from .. import config
-from ..database import DubJob, get_db
+from ..database import DubJob, DubProject, get_db
 from ..database import session as db_session
 from ..services.dub import events, jobs, pipeline, projects, translate  # noqa: F401 - pipeline registers stages
 from ..services.dub.projects import ProjectError
@@ -259,8 +259,6 @@ async def create_project(request: Request):
 
 @router.get("/projects")
 async def list_projects(db: Session = Depends(get_db)):
-    from ..database import DubProject
-
     rows = db.query(DubProject).order_by(DubProject.updated_at.desc()).all()
     return {"projects": [projects.project_payload(db, p) for p in rows]}
 
@@ -317,12 +315,27 @@ async def import_subtitles(project_id: str, body: SubtitleImport, db: Session = 
             result = projects.import_source_subtitles(db, project, body.text, force=body.force, preview=body.preview)
             return {"role": "source", **result}
         language = _target_language(project, body.language)
-        if body.preview:
-            return {"role": "target", **translate.plan_paste(db, project, language, body.text)}
-        return {"role": "target", **translate.apply_paste(db, project, language, body.text, origin="srt")}
+        result = await _paste(project.id, language, body.text, preview=body.preview, origin="srt")
+        return {"role": "target", **result}
     except ProjectError as exc:
         db.rollback()
         _raise(exc)
+
+
+def _paste_in_worker(project_id: str, language: str, text: str, preview: bool, origin: str) -> dict:
+    db = db_session.SessionLocal()
+    try:
+        project = db.get(DubProject, project_id)
+        if preview:
+            return translate.plan_paste(db, project, language, text)
+        return translate.apply_paste(db, project, language, text, origin=origin)
+    finally:
+        db.close()
+
+
+async def _paste(project_id: str, language: str, text: str, *, preview: bool, origin: str = "paste") -> dict:
+    """Match pasted text or subtitles onto the lines off the event loop, with its own session."""
+    return await asyncio.to_thread(_paste_in_worker, project_id, language, text, preview, origin)
 
 
 def _target_language(project, language: str | None) -> str:
@@ -366,9 +379,7 @@ async def paste_translation(project_id: str, body: PasteRequest, db: Session = D
         language = _target_language(project, body.language)
     except ProjectError as exc:
         _raise(exc)
-    if body.preview:
-        return translate.plan_paste(db, project, language, body.text)
-    return translate.apply_paste(db, project, language, body.text)
+    return await _paste(project.id, language, body.text, preview=body.preview)
 
 
 @router.get("/projects/{project_id}/media/{kind}")

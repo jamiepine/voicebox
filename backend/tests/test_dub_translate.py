@@ -29,7 +29,8 @@ class FakeLLM(OpenAICompatLLMBackend):
 
 
 def echo_spanish(payload):
-    return json.dumps({"translations": [{"id": line["id"], "text": f"ES {line['text']}"} for line in payload["lines"]]})
+    return json.dumps({"translations": [{"id": line["id"], "src": line["text"], "text": f"ES {line['text']}"}
+                                        for line in payload["lines"]]})
 
 
 @pytest.fixture
@@ -104,7 +105,7 @@ def test_translate_batches_with_context_budgets_and_glossary(client, llm):
     job = client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()
     job = wait_job(client, job["id"])
     assert job["status"] == "done", job
-    assert job["result"]["translate"] == {"done": 45, "failed": 0, "origin": "llm"}
+    assert job["result"]["translate"] == {"done": 45, "failed": 0, "skipped": 0, "origin": "llm"}
     assert [len(p["payload"]["lines"]) for p in llm.prompts] == [20, 20, 5]
     second = llm.prompts[1]["payload"]
     assert second["target_language"] == "Spanish" and second["source_language"] == "English"
@@ -121,13 +122,18 @@ def test_mismatched_ids_retry_once_then_fail_per_line(client, llm):
     pid, ids = _project(_rows(3))
 
     def drop_two(payload):
-        return json.dumps({"translations": [{"id": "L1", "text": "uno"}, {"id": "L99", "text": "shifted"}]})
+        return json.dumps({"translations": [{"id": "L1", "src": "Line number 0", "text": "uno"},
+                                            {"id": "L99", "text": "shifted"}]})
 
-    def still_missing_l3(payload):
-        assert [line["id"] for line in payload["lines"]] == ["L2", "L3"]
+    def only_l2(payload):
+        assert [line["id"] for line in payload["lines"]] == ["L2"]
         return json.dumps({"translations": [{"id": "L2", "text": "dos"}]})
 
-    llm.script = [drop_two, still_missing_l3]
+    def nothing_for_l3(payload):
+        assert [line["id"] for line in payload["lines"]] == ["L3"]
+        return json.dumps({"translations": []})
+
+    llm.script = [drop_two, only_l2, nothing_for_l3]
     job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
     assert job["result"]["translate"]["failed"] == 1
     rows = [line["translation"] for line in client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]]
@@ -276,23 +282,169 @@ def test_shifted_answers_are_caught_by_the_source_echo(client, llm):
             {"id": "L3", "src": "", "text": ""},
         ]})
 
-    def fixed(payload):
-        assert [line["id"] for line in payload["lines"]] == ["L2", "L3"]
-        return json.dumps({"translations": [
-            {"id": "L2", "src": "he difficult", "text": "¿fue difícil trabajar con él?"},
-            {"id": "L3", "src": "Well, this", "text": "Bueno, es una respuesta larga."},
-        ]})
+    def alone(line_id, text):
+        def reply(payload):
+            assert [line["id"] for line in payload["lines"]] == [line_id]
+            return json.dumps({"translations": [{"id": line_id, "text": text}]})
+        return reply
 
-    llm.script = [shifted, fixed]
+    llm.script = [shifted, alone("L2", "¿fue difícil trabajar con él?"), alone("L3", "Bueno, es una respuesta larga.")]
     job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
-    assert job["result"]["translate"] == {"done": 3, "failed": 0, "origin": "llm"}
+    assert job["result"]["translate"] == {"done": 3, "failed": 0, "skipped": 0, "origin": "llm"}
     rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert [r["translation"]["text"] for r in rows][1:] == ["¿fue difícil trabajar con él?", "Bueno, es una respuesta larga."]
 
 
 def test_echo_and_length_checks():
     assert translate.echo_matches("he at", "he at all difficult")
-    assert translate.echo_matches(None, "anything")
+    assert not translate.echo_matches(None, "anything here")
+    assert not translate.echo_matches("he", "he at all difficult")
     assert not translate.echo_matches("Well, this", "he at all difficult")
+    assert not translate.echo_matches("I think", "I think so.", ["I think not."])
+    assert translate.echo_matches("I think so", "I think so.", ["I think not."])
+    assert translate.echo_matches("Yes", "Yes.")
     assert translate.length_suspect("x" * 200, "A short source line here.", 30)
     assert not translate.length_suspect("Una línea corta aquí.", "A short source line here.", 30)
+
+
+def test_unproven_batch_replies_are_asked_again_alone(client, llm):
+    pid, _ = _project([{"start": 0.0, "end": 2.0, "text": "I think so."},
+                       {"start": 3.0, "end": 5.0, "text": "I think not."}])
+
+    def ambiguous(payload):
+        return json.dumps({"translations": [{"id": "L1", "src": "I think", "text": "Creo que no."},
+                                            {"id": "L2", "src": "I think", "text": "Creo que sí."}]})
+
+    def alone(payload):
+        (line,) = payload["lines"]
+        return json.dumps({"translations": [{"id": line["id"], "text": "Creo que sí." if line["id"] == "L1"
+                                             else "Creo que no."}]})
+
+    llm.script = [ambiguous, alone, alone]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
+    assert job["result"]["translate"]["done"] == 2
+    rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
+    assert [r["translation"]["text"] for r in rows] == ["Creo que sí.", "Creo que no."]
+
+
+def test_a_line_locked_during_inference_keeps_its_edit(client, llm):
+    pid, ids = _project(_rows(2))
+
+    def edit_while_thinking(payload):
+        from backend.database import DubLine
+        from backend.database import session as db_session
+        from backend.services.dub import projects
+
+        db = db_session.SessionLocal()
+        line = db.get(DubLine, ids[0])
+        line.locked = True
+        projects.translation_for(db, line, "es").text = "Mía."
+        db.commit()
+        db.close()
+        return echo_spanish(payload)
+
+    llm.script = [edit_while_thinking]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
+    assert job["result"]["translate"] == {"done": 1, "failed": 0, "skipped": 1, "origin": "llm"}
+    rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
+    assert [r["translation"]["text"] for r in rows] == ["Mía.", "ES Line number 1."]
+
+
+def test_translation_errors_are_redacted(client, llm):
+    pid, _ = _project(_rows(1))
+
+    def leak(payload):
+        raise RuntimeError("401 from upstream: Authorization: Bearer sk-live-abcdef1234567890abcdef")
+
+    llm.script = [leak, leak]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "failed"
+    assert "sk-live-abcdef1234567890abcdef" not in json.dumps(job)
+    row = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"]
+    assert "sk-live" not in row["error"]
+
+
+def test_shorten_asks_for_less_than_the_current_text_and_rejects_longer(client, llm):
+    pid, ids = _project(_rows(1))
+    client.patch(f"/dub/projects/{pid}/lines",
+                 json={"language": "es", "edits": [{"id": ids[0], "translation": "Doce letras"}]})
+
+    def longer(payload):
+        assert payload["lines"][0]["max_chars"] == len("Doce letras") - 1
+        return json.dumps({"translations": [{"id": "L1", "text": "Una frase bastante más larga"}]})
+
+    llm.script = [longer]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/shorten", json={"language": "es", "line_ids": ids}).json()["id"])
+    row = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"]
+    assert job["result"]["shorten"]["failed"] == 1
+    assert row["suggestion"] is None and "10 characters" in row["error"]
+
+
+def test_timed_paste_gives_each_cue_to_its_largest_overlap():
+    assert translate.match_cues([(0.0, 1.0), (1.0, 5.0)], [(0.5, 5.0)]) == [1]
+    assert translate.match_cues([(0.0, 2.0), (3.0, 5.0)], [(0.1, 1.9), (3.0, 5.0), (60.0, 61.0)]) == [0, 1, None]
+    spans = [(i * 3.0, i * 3.0 + 2.0) for i in range(5000)]
+    cues = [(i * 3.0 + 0.1, i * 3.0 + 1.9) for i in range(5000)]
+    assert translate.match_cues(spans, cues) == list(range(5000))
+
+
+def test_paste_preview_marks_locked_matches_as_not_applying(client):
+    pid, ids = _project(_rows(2))
+    client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[0], "locked": True}]})
+    srt = "1\n00:00:00,100 --> 00:00:01,900\nCero.\n\n2\n00:00:03,000 --> 00:00:05,000\nUno.\n"
+    preview = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": srt}).json()
+    assert preview["matched"] == 2 and preview["applies"] == 1
+    assert [r["applies"] for r in preview["rows"]] == [False, True]
+
+
+def test_migration_adds_speaker_rates_to_an_existing_dub_database(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    from backend.database.migrations import run_migrations
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with engine.connect() as conn:
+        conn.execute(text("CREATE TABLE dub_speakers (id VARCHAR PRIMARY KEY, project_id VARCHAR NOT NULL, "
+                          "label VARCHAR NOT NULL, name VARCHAR NOT NULL)"))
+        conn.execute(text("INSERT INTO dub_speakers VALUES ('s', 'p', 'S1', 'Anna')"))
+        conn.commit()
+    run_migrations(engine)
+    run_migrations(engine)
+    columns = {col["name"] for col in inspect(engine).get_columns("dub_speakers")}
+    assert {"rates", "rate_samples"} <= columns
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT name, rates, rate_samples FROM dub_speakers")).one() == ("Anna", None, None)
+
+
+def test_unload_when_idle_waits_for_a_running_call():
+    import asyncio
+
+    from backend import backends
+
+    class Slow:
+        loaded = True
+        finished = False
+
+        async def generate(self, *args, **kwargs):
+            await asyncio.sleep(0.3)
+            self.finished = True
+            return "ok"
+
+        def is_loaded(self):
+            return self.loaded
+
+        def unload_model(self):
+            assert self.finished, "unloaded while generate was running"
+            self.loaded = False
+
+    backend = Slow()
+    backend.generate = backends._counted(backend.generate)
+
+    async def main():
+        call = asyncio.ensure_future(backend.generate("x"))
+        await asyncio.sleep(0.05)
+        unloaded = await asyncio.to_thread(backends.unload_when_idle, backend, 0.01)
+        assert await call == "ok"
+        return unloaded
+
+    assert asyncio.run(main()) is True and backend.loaded is False

@@ -17,6 +17,7 @@ notice that its quality is basic.
 from __future__ import annotations
 
 import asyncio
+import bisect
 import json
 import logging
 import re
@@ -26,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from ...database import DubLine, DubLineTranslation, DubProject
 from . import projects, timing
+from ...utils.redact import redact_secrets
 from .jobs import JobContext, StageError, stage
 
 logger = logging.getLogger(__name__)
@@ -57,7 +59,7 @@ SYSTEM_PROMPT = (
     "own: never move words between lines, never merge or skip lines, even when a sentence continues on "
     "the next line. Apply the glossary exactly, and leave names listed under keep unchanged. Reply with "
     "JSON only, no commentary, in the form "
-    '{"translations": [{"id": "<line id>", "src": "<first two words of that line\'s source text>", '
+    '{"translations": [{"id": "<line id>", "src": "<first four words of that line\'s source text>", '
     '"text": "<translation>"}]} with exactly one entry per line id.'
 )
 
@@ -243,18 +245,17 @@ def _words(text: str) -> list[str]:
     return re.findall(r"\w+", text.lower())
 
 
-def echo_matches(echo: str | None, source_text: str) -> bool:
-    """Whether the copied source words belong to this line (and not a neighbour).
+def echo_matches(echo: str | None, source_text: str, neighbours: list[str] = ()) -> bool:
+    """Whether a batched reply provably belongs to this line and not a neighbour.
 
-    No echo can't be checked and passes; an echo passes when its first word is
-    among the line's first three words.
+    The echo must repeat the line's opening words (at least two), and no other
+    line in the batch may open with those same words; otherwise the reply can't
+    be told apart and the line is asked for again on its own.
     """
-    if not echo:
-        return True
-    echoed, source = _words(echo), _words(source_text)
-    if not echoed or not source:
-        return True
-    return echoed[0] in source[:3]
+    source, echoed = _words(source_text), _words(echo or "")
+    if not source or len(echoed) < min(2, len(source)) or source[: len(echoed)] != echoed:
+        return False
+    return all(_words(other)[: len(echoed)] != echoed for other in neighbours)
 
 
 def length_suspect(text: str, source_text: str, budget: int | None) -> bool:
@@ -328,11 +329,22 @@ async def _ask(backend, size, system: str, payload: dict, expected: set[str], ma
     for key, entry in parse_entries(reply).items():
         if key not in expected or not entry["text"]:
             continue
-        if sources is not None and not echo_matches(entry["src"], sources.get(key, "")):
-            logger.info("Translation for %s echoed %r, which isn't its source; retrying it", key, entry["src"])
-            continue
+        if sources is not None and len(expected) > 1:
+            neighbours = [text for other, text in sources.items() if other != key]
+            if not echo_matches(entry["src"], sources.get(key, ""), neighbours):
+                logger.info("Reply for %s echoed %r, which doesn't prove it's that line; asking again alone",
+                            key, entry["src"])
+                continue
         answers[key] = entry["text"]
     return answers
+
+
+def shorten_limit(text: str | None, budget: int) -> int:
+    """Characters a shorter version may use: under the slot budget and under the current text."""
+    limit = int(budget * SHORTEN_FACTOR)
+    if text:
+        limit = min(limit, len(text) - 1)
+    return max(limit, 4)
 
 
 def _max_tokens(batch: list[DubLine], budgets: dict[str, int]) -> int:
@@ -368,7 +380,7 @@ async def translate_lines(
 
     ordered = sorted(lines, key=lambda line: index_of[line.id])
     batches = [ordered[i:i + BATCH_SIZE] for i in range(0, len(ordered), BATCH_SIZE)]
-    done = failed = 0
+    done = failed = skipped = 0
     errors: list[str] = []
     for number, batch in enumerate(batches):
         if ctx is not None:
@@ -377,7 +389,7 @@ async def translate_lines(
         ids = {line.id: f"L{index_of[line.id] + 1}" for line in batch}
         back = {v: k for k, v in ids.items()}
         if shorten:
-            limits = {line.id: max(int(budgets[line.id] * SHORTEN_FACTOR), 4) for line in batch}
+            limits = {line.id: shorten_limit(rows[line.id].text, budgets[line.id]) for line in batch}
             pairs, keep = glossary_for(project, language)
             payload = {
                 "language": language_name(language),
@@ -395,26 +407,48 @@ async def translate_lines(
             system = SYSTEM_PROMPT
         expected = set(back)
         sources = None if shorten else {ids[line.id]: line.source_text for line in batch}
+        asked = {line.id: (line.source_text, rows[line.id].text) for line in batch}
         answers: dict[str, str] = {}
         error: str | None = None
-        for attempt in range(2):
-            missing = expected - set(answers)
-            if not missing:
-                break
-            if attempt:
-                payload = {**payload, "lines": [entry for entry in payload["lines"] if entry["id"] in missing]}
+        # The whole batch (retried once if the call itself fails), then every line still
+        # missing on its own, where a reply can't be shifted onto a neighbour.
+        requests = [(payload, expected, batch)]
+        retried = split = False
+        while requests:
+            request, wanted, request_lines = requests.pop(0)
             try:
-                got = await _ask(backend, size, system, payload, missing, _max_tokens(batch, budgets), sources)
+                got = await _ask(backend, size, system, request, wanted, _max_tokens(request_lines, budgets), sources)
                 answers.update(got)
                 error = None
             except Exception as exc:  # noqa: BLE001 - recorded per line
-                error = str(exc) or exc.__class__.__name__
+                error = redact_secrets(str(exc) or exc.__class__.__name__)
                 logger.warning("Translation batch failed: %s", error)
-                if attempt == 0:
+                if not split:
+                    if retried:
+                        break
+                    retried = True
                     await asyncio.sleep(1.5)
+                    requests.insert(0, (request, wanted, request_lines))
+                    continue
+            if not split:
+                split = True
+                for line in batch:
+                    key = ids[line.id]
+                    if key not in answers:
+                        single = {**payload, "lines": [e for e in payload["lines"] if e["id"] == key]}
+                        requests.append((single, {key}, [line]))
+            if ctx is not None:
+                ctx.check_cancel()
         for line in batch:
             row = rows[line.id]
+            db.refresh(line)
+            db.refresh(row)
+            if line.locked or (line.source_text, row.text) != asked[line.id]:
+                skipped += 1
+                continue
             text = answers.get(ids[line.id])
+            if shorten and text and len(text) > limits[line.id]:
+                text = None
             if text:
                 if shorten:
                     row.suggestion = text
@@ -433,7 +467,8 @@ async def translate_lines(
             else:
                 if not shorten:
                     row.status = "failed"
-                row.error = error or "The model's reply didn't include this line, or didn't line up with it."
+                row.error = error or (f"The model couldn't fit this line in {limits[line.id]} characters." if shorten
+                                      else "The model's reply didn't include this line, or didn't line up with it.")
                 failed += 1
         if error:
             errors.append(error)
@@ -442,10 +477,12 @@ async def translate_lines(
             ctx.check_cancel()
 
     if origin == "builtin":
-        await asyncio.to_thread(backend.unload_model)
+        from ...backends import unload_when_idle
+
+        await asyncio.to_thread(unload_when_idle, backend)
     if ordered and done == 0 and errors:
         raise StageError(f"Translation failed: {errors[-1]}", code="llm_failed", action={"kind": "setup_llm"})
-    return {"done": done, "failed": failed, "origin": origin}
+    return {"done": done, "failed": failed, "skipped": skipped, "origin": origin}
 
 
 def lines_to_translate(db: Session, project: DubProject, language: str, line_ids: list[str] | None,
@@ -506,6 +543,36 @@ async def run_shorten(ctx: JobContext) -> None:
 _NUMBERED = re.compile(r"^\s*\[?(\d{1,5})[\].):\t-]?\s+(.*\S)\s*$")
 
 
+def match_cues(spans: list[tuple[float, float]], cues: list[tuple[float, float]]) -> list[int | None]:
+    """For each cue, the index of the span it overlaps most, or None.
+
+    A cue is eligible for a span when they overlap by at least half of either.
+    Spans are scanned in time order, so the cost follows the real overlaps
+    rather than every span times every cue.
+    """
+    order = sorted(range(len(spans)), key=lambda i: spans[i][0])
+    starts = [spans[i][0] for i in order]
+    reach: list[float] = []
+    furthest = float("-inf")
+    for i in order:
+        furthest = max(furthest, spans[i][1])
+        reach.append(furthest)
+    owners: list[int | None] = []
+    for cue_start, cue_end in cues:
+        cue_len = max(cue_end - cue_start, 0.001)
+        best, best_overlap = None, 0.0
+        k = bisect.bisect_left(starts, cue_end) - 1
+        while k >= 0 and reach[k] > cue_start:
+            start, end = spans[order[k]]
+            overlap = min(end, cue_end) - max(start, cue_start)
+            if overlap > 0 and (overlap / cue_len >= 0.5 or overlap / max(end - start, 0.001) >= 0.5) \
+                    and (overlap > best_overlap or (overlap == best_overlap and order[k] < best)):
+                best, best_overlap = order[k], overlap
+            k -= 1
+        owners.append(best)
+    return owners
+
+
 def plan_paste(db: Session, project: DubProject, language: str, text: str) -> dict:
     """Map pasted text onto lines: by time overlap (SRT/VTT), by number, or by position.
 
@@ -520,19 +587,14 @@ def plan_paste(db: Session, project: DubProject, language: str, text: str) -> di
     if subtitles.looks_like_subtitles(text):
         shape = "timed"
         cues = subtitles.parse(text)
-        used = set()
-        for line in lines:
-            hits = []
-            for i, cue in enumerate(cues):
-                overlap = min(line.end, cue.end) - max(line.start, cue.start)
-                cue_len = max(cue.end - cue.start, 0.001)
-                if overlap > 0 and (overlap / cue_len >= 0.5 or overlap / max(line.end - line.start, 0.001) >= 0.5):
-                    hits.append(i)
-            hits = [i for i in hits if i not in used]
-            if hits:
-                used.update(hits)
-                mapping[line.id] = " ".join(cues[i].text for i in hits)
-        unmatched = [cues[i].text for i in range(len(cues)) if i not in used]
+        owners = match_cues([(line.start, line.end) for line in lines], [(cue.start, cue.end) for cue in cues])
+        hits: dict[int, list[int]] = {}
+        for cue_index, owner in enumerate(owners):
+            if owner is not None:
+                hits.setdefault(owner, []).append(cue_index)
+        for owner, cue_indexes in hits.items():
+            mapping[lines[owner].id] = " ".join(cues[i].text for i in cue_indexes)
+        unmatched = [cue.text for cue, owner in zip(cues, owners, strict=True) if owner is None]
     else:
         rows = [row for row in text.replace("\r", "").split("\n") if row.strip()]
         numbered = [(_NUMBERED.match(row)) for row in rows]
@@ -560,9 +622,11 @@ def plan_paste(db: Session, project: DubProject, language: str, text: str) -> di
             "after": mapping.get(line.id),
             "matched": line.id in mapping,
             "locked": bool(line.locked),
+            "applies": line.id in mapping and not line.locked,
         })
     return {"shape": shape, "rows": preview, "unmatched": unmatched,
-            "matched": sum(1 for row in preview if row["matched"])}
+            "matched": sum(1 for row in preview if row["matched"]),
+            "applies": sum(1 for row in preview if row["applies"])}
 
 
 def apply_paste(db: Session, project: DubProject, language: str, text: str, origin: str = "paste") -> dict:
@@ -570,7 +634,7 @@ def apply_paste(db: Session, project: DubProject, language: str, text: str, orig
     by_id = {line.id: line for line in projects.lines_of(db, project.id)}
     applied = 0
     for row in plan["rows"]:
-        if not row["matched"] or row["locked"]:
+        if not row["applies"]:
             continue
         line = by_id[row["line_id"]]
         translation = projects.translation_for(db, line, language)

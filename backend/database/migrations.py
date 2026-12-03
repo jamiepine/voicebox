@@ -45,6 +45,7 @@ def run_migrations(engine) -> None:
     _migrate_generation_settings(engine, inspector, tables)
     _migrate_mcp_bindings(engine, inspector, tables)
     _migrate_captures(engine, inspector, tables)
+    _migrate_dub_speakers(engine, inspector, tables)
     _normalize_storage_paths(engine, tables)
     _migrate_add_indexes(engine, tables)
 
@@ -321,6 +322,17 @@ def _migrate_mcp_bindings(engine, inspector, tables: set[str]) -> None:
                 "SQLite %s too old to DROP COLUMN (need 3.35+); leaving unused default_intent column on mcp_client_bindings in place.",
                 sqlite3.sqlite_version,
             )
+
+
+def _migrate_dub_speakers(engine, inspector, tables: set[str]) -> None:
+    """Per-speaker speaking rates, added after the first dubbing tables."""
+    if "dub_speakers" not in tables:
+        return
+    columns = _get_columns(inspector, "dub_speakers")
+    if "rates" not in columns:
+        _add_column(engine, "dub_speakers", "rates JSON", "rates")
+    if "rate_samples" not in columns:
+        _add_column(engine, "dub_speakers", "rate_samples JSON", "rate_samples")
 
 
 def _supports_drop_column(engine) -> bool:
