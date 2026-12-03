@@ -74,6 +74,7 @@ import { displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import { useUIStore } from '@/stores/uiStore';
 
 const CAPTURE_AUDIO_MIME = 'audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm';
 
@@ -176,6 +177,18 @@ export function CapturesTab() {
   const session = useCaptureRecordingSession({
     onCaptureCreated: (capture) => setSelectedId(capture.id),
   });
+
+  // "Start dictation" in the command palette lands here. Start recording once
+  // readiness is known, or drop the request if recording is not possible yet.
+  const dictationRequested = useUIStore((s) => s.dictationRequested);
+  const setDictationRequested = useUIStore((s) => s.setDictationRequested);
+  useEffect(() => {
+    if (!dictationRequested || readiness.isLoading) return;
+    setDictationRequested(false);
+    if (readiness.canRecord && !session.isRecording && !session.isUploading) {
+      session.toggleRecording();
+    }
+  }, [dictationRequested, readiness.isLoading, readiness.canRecord, session, setDictationRequested]);
 
   const { data: capturesData, isLoading: capturesLoading } = useQuery({
     queryKey: ['captures'],

@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Navigation and shortcuts
+
+- **A command palette, keyboard shortcuts and a settings search box.** Press Ctrl+K (⌘K on macOS) anywhere to open the palette. It lists Actions (generate speech, new voice, describe a voice, start dictation, download a model, switch theme, open settings, open logs, keyboard shortcuts), Go to (every page and settings section, taken from the router so a new page shows up on its own), Voices (pick one and Generate opens with it ready to type) and Recent takes (Enter plays one). Matching is fuzzy and knows synonyms, so "gen", "tts" and "speak" all find Generate. Ctrl+Enter (⌘↵) generates from any field in the Generate box and the hint shows on the button, Ctrl+, (⌘,) opens Settings, and `?` opens a cheatsheet of the shortcuts that are bound, except while you're typing in a text field. Settings has a search box that filters its sections and rows and, when the current section has no match, points to the sections that do. The palette strings are in all eleven languages; the non-English wording is a first draft.
+
 ### Fixes
 
 - **Intel Arc is detected with current PyTorch, and the docs say where it works.** Voicebox only looked for an Intel GPU if Intel Extension for PyTorch (IPEX) was installed, so a from-source install with PyTorch's built-in XPU support (2.5 and newer; Voicebox needs 2.10 or newer) never saw the card and ran on CPU. IPEX is now optional. The README and GPU docs also said Arc and DirectML worked with the standard install; the installers ship CPU, CUDA and Linux ROCm builds only, so on Arc or DirectML hardware Voicebox runs on the CPU unless you run from source with an XPU build of PyTorch (or the `torch-directml` package). Thanks to the reporter of [#1369](https://github.com/jamiepine/voicebox/issues/1369).

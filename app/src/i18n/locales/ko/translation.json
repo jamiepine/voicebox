@@ -1249,6 +1249,13 @@
       "createdBy": "만든 사람",
       "buyCoffee": "커피 한 잔 사주기",
       "license": "<link>MIT</link> 라이선스"
+    },
+    "search": {
+      "placeholder": "설정 검색",
+      "label": "설정 검색",
+      "clear": "검색어 지우기",
+      "noMatches": "이 페이지에는 “{{query}}”와(과) 일치하는 설정이 없습니다.",
+      "otherSections": "다른 섹션 보기"
     }
   },
   "models": {
@@ -1459,6 +1466,55 @@
       "sttAction": "샘플 다시 재생",
       "sttRunning": "변환 중…",
       "sttResult": "인식 결과: “{{text}}”"
+    }
+  },
+  "palette": {
+    "title": "명령 팔레트",
+    "placeholder": "작업, 페이지, 음성, 최근 테이크 검색…",
+    "empty": "“{{query}}”에 해당하는 항목이 없습니다",
+    "groups": {
+      "actions": "작업",
+      "goTo": "이동",
+      "voices": "음성",
+      "takes": "최근 테이크"
+    },
+    "actions": {
+      "generate": "음성 생성",
+      "newVoice": "새 음성",
+      "describeVoice": "음성 설명으로 만들기",
+      "dictate": "받아쓰기 시작",
+      "downloadModel": "모델 다운로드…",
+      "switchTheme": "테마 전환",
+      "openSettings": "설정 열기",
+      "openLogs": "로그 열기",
+      "shortcuts": "키보드 단축키"
+    },
+    "hints": {
+      "themeTo": "{{theme}}(으)로 전환"
+    },
+    "footer": {
+      "navigate": "이동",
+      "select": "선택"
+    }
+  },
+  "shortcuts": {
+    "title": "키보드 단축키",
+    "description": "지금 Voicebox에서 사용할 수 있는 단축키입니다.",
+    "scopes": {
+      "global": "어디서나",
+      "generate": "생성",
+      "stories": "스토리"
+    },
+    "items": {
+      "palette": "명령 팔레트 열기",
+      "settings": "설정 열기",
+      "cheatsheet": "이 목록 보기",
+      "close": "대화상자 또는 메뉴 닫기",
+      "playPause": "현재 테이크 재생 또는 일시정지",
+      "generate": "스크립트로 음성 생성",
+      "splitClip": "선택한 클립 분할",
+      "duplicateClip": "선택한 클립 복제",
+      "deleteClip": "선택한 클립 삭제"
     }
   }
 }

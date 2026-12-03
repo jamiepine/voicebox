@@ -1294,6 +1294,13 @@
       "builtWith": "Built with",
       "buyCoffee": "Buy me a coffee",
       "license": "Licensed under <link>MIT</link>"
+    },
+    "search": {
+      "placeholder": "Search settings",
+      "label": "Search settings",
+      "clear": "Clear search",
+      "noMatches": "No settings on this page match “{{query}}”.",
+      "otherSections": "Try another section"
     }
   },
   "models": {
@@ -1509,6 +1516,55 @@
       "sttAction": "Replay a sample",
       "sttRunning": "Transcribing…",
       "sttResult": "Heard: “{{text}}”"
+    }
+  },
+  "palette": {
+    "title": "Command palette",
+    "placeholder": "Search actions, pages, voices and takes…",
+    "empty": "No matches for “{{query}}”",
+    "groups": {
+      "actions": "Actions",
+      "goTo": "Go to",
+      "voices": "Voices",
+      "takes": "Recent takes"
+    },
+    "actions": {
+      "generate": "Generate speech",
+      "newVoice": "New voice",
+      "describeVoice": "Describe a voice",
+      "dictate": "Start dictation",
+      "downloadModel": "Download a model…",
+      "switchTheme": "Switch theme",
+      "openSettings": "Open settings",
+      "openLogs": "Open logs",
+      "shortcuts": "Keyboard shortcuts"
+    },
+    "hints": {
+      "themeTo": "Switch to {{theme}}"
+    },
+    "footer": {
+      "navigate": "Navigate",
+      "select": "Select"
+    }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "The shortcuts that work in Voicebox right now.",
+    "scopes": {
+      "global": "Everywhere",
+      "generate": "Generate",
+      "stories": "Stories"
+    },
+    "items": {
+      "palette": "Open the command palette",
+      "settings": "Open settings",
+      "cheatsheet": "Show this list",
+      "close": "Close a dialog or menu",
+      "playPause": "Play or pause the current take",
+      "generate": "Generate speech from the script",
+      "splitClip": "Split the selected clip",
+      "duplicateClip": "Duplicate the selected clip",
+      "deleteClip": "Delete the selected clip"
     }
   }
 }

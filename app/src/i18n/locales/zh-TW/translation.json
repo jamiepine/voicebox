@@ -1221,6 +1221,13 @@
       "createdBy": "作者",
       "buyCoffee": "請我喝杯咖啡",
       "license": "採用 <link>MIT</link> 授權"
+    },
+    "search": {
+      "placeholder": "搜尋設定",
+      "label": "搜尋設定",
+      "clear": "清除搜尋",
+      "noMatches": "此頁面中沒有符合「{{query}}」的設定。",
+      "otherSections": "試試其他區段"
     }
   },
   "models": {
@@ -1431,6 +1438,55 @@
       "sttAction": "重播範例",
       "sttRunning": "轉錄中…",
       "sttResult": "辨識結果：「{{text}}」"
+    }
+  },
+  "palette": {
+    "title": "命令面板",
+    "placeholder": "搜尋動作、頁面、聲音與最近的語音…",
+    "empty": "沒有符合「{{query}}」的內容",
+    "groups": {
+      "actions": "動作",
+      "goTo": "前往",
+      "voices": "聲音",
+      "takes": "最近的語音"
+    },
+    "actions": {
+      "generate": "產生語音",
+      "newVoice": "新增聲音",
+      "describeVoice": "描述一個聲音",
+      "dictate": "開始聽寫",
+      "downloadModel": "下載模型…",
+      "switchTheme": "切換主題",
+      "openSettings": "開啟設定",
+      "openLogs": "開啟記錄",
+      "shortcuts": "鍵盤快速鍵"
+    },
+    "hints": {
+      "themeTo": "切換為{{theme}}"
+    },
+    "footer": {
+      "navigate": "導覽",
+      "select": "選取"
+    }
+  },
+  "shortcuts": {
+    "title": "鍵盤快速鍵",
+    "description": "目前在 Voicebox 中可用的快速鍵。",
+    "scopes": {
+      "global": "全域",
+      "generate": "產生",
+      "stories": "故事"
+    },
+    "items": {
+      "palette": "開啟命令面板",
+      "settings": "開啟設定",
+      "cheatsheet": "顯示此清單",
+      "close": "關閉對話框或選單",
+      "playPause": "播放或暫停目前語音",
+      "generate": "依腳本產生語音",
+      "splitClip": "分割所選片段",
+      "duplicateClip": "複製所選片段",
+      "deleteClip": "刪除所選片段"
     }
   }
 }

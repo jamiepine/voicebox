@@ -1249,6 +1249,13 @@
       "createdBy": "Creado por",
       "buyCoffee": "Invítame a un café",
       "license": "Con licencia <link>MIT</link>"
+    },
+    "search": {
+      "placeholder": "Buscar ajustes",
+      "label": "Buscar ajustes",
+      "clear": "Borrar búsqueda",
+      "noMatches": "Ningún ajuste de esta página coincide con «{{query}}».",
+      "otherSections": "Prueba otra sección"
     }
   },
   "models": {
@@ -1459,6 +1466,55 @@
       "sttAction": "Reproducir una muestra",
       "sttRunning": "Transcribiendo…",
       "sttResult": "He oído: «{{text}}»"
+    }
+  },
+  "palette": {
+    "title": "Paleta de comandos",
+    "placeholder": "Busca acciones, páginas, voces y tomas…",
+    "empty": "Sin resultados para «{{query}}»",
+    "groups": {
+      "actions": "Acciones",
+      "goTo": "Ir a",
+      "voices": "Voces",
+      "takes": "Tomas recientes"
+    },
+    "actions": {
+      "generate": "Generar voz",
+      "newVoice": "Nueva voz",
+      "describeVoice": "Describir una voz",
+      "dictate": "Iniciar dictado",
+      "downloadModel": "Descargar un modelo…",
+      "switchTheme": "Cambiar tema",
+      "openSettings": "Abrir ajustes",
+      "openLogs": "Abrir registros",
+      "shortcuts": "Atajos de teclado"
+    },
+    "hints": {
+      "themeTo": "Cambiar a {{theme}}"
+    },
+    "footer": {
+      "navigate": "Navegar",
+      "select": "Seleccionar"
+    }
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "description": "Los atajos que funcionan ahora mismo en Voicebox.",
+    "scopes": {
+      "global": "En todas partes",
+      "generate": "Generar",
+      "stories": "Historias"
+    },
+    "items": {
+      "palette": "Abrir la paleta de comandos",
+      "settings": "Abrir ajustes",
+      "cheatsheet": "Mostrar esta lista",
+      "close": "Cerrar un diálogo o menú",
+      "playPause": "Reproducir o pausar la toma actual",
+      "generate": "Generar voz a partir del guion",
+      "splitClip": "Dividir el clip seleccionado",
+      "duplicateClip": "Duplicar el clip seleccionado",
+      "deleteClip": "Eliminar el clip seleccionado"
     }
   }
 }

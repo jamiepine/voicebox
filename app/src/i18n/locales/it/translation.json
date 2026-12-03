@@ -1249,6 +1249,13 @@
       "createdBy": "Creato da",
       "buyCoffee": "Offrimi un caffè",
       "license": "Rilasciato sotto licenza <link>MIT</link>"
+    },
+    "search": {
+      "placeholder": "Cerca nelle impostazioni",
+      "label": "Cerca nelle impostazioni",
+      "clear": "Cancella ricerca",
+      "noMatches": "Nessuna impostazione in questa pagina corrisponde a «{{query}}».",
+      "otherSections": "Prova un'altra sezione"
     }
   },
   "models": {
@@ -1459,6 +1466,55 @@
       "sttAction": "Riproduci un campione",
       "sttRunning": "Trascrizione in corso…",
       "sttResult": "Sentito: «{{text}}»"
+    }
+  },
+  "palette": {
+    "title": "Palette dei comandi",
+    "placeholder": "Cerca azioni, pagine, voci e registrazioni…",
+    "empty": "Nessun risultato per «{{query}}»",
+    "groups": {
+      "actions": "Azioni",
+      "goTo": "Vai a",
+      "voices": "Voci",
+      "takes": "Registrazioni recenti"
+    },
+    "actions": {
+      "generate": "Genera voce",
+      "newVoice": "Nuova voce",
+      "describeVoice": "Descrivi una voce",
+      "dictate": "Avvia dettatura",
+      "downloadModel": "Scarica un modello…",
+      "switchTheme": "Cambia tema",
+      "openSettings": "Apri impostazioni",
+      "openLogs": "Apri log",
+      "shortcuts": "Scorciatoie da tastiera"
+    },
+    "hints": {
+      "themeTo": "Passa a {{theme}}"
+    },
+    "footer": {
+      "navigate": "Naviga",
+      "select": "Seleziona"
+    }
+  },
+  "shortcuts": {
+    "title": "Scorciatoie da tastiera",
+    "description": "Le scorciatoie attive in Voicebox in questo momento.",
+    "scopes": {
+      "global": "Ovunque",
+      "generate": "Genera",
+      "stories": "Storie"
+    },
+    "items": {
+      "palette": "Apri la palette dei comandi",
+      "settings": "Apri impostazioni",
+      "cheatsheet": "Mostra questo elenco",
+      "close": "Chiudi una finestra o un menu",
+      "playPause": "Riproduci o metti in pausa la registrazione corrente",
+      "generate": "Genera la voce dal testo",
+      "splitClip": "Dividi la clip selezionata",
+      "duplicateClip": "Duplica la clip selezionata",
+      "deleteClip": "Elimina la clip selezionata"
     }
   }
 }

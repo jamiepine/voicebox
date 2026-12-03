@@ -5,8 +5,25 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router';
+import {
+  AudioLines,
+  Box,
+  Captions,
+  Cpu,
+  Info,
+  Mic,
+  Plug,
+  ScrollText,
+  Settings,
+  Sparkles,
+  Volume2,
+  Wand2,
+  History,
+} from 'lucide-react';
 import { AppFrame } from '@/components/AppFrame/AppFrame';
 import { CapturesTab } from '@/components/CapturesTab/CapturesTab';
+import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
+import { ShortcutCheatsheet } from '@/components/CommandPalette/ShortcutCheatsheet';
 import { EffectsTab } from '@/components/EffectsTab/EffectsTab';
 import { MainEditor } from '@/components/MainEditor/MainEditor';
 import { MicrophonePermissionDialog } from '@/components/MicrophonePermissionDialog/MicrophonePermissionDialog';
@@ -26,6 +43,7 @@ import { Sidebar } from '@/components/Sidebar';
 import { StoriesTab } from '@/components/StoriesTab/StoriesTab';
 import { Toaster } from '@/components/ui/toaster';
 import { VoicesTab } from '@/components/VoicesTab/VoicesTab';
+import { useGlobalShortcuts } from '@/lib/hooks/useGlobalShortcuts';
 import { useGenerationProgress } from '@/lib/hooks/useGenerationProgress';
 import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
 import { MODEL_DISPLAY_NAMES, useRestoreActiveTasks } from '@/lib/hooks/useRestoreActiveTasks';
@@ -40,6 +58,8 @@ function RootLayout() {
 
   // Subscribe to SSE for pending generations — handles completion, auto-play, and history refresh
   useGenerationProgress();
+
+  useGlobalShortcuts();
 
   return (
     <AppFrame>
@@ -70,6 +90,8 @@ function RootLayout() {
       })}
 
       <MicrophonePermissionDialog />
+      <CommandPalette />
+      <ShortcutCheatsheet />
       <Toaster />
     </AppFrame>
   );
@@ -105,6 +127,13 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: MainEditor,
+  staticData: {
+    command: {
+      labelKey: 'nav.generate',
+      icon: Volume2,
+      keywords: ['tts', 'speak', 'say', 'text to speech', 'synthesize', 'speech', 'home'],
+    },
+  },
 });
 
 // Stories route
@@ -112,6 +141,13 @@ const storiesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stories',
   component: StoriesTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.stories',
+      icon: AudioLines,
+      keywords: ['timeline', 'track', 'scenes', 'dialogue', 'podcast', 'audiobook'],
+    },
+  },
 });
 
 // Voices route
@@ -119,6 +155,13 @@ const voicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/voices',
   component: VoicesTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.voices',
+      icon: Mic,
+      keywords: ['profiles', 'clone', 'characters', 'speakers'],
+    },
+  },
 });
 
 // Captures route (prototype — will replace AudioTab once the new flow is ready)
@@ -126,6 +169,13 @@ const capturesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/captures',
   component: CapturesTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.captures',
+      icon: Captions,
+      keywords: ['dictation', 'transcripts', 'recordings', 'speech to text', 'stt', 'transcribe'],
+    },
+  },
 });
 
 // Effects route
@@ -133,6 +183,13 @@ const effectsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/effects',
   component: EffectsTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.effects',
+      icon: Wand2,
+      keywords: ['reverb', 'echo', 'pitch', 'filter', 'presets', 'audio effects'],
+    },
+  },
 });
 
 // Models route
@@ -140,6 +197,13 @@ const modelsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/models',
   component: ModelsTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.models',
+      icon: Box,
+      keywords: ['download', 'install', 'engines', 'weights', 'whisper', 'qwen'],
+    },
+  },
 });
 
 // Settings layout route (parent for sub-tabs)
@@ -147,6 +211,9 @@ const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
   component: SettingsLayout,
+  staticData: {
+    command: { labelKey: 'nav.settings', icon: Settings, keywords: ['preferences', 'options', 'config'] },
+  },
 });
 
 // Settings sub-routes
@@ -154,54 +221,113 @@ const settingsGeneralRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: GeneralPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.general',
+      icon: Settings,
+      keywords: ['theme', 'language', 'appearance', 'dark mode', 'server', 'startup'],
+    },
+  },
 });
 
 const settingsGenerationRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/generation',
   component: GenerationPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.generation',
+      icon: Sparkles,
+      keywords: ['chunk', 'crossfade', 'normalize', 'autoplay'],
+    },
+  },
 });
 
 const settingsCapturesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/captures',
   component: CapturesPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.captures',
+      icon: Captions,
+      keywords: ['dictation', 'hotkey', 'chord', 'refine', 'microphone'],
+    },
+  },
 });
 
 const settingsMCPRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/mcp',
   component: MCPPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.mcp',
+      icon: Plug,
+      keywords: ['agents', 'model context protocol', 'claude', 'integrations', 'api'],
+    },
+  },
 });
 
 const settingsGpuRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/gpu',
   component: GpuPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.gpu',
+      icon: Cpu,
+      keywords: ['cuda', 'rocm', 'metal', 'accelerator', 'hardware', 'performance'],
+      tauriOnly: true,
+    },
+  },
 });
 
 const settingsChangelogRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/changelog',
   component: ChangelogPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.changelog',
+      icon: History,
+      keywords: ['release notes', 'whats new', 'updates', 'version'],
+    },
+  },
 });
 
 const settingsLogsRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/logs',
   component: LogsPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.logs',
+      icon: ScrollText,
+      keywords: ['debug', 'errors', 'diagnostics', 'console'],
+      tauriOnly: true,
+    },
+  },
 });
 
 const settingsAboutRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/about',
   component: AboutPage,
+  staticData: {
+    command: {
+      labelKey: 'settings.tabs.about',
+      icon: Info,
+      keywords: ['version', 'licence', 'license', 'credits', 'github'],
+    },
+  },
 });
 
 // Redirect old /server path to /settings
 const serverRedirectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/server',
+  staticData: { command: { hidden: true } },
   beforeLoad: () => {
     throw redirect({ to: '/settings' });
   },

@@ -1221,6 +1221,13 @@
       "createdBy": "Créé par",
       "buyCoffee": "Offrez-moi un café",
       "license": "Sous licence <link>MIT</link>"
+    },
+    "search": {
+      "placeholder": "Rechercher dans les réglages",
+      "label": "Rechercher dans les réglages",
+      "clear": "Effacer la recherche",
+      "noMatches": "Aucun réglage de cette page ne correspond à « {{query}} ».",
+      "otherSections": "Essayez une autre section"
     }
   },
   "models": {
@@ -1431,6 +1438,55 @@
       "sttAction": "Rejouer un extrait",
       "sttRunning": "Transcription…",
       "sttResult": "Entendu : « {{text}} »"
+    }
+  },
+  "palette": {
+    "title": "Palette de commandes",
+    "placeholder": "Rechercher des actions, pages, voix et prises…",
+    "empty": "Aucun résultat pour « {{query}} »",
+    "groups": {
+      "actions": "Actions",
+      "goTo": "Aller à",
+      "voices": "Voix",
+      "takes": "Prises récentes"
+    },
+    "actions": {
+      "generate": "Générer la parole",
+      "newVoice": "Nouvelle voix",
+      "describeVoice": "Décrire une voix",
+      "dictate": "Démarrer la dictée",
+      "downloadModel": "Télécharger un modèle…",
+      "switchTheme": "Changer de thème",
+      "openSettings": "Ouvrir les réglages",
+      "openLogs": "Ouvrir les journaux",
+      "shortcuts": "Raccourcis clavier"
+    },
+    "hints": {
+      "themeTo": "Passer en {{theme}}"
+    },
+    "footer": {
+      "navigate": "Naviguer",
+      "select": "Sélectionner"
+    }
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "description": "Les raccourcis disponibles dans Voicebox en ce moment.",
+    "scopes": {
+      "global": "Partout",
+      "generate": "Générer",
+      "stories": "Histoires"
+    },
+    "items": {
+      "palette": "Ouvrir la palette de commandes",
+      "settings": "Ouvrir les réglages",
+      "cheatsheet": "Afficher cette liste",
+      "close": "Fermer une boîte de dialogue ou un menu",
+      "playPause": "Lire ou mettre en pause la prise en cours",
+      "generate": "Générer la parole à partir du texte",
+      "splitClip": "Diviser le clip sélectionné",
+      "duplicateClip": "Dupliquer le clip sélectionné",
+      "deleteClip": "Supprimer le clip sélectionné"
     }
   }
 }
