@@ -20,7 +20,54 @@ from backend.database import Base  # noqa: E402
 from backend.database import session as db_session  # noqa: E402
 
 
-def make_client(tmp_path, monkeypatch, routers=None) -> TestClient:
+class FakeSTT:
+    """Stands in for Whisper so tests never load a real model."""
+
+    model_size = "base"
+    calls: list = []
+    unloaded = False
+    cached_sizes = ("base",)
+
+    def _is_model_cached(self, size):
+        return size in FakeSTT.cached_sizes
+
+    def is_loaded(self):
+        return True
+
+    async def load_model(self, size):
+        return None
+
+    def unload_model(self):
+        FakeSTT.unloaded = True
+
+    async def transcribe_timed(self, path, language=None, model_size=None, word_timestamps=False):
+        from backend.utils.transcript import TimedTranscript, TranscriptSegment, TranscriptWord
+
+        FakeSTT.calls.append((path, language, model_size, word_timestamps))
+        words = [TranscriptWord(word=" Hello", start=0.1, end=0.5), TranscriptWord(word=" world.", start=0.6, end=1.2)]
+        return TimedTranscript(text="Hello world.", language="en",
+                               segments=[TranscriptSegment(id=0, start=0.1, end=1.2, text="Hello world.", words=words)])
+
+
+def stub_models(monkeypatch) -> None:
+    """No real Whisper and no separator: the analysis stages run against fakes."""
+    import backend.backends as backends
+    from backend.services.dub import models as dub_models
+
+    async def fake_load(backend, size):
+        return None
+
+    FakeSTT.calls = []
+    FakeSTT.unloaded = False
+    FakeSTT.cached_sizes = ("base",)
+    monkeypatch.setattr(backends, "get_stt_backend", lambda: FakeSTT())
+    monkeypatch.setattr(backends, "load_stt_model", fake_load)
+    monkeypatch.setattr(dub_models, "local_path", lambda name: None)
+
+
+def make_client(tmp_path, monkeypatch, routers=None, fake_models: bool = True) -> TestClient:
+    if fake_models:
+        stub_models(monkeypatch)
     monkeypatch.setattr(config, "_data_dir", tmp_path)
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", connect_args={"check_same_thread": False})
 
