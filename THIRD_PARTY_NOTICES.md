@@ -35,8 +35,10 @@ The exact source of these components is attached to each GitHub release as
 
 The desktop installers ship `ffmpeg` and `ffprobe` as separate executables, built
 from source with an LGPL configuration (no `--enable-gpl`, no `--enable-nonfree`).
-`FFMPEG-NOTICE.txt` in the app's resource folder (`Contents/Resources` on macOS,
-the install folder on Windows and Linux) records the exact configure line.
+`FFMPEG-NOTICE.txt` records the exact configure line. It is in the app's resource
+folder: `Contents/Resources` on macOS, the install folder on Windows, the app's
+folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
+`./Voicebox.AppImage --appimage-extract` and look in `squashfs-root/usr/lib`).
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
