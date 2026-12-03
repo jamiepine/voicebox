@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { apiClient } from '@/lib/api/client';
-import type { DubJob, DubJobEvent, DubProject } from '@/lib/api/types';
+import type { DubJob, DubJobEvent, DubProject, DubProjectDetail } from '@/lib/api/types';
 import { useDubStore } from '@/stores/dubStore';
 
 const ACTIVE_JOB_STATUSES = new Set(['queued', 'running']);
@@ -61,14 +61,19 @@ export function useDubPlan(projectId: string, language: string | null) {
 /** The newest known state of a project's running job: live events win over the last fetch. */
 export function useDubActiveJob(project: DubProject | undefined): DubJob | null {
   const jobs = useDubStore((s) => s.jobs);
-  const seedJob = useDubStore((s) => s.seedJob);
+  const reconcileProject = useDubStore((s) => s.reconcileProject);
   const fetched = project?.active_job ?? null;
   const last = project?.last_job ?? null;
+  const recent = project && 'jobs' in project ? (project as DubProjectDetail).jobs : null;
 
   useEffect(() => {
-    if (last) seedJob(last);
-    if (fetched) seedJob(fetched);
-  }, [fetched, last, seedJob]);
+    if (!project) return;
+    const snapshot = [...(recent ?? [])];
+    for (const job of [last, fetched]) {
+      if (job && !snapshot.some((known) => known.id === job.id)) snapshot.push(job);
+    }
+    reconcileProject(project.id, snapshot, !!fetched);
+  }, [project, recent, fetched, last, reconcileProject]);
 
   return useMemo(() => {
     if (!project) return null;

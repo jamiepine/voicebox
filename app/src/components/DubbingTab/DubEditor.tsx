@@ -14,7 +14,23 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Toggle } from '@/components/ui/toggle';
@@ -31,7 +47,10 @@ import {
   useDubPlan,
   useDubProject,
 } from '@/lib/hooks/useDub';
+import { useEngineCapabilities } from '@/lib/hooks/useEngineCapabilities';
+import { useProfiles } from '@/lib/hooks/useProfiles';
 import { cn } from '@/lib/utils/cn';
+import { languagesVoiceCannotSpeak } from '@/lib/utils/engineCapabilities';
 import { useDubStore } from '@/stores/dubStore';
 import { DubExportDialog } from './DubExportDialog';
 import { DubJobStrip } from './DubJobStrip';
@@ -43,6 +62,25 @@ function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+const INTERACTIVE =
+  'button, a[href], summary, [role="button"], [role="checkbox"], [role="switch"], [role="slider"], [role="tab"], [role="radio"], [role="menuitem"], [role="option"], [role="combobox"], video, audio';
+
+/** Focused controls keep Space, Enter and the arrow keys for themselves. */
+function isInteractive(target: EventTarget | null): boolean {
+  return target instanceof Element && !!target.closest(INTERACTIVE);
+}
+
+/** Mirrors backend lines_to_translate: unlocked lines with source text and no ready translation. */
+function needsTranslation(line: DubLine): boolean {
+  if (line.locked || !line.source_text.trim()) return false;
+  const translation = line.translation;
+  return !translation || translation.status !== 'ready' || !translation.text;
+}
+
+function canRetranslate(line: DubLine): boolean {
+  return !line.locked && !!line.source_text.trim();
 }
 
 function needsAttention(line: DubLine) {
@@ -89,12 +127,15 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [retranslateOpen, setRetranslateOpen] = useState(false);
   const previewRef = useRef<DubPreviewHandle>(null);
 
   const { data: lines = [] } = useDubLines(project.id, language);
   const { data: plan } = useDubPlan(project.id, language);
   const { data: caps } = useDubCapabilities();
   const activeJob = useDubActiveJob(project);
+  const engines = useEngineCapabilities();
+  const { data: profiles } = useProfiles();
 
   useEffect(() => {
     if (language && !project.target_languages.includes(language)) {
@@ -134,7 +175,8 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
   );
 
   const translate = useMutation({
-    mutationFn: () => apiClient.translateDub(project.id, language as string),
+    mutationFn: (overwrite: boolean) =>
+      apiClient.translateDub(project.id, language as string, { overwrite }),
     onSuccess: onJob,
     onError,
   });
@@ -238,8 +280,12 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
   );
 
   const onSave = useCallback(
-    (line: DubLine, translation: string) => patch.mutate([{ id: line.id, translation }]),
-    [patch.mutate],
+    (line: DubLine, translation: string) =>
+      patch.mutateAsync([{ id: line.id, translation }]).then(
+        () => true,
+        () => false,
+      ),
+    [patch.mutateAsync],
   );
 
   const onGenerateLine = useCallback(
@@ -269,18 +315,50 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
 
   const hasMix = !!(language && project.languages[language]?.mixed);
 
+  /** Lines whose voice can't speak this language, keyed by line id, valued by the voice name. */
+  const voiceProblems = useMemo(() => {
+    const problems = new Map<string, string>();
+    if (!language || !profiles) return problems;
+    const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+    const speakerById = new Map(project.speakers.map((speaker) => [speaker.id, speaker]));
+    const { options } = project;
+    const blocked = new Map<string, boolean>();
+    for (const line of lines) {
+      const speaker = line.speaker_id ? speakerById.get(line.speaker_id) : undefined;
+      const profileId =
+        line.voice_profile_id ||
+        (speaker?.voice_mode === 'library' && speaker.profile_id ? speaker.profile_id : null) ||
+        (options.voice === 'library' ? options.voice_profile_id : null) ||
+        speaker?.clone_profile_id ||
+        options.voice_profile_id;
+      const profile = profileId ? profileById.get(profileId) : undefined;
+      if (!profile) continue;
+      let cannot = blocked.get(profile.id);
+      if (cannot === undefined) {
+        cannot = languagesVoiceCannotSpeak(profile, engines, [language]).length > 0;
+        blocked.set(profile.id, cannot);
+      }
+      if (cannot) problems.set(line.id, profile.name);
+    }
+    return problems;
+  }, [language, profiles, engines, project, lines]);
+  const blockedVoice = voiceProblems.values().next().value as string | undefined;
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isTyping(event.target)) return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      const onControl = isInteractive(event.target);
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-        if (selected && !jobBusy) {
+        if (onControl) return;
+        if (selected && !jobBusy && !voiceProblems.has(selected.id)) {
           event.preventDefault();
           onGenerateLine(selected);
         }
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (onControl && (event.key === ' ' || event.key.startsWith('Arrow'))) return;
       switch (event.key) {
         case ' ':
           event.preventDefault();
@@ -312,11 +390,13 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected, jobBusy, onGenerateLine, stepRow, stepIssue, hasMix]);
+  }, [selected, jobBusy, voiceProblems, onGenerateLine, stepRow, stepIssue, hasMix]);
 
   const summary = language ? project.languages[language] : undefined;
   const staleCount = plan?.generate ?? 0;
   const translated = summary?.translated ?? 0;
+  const missingTranslations = lines.filter(needsTranslation).length;
+  const retranslatable = lines.some(canRetranslate);
   const languageName = language ? dubLanguageName(language, i18n.language) : '';
   const showLlmNotice = !!caps?.llm.notice && caps.llm.kind === 'builtin';
   const preparing = !!activeJob && activeJob.kind === 'analyze';
@@ -332,18 +412,51 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
           </Button>
           <h1 className="min-w-0 truncate text-xl font-bold">{project.name}</h1>
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="flex">
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(translated > 0 && 'rounded-r-none')}
+                disabled={!language || jobBusy || missingTranslations === 0}
+                onClick={() => translate.mutate(false)}
+              >
+                <Languages />
+                {translated > 0
+                  ? t('dubbing.editor.translateMissing', { count: missingTranslations })
+                  : t('dubbing.editor.translate')}
+              </Button>
+              {translated > 0 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-l-none border-l-0 px-2"
+                      disabled={!language || jobBusy || !retranslatable}
+                      aria-label={t('dubbing.editor.moreTranslate')}
+                    >
+                      <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setRetranslateOpen(true)}>
+                      {t('dubbing.editor.retranslateAll')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
             <Button
-              variant="outline"
               size="sm"
-              disabled={!language || jobBusy || lines.length === 0}
-              onClick={() => translate.mutate()}
-            >
-              <Languages />
-              {translated > 0 ? t('dubbing.editor.translateAgain') : t('dubbing.editor.translate')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={!language || jobBusy || staleCount === 0}
+              title={
+                blockedVoice
+                  ? t('dubbing.editor.voiceCantSpeak', {
+                      voice: blockedVoice,
+                      language: languageName,
+                    })
+                  : undefined
+              }
+              disabled={!language || jobBusy || staleCount === 0 || !!blockedVoice}
               onClick={() => generate.mutate(undefined)}
             >
               <Wand2 />
@@ -389,8 +502,17 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
           )}
         </div>
 
-        {(project.source_missing || project.warnings.length > 0) && (
+        {(project.source_missing || project.warnings.length > 0 || blockedVoice) && (
           <div className="space-y-1">
+            {blockedVoice && (
+              <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {t('dubbing.editor.voiceCantSpeak', {
+                  voice: blockedVoice,
+                  language: languageName,
+                })}
+              </p>
+            )}
             {project.source_missing && (
               <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="h-3.5 w-3.5" />
@@ -489,6 +611,7 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
                   selected={line.id === selectedId}
                   playing={line.id === playingId}
                   busy={jobBusy}
+                  canGenerate={!voiceProblems.has(line.id)}
                   onSelect={selectLine}
                   onSave={onSave}
                   onGenerate={onGenerateLine}
@@ -559,6 +682,22 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
           languageName={languageName}
         />
       )}
+      <AlertDialog open={retranslateOpen} onOpenChange={setRetranslateOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('dubbing.editor.retranslateTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('dubbing.editor.retranslateDescription', { language: languageName })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => translate.mutate(true)}>
+              {t('dubbing.editor.retranslateConfirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <DubExportDialog
         open={exportOpen}
         onOpenChange={setExportOpen}

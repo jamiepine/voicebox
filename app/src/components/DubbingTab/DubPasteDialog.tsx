@@ -36,12 +36,13 @@ export function DubPasteDialog({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [text, setText] = useState('');
-  const [plan, setPlan] = useState<DubPastePlan | null>(null);
+  const [previewed, setPreviewed] = useState<{ text: string; plan: DubPastePlan } | null>(null);
+  const plan = previewed?.plan ?? null;
 
   useEffect(() => {
     if (!open) {
       setText('');
-      setPlan(null);
+      setPreviewed(null);
     }
   }, [open]);
 
@@ -53,13 +54,15 @@ export function DubPasteDialog({
     });
 
   const preview = useMutation({
-    mutationFn: () => apiClient.pasteDubTranslation(projectId, language, text, true),
-    onSuccess: setPlan,
+    mutationFn: (submitted: string) =>
+      apiClient.pasteDubTranslation(projectId, language, submitted, true),
+    onSuccess: (result, submitted) => setPreviewed({ text: submitted, plan: result }),
     onError,
   });
 
   const apply = useMutation({
-    mutationFn: () => apiClient.pasteDubTranslation(projectId, language, text, false),
+    mutationFn: (submitted: string) =>
+      apiClient.pasteDubTranslation(projectId, language, submitted, false),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['dub'] });
       toast({ title: t('dubbing.paste.applied', { count: result.applied ?? 0 }) });
@@ -120,6 +123,7 @@ export function DubPasteDialog({
         ) : (
           <Textarea
             value={text}
+            readOnly={preview.isPending}
             onChange={(event) => setText(event.target.value)}
             placeholder={t('dubbing.paste.placeholder')}
             className="min-h-[280px] font-mono text-xs"
@@ -130,16 +134,22 @@ export function DubPasteDialog({
         <DialogFooter className="gap-2">
           {plan ? (
             <>
-              <Button variant="outline" onClick={() => setPlan(null)}>
+              <Button variant="outline" onClick={() => setPreviewed(null)}>
                 {t('dubbing.paste.back')}
               </Button>
-              <Button disabled={applicable === 0 || apply.isPending} onClick={() => apply.mutate()}>
+              <Button
+                disabled={applicable === 0 || apply.isPending}
+                onClick={() => previewed && apply.mutate(previewed.text)}
+              >
                 {apply.isPending && <Loader2 className="animate-spin" />}
                 {t('dubbing.paste.apply', { count: applicable })}
               </Button>
             </>
           ) : (
-            <Button disabled={!text.trim() || preview.isPending} onClick={() => preview.mutate()}>
+            <Button
+              disabled={!text.trim() || preview.isPending}
+              onClick={() => preview.mutate(text)}
+            >
               {preview.isPending && <Loader2 className="animate-spin" />}
               {t('dubbing.paste.preview')}
             </Button>
