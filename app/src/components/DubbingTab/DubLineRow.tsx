@@ -60,6 +60,7 @@ export const DubLineRow = memo(function DubLineRow({
 
   // The row owns its draft's save: blur, Escape and Generate all go through these refs.
   const pendingSave = useRef<Promise<boolean> | null>(null);
+  const pendingRevision = useRef(-1);
   const handedOff = useRef<string | null>(null);
   const discarding = useRef(false);
   // Bumped on every edit and discard, so a late save failure only restores the draft it sent.
@@ -76,6 +77,7 @@ export const DubLineRow = memo(function DubLineRow({
     const sent = revision.current;
     const save = onSave(line, text);
     pendingSave.current = save;
+    pendingRevision.current = sent;
     setSaving((n) => n + 1);
     save
       .then((ok) => {
@@ -92,6 +94,11 @@ export const DubLineRow = memo(function DubLineRow({
   };
 
   const generate = async () => {
+    if (dirty && pendingSave.current && pendingRevision.current === revision.current) {
+      // A blur save of this exact draft is already in flight: wait for it instead of resending.
+      if (await pendingSave.current) onGenerate(line);
+      return;
+    }
     if (dirty) {
       // Blur skips its save while Generate's save is in flight or after it succeeded;
       // a failed save hands the draft back so blur saves it again.
