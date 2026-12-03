@@ -149,8 +149,8 @@ The server detects the best inference backend at startup and uses it for all eng
 | macOS (Apple Silicon) | MLX | Metal / Neural Engine |
 | Windows / Linux (NVIDIA) | PyTorch | CUDA (cu128) |
 | Linux (AMD) | PyTorch | ROCm |
-| Windows / Linux (Intel Arc) | PyTorch | XPU (IPEX) |
-| Windows (other GPU) | PyTorch | DirectML |
+| Windows / Linux (Intel Arc) | PyTorch | XPU (from source only) |
+| Windows (other GPU) | PyTorch | DirectML (from source only) |
 | Any | PyTorch | CPU fallback |
 
 See [GPU Acceleration](/overview/gpu-acceleration) for platform-specific notes and manual overrides.

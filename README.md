@@ -310,7 +310,7 @@ Use cases: agent dev loops (dictate a question, hear the answer in a cloned voic
 | Windows (NVIDIA)         | PyTorch (CUDA) | Auto-downloads CUDA binary from within the app |
 | Linux (NVIDIA)           | PyTorch (CUDA) | Auto-downloads native Linux CUDA binary from within the app |
 | Linux (AMD)              | PyTorch (ROCm) | Downloads native Linux ROCm binary in-app; auto-configures HSA_OVERRIDE_GFX_VERSION |
-| Windows (any GPU)        | DirectML       | Universal Windows GPU support                  |
+| Windows (any GPU)        | DirectML       | From source only, with `torch-directml` installed; the installers do not include it |
 | Intel Arc                | PyTorch (XPU)  | From source only, with an XPU build of PyTorch; the installers do not include it |
 | Any                      | CPU            | Works everywhere, just slower                  |
 

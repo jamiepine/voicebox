@@ -22,7 +22,7 @@ This page is for the cases where it doesn't:
 | **macOS Intel**             | PyTorch CPU               | No GPU acceleration available; PyTorch ≥ 2.2 only    |
 | **Windows + NVIDIA**        | PyTorch CUDA (cu128)      | Auto-downloads the CUDA backend binary on first use  |
 | **Windows + Intel Arc**     | PyTorch XPU               | From source only; not in the installers (see below)  |
-| **Windows generic GPU**     | DirectML                  | Universal Windows GPU support; slower than CUDA      |
+| **Windows generic GPU**     | DirectML                  | From source only; not in the installers (see below)  |
 | **Linux + NVIDIA**          | PyTorch CUDA (cu128)      | Download the CUDA backend from Settings → GPU        |
 | **Linux + AMD**             | PyTorch ROCm              | Download the ROCm backend from Settings → GPU        |
 | **Linux + Intel Arc**       | PyTorch XPU               | From source only; not in the installers (see below)  |
@@ -103,9 +103,9 @@ All PyTorch-based engines work on XPU. Performance is generally between CPU and 
 
 ## DirectML
 
-The fallback for Windows users with non-NVIDIA, non-Intel-Arc GPUs (older AMD discrete, integrated GPUs, etc.). Slower than CUDA and XPU but provides some acceleration over CPU.
+A fallback for Windows machines with non-NVIDIA GPUs (older AMD discrete, integrated GPUs, etc.), available only when you [run Voicebox from source](/docs/developer/setup) and install the `torch-directml` package into the backend's virtual environment. The downloadable installers don't include it, so an installed Voicebox on such a machine runs on the CPU.
 
-Auto-selected when no other GPU backend is available.
+Once installed, it is auto-selected when no other GPU backend is available. Slower than CUDA and XPU but provides some acceleration over CPU.
 
 ## AMD ROCm (Linux)
 
