@@ -59,9 +59,13 @@ claude mcp add --transport http voicebox \
 | `voicebox_describe_voice` | Attributes read from a voice description, plus tips. Saves nothing. |
 | `voicebox_design_voice`   | Save a designed voice profile from a description. |
 | `voicebox_clone_voice`    | Save a cloned voice profile from a clip; Whisper fills `ref_text` if omitted. |
+| `voicebox_dub_start`      | Dub a local video or audio file into target languages (consent required; `auto_generate` runs the whole pipeline). |
+| `voicebox_dub_status`     | A dub's stage and progress, per-language takes and issues, readiness problems with a fix, exported paths. |
+| `voicebox_dub_get_lines`  | A dub's lines with translation, take and fit state, as JSON or SRT; `only_issues` keeps the ones to fix. |
+| `voicebox_dub_export`     | Write the dub as MP4 (video copied), WAV, SRT, VTT or TXT and return the path. |
 
 Resource: `history://recent`, the last 20 generations as JSON. Errors from
-the tools in `agent_tools.py` are OpenAI-style `{"error": {...}}` JSON.
+the tools in `agent_tools.py` and `dub_tools.py` are OpenAI-style `{"error": {...}}` JSON.
 
 All tools resolve voice profiles in this precedence:
 
