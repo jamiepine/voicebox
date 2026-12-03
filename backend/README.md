@@ -84,7 +84,8 @@ Detection is handled by `utils/platform_detect.py`. Both backends implement the 
 | Channels | `/channels` | Audio channel management and voice assignment |
 | Generation | `/generate` | TTS generation, retry, regenerate, status SSE |
 | History | `/history` | Generation history, search, favorites, export |
-| Transcription | `/transcribe` | Whisper-based audio-to-text |
+| Transcription | `/transcribe` | Whisper-based audio-to-text, with optional `timestamps` (`segments`, `words`) and `format` (`json`, `srt`, `vtt`, `txt`) |
+| Captures | `/captures` | Dictations, recordings and uploads with their transcripts; `GET /captures/{id}/transcript?format=json\|srt\|vtt\|txt` returns the timed transcript or subtitles |
 | Stories | `/stories` | Multi-track timeline editor, audio export |
 | Effects | `/effects` | Effect presets, preview, version management |
 | Audio | `/audio`, `/samples` | Audio file serving |
@@ -105,6 +106,12 @@ curl http://localhost:17493/profiles
 
 # Stream generation status (SSE)
 curl http://localhost:17493/generate/{id}/status
+
+# Transcribe to SRT subtitles
+curl -X POST http://localhost:17493/transcribe -F file=@clip.wav -F format=srt
+
+# Export a capture's transcript as WebVTT
+curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 ```
 
 ## Data directory
