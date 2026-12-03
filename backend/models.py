@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 from typing import Any, Literal, Optional, List
 from datetime import datetime
 
+from .utils.transcript import TranscriptSegment
 from .utils.capture_chords import (
     default_push_to_talk_chord,
     default_toggle_to_talk_chord,
@@ -189,10 +190,16 @@ class TranscriptionRequest(BaseModel):
 
 
 class TranscriptionResponse(BaseModel):
-    """Response model for transcription."""
+    """Response model for transcription.
+
+    ``segments`` and ``language`` are filled only when the request asked for
+    ``timestamps=segments`` or ``timestamps=words``.
+    """
 
     text: str
     duration: float
+    language: Optional[str] = None
+    segments: Optional[List[TranscriptSegment]] = None
 
 
 class RefinementFlagsModel(BaseModel):
@@ -216,6 +223,7 @@ class CaptureResponse(BaseModel):
     stt_model: Optional[str] = None
     llm_model: Optional[str] = None
     refinement_flags: Optional[RefinementFlagsModel] = None
+    has_timestamps: bool = False
     created_at: datetime
 
     class Config:

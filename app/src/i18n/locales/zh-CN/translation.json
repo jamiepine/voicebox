@@ -93,6 +93,8 @@
       "exportAudio": "音频 (WAV)",
       "exportTranscript": "文字稿 (TXT)",
       "exportMarkdown": "Markdown (MD)",
+      "exportSrt": "字幕 (SRT)",
+      "exportVtt": "字幕 (VTT)",
       "delete": "删除",
       "playAs": "以 {{name}} 播放",
       "playAsFallback": "播放为……",

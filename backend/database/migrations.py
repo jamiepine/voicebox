@@ -44,6 +44,7 @@ def run_migrations(engine) -> None:
     _migrate_capture_settings(engine, inspector, tables)
     _migrate_generation_settings(engine, inspector, tables)
     _migrate_mcp_bindings(engine, inspector, tables)
+    _migrate_captures(engine, inspector, tables)
     _normalize_storage_paths(engine, tables)
     _migrate_add_indexes(engine, tables)
 
@@ -327,6 +328,14 @@ def _supports_drop_column(engine) -> bool:
     if engine.dialect.name != "sqlite":
         return True
     return tuple(int(p) for p in sqlite3.sqlite_version.split(".")[:3]) >= (3, 35, 0)
+
+
+def _migrate_captures(engine, inspector, tables: set[str]) -> None:
+    if "captures" not in tables:
+        return
+    columns = _get_columns(inspector, "captures")
+    if "transcript_segments" not in columns:
+        _add_column(engine, "captures", "transcript_segments TEXT", "transcript_segments")
 
 
 def _migrate_add_indexes(engine, tables: set[str]) -> None:

@@ -93,6 +93,8 @@
       "exportAudio": "오디오 (WAV)",
       "exportTranscript": "대본 (TXT)",
       "exportMarkdown": "마크다운 (MD)",
+      "exportSrt": "자막 (SRT)",
+      "exportVtt": "자막 (VTT)",
       "delete": "삭제",
       "playAs": "{{name}}로 재생",
       "playAsFallback": "다른 음성으로 재생…",

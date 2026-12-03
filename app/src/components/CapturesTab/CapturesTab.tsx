@@ -15,6 +15,7 @@ import {
   Settings2,
   Sparkles,
   Square,
+  Subtitles,
   Trash2,
   Upload,
   Volume2,
@@ -382,6 +383,33 @@ export function CapturesTab() {
         `capture_${selected.id.slice(0, 8)}.txt`,
         new Blob([text], { type: 'text/plain;charset=utf-8' }),
         [{ name: 'Text', extensions: ['txt'] }],
+      );
+      if (dest) exportToastSuccess(dest);
+    } catch (err) {
+      exportToastError(err);
+    }
+  };
+
+  const handleExportSubtitles = async (format: 'srt' | 'vtt') => {
+    if (!selected) return;
+    if (!(selected.transcript_raw || '').trim()) {
+      toast({ title: t('captures.toast.exportEmpty'), variant: 'destructive' });
+      return;
+    }
+    const captureId = selected.id;
+    try {
+      const dest = await filesystem.saveFile(
+        `capture_${captureId.slice(0, 8)}.${format}`,
+        async () => {
+          const text = await apiClient.getCaptureTranscriptFile(captureId, format);
+          const type = format === 'srt' ? 'application/x-subrip' : 'text/vtt';
+          return new Blob([text], { type: `${type};charset=utf-8` });
+        },
+        [
+          format === 'srt'
+            ? { name: 'SubRip subtitles', extensions: ['srt'] }
+            : { name: 'WebVTT subtitles', extensions: ['vtt'] },
+        ],
       );
       if (dest) exportToastSuccess(dest);
     } catch (err) {
@@ -830,6 +858,14 @@ export function CapturesTab() {
                   <DropdownMenuItem onClick={handleExportMarkdown}>
                     <FileText className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
                     {t('captures.actions.exportMarkdown')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExportSubtitles('srt')}>
+                    <Subtitles className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                    {t('captures.actions.exportSrt')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExportSubtitles('vtt')}>
+                    <Subtitles className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                    {t('captures.actions.exportVtt')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

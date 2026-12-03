@@ -329,6 +329,7 @@ class Capture(Base):
     language = Column(String, nullable=True)
     duration_ms = Column(Integer, nullable=True)
     transcript_raw = Column(Text, nullable=False, default="")
+    transcript_segments = Column(Text, nullable=True)  # JSON list of timed segments
     transcript_refined = Column(Text, nullable=True)
     stt_model = Column(String, nullable=True)
     llm_model = Column(String, nullable=True)

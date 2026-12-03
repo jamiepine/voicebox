@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,8 @@ from ..database import Capture as DBCapture, get_db
 from ..services import captures as captures_service
 from ..services import settings as settings_service
 from ..services.refinement import RefinementFlags
+from ..utils.transcript import TRANSCRIPT_FORMATS
+from .transcription import transcript_response
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +108,24 @@ async def get_capture_audio_endpoint(capture_id: str, db: Session = Depends(get_
         media_type="audio/wav",
         filename=f"capture_{capture_id}.wav",
     )
+
+
+@router.get("/captures/{capture_id}/transcript")
+async def get_capture_transcript_endpoint(
+    capture_id: str,
+    format: str = Query("json", description="json, srt, vtt or txt"),  # noqa: A002
+    db: Session = Depends(get_db),
+):
+    """The raw transcript with segment times, as JSON or as SRT/VTT/TXT."""
+    if format not in TRANSCRIPT_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid format '{format}'. Must be one of: {', '.join(TRANSCRIPT_FORMATS)}",
+        )
+    transcript = captures_service.get_capture_transcript(capture_id, db)
+    if transcript is None:
+        raise HTTPException(status_code=404, detail="Capture not found")
+    return transcript_response(transcript, format, filename=f"capture_{capture_id[:8]}")
 
 
 @router.delete("/captures/{capture_id}")

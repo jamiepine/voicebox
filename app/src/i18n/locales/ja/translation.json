@@ -93,6 +93,8 @@
       "exportAudio": "音声 (WAV)",
       "exportTranscript": "文字起こし (TXT)",
       "exportMarkdown": "Markdown (MD)",
+      "exportSrt": "字幕 (SRT)",
+      "exportVtt": "字幕 (VTT)",
       "delete": "削除",
       "playAs": "{{name}} で再生",
       "playAsFallback": "ボイスで再生…",

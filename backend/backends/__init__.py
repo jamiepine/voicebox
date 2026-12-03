@@ -28,6 +28,7 @@ DEFAULT_LLM_MAX_TOKENS = 512
 DEFAULT_LLM_TEMPERATURE = 0.7
 
 from ..utils.platform_detect import get_backend_type, is_intel_mac
+from ..utils.transcript import TimedTranscript
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +186,21 @@ class STTBackend(Protocol):
 
         Returns:
             Transcribed text
+        """
+        ...
+
+    async def transcribe_timed(
+        self,
+        audio_path: str,
+        language: Optional[str] = None,
+        model_size: Optional[str] = None,
+        word_timestamps: bool = False,
+    ) -> TimedTranscript:
+        """
+        Transcribe audio with segment start/end times.
+
+        With ``word_timestamps`` each segment also carries per-word times when
+        the engine can align them; otherwise ``words`` stays ``None``.
         """
         ...
 
@@ -878,6 +894,7 @@ _ACTIVITY_METHODS = (
     "create_voice_prompt",
     "combine_voice_prompts",
     "transcribe",
+    "transcribe_timed",
 )
 _activity_lock = threading.Lock()
 _sweep_lock = threading.Lock()
