@@ -137,7 +137,7 @@ export function DubExportDialog({ open, onOpenChange, project, language }: DubEx
       async () => {
         const response = await fetch(apiClient.getDubExportFileUrl(exported.id));
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-        return response.blob();
+        return response;
       },
       extension ? [{ name: extension.toUpperCase(), extensions: [extension] }] : undefined,
     );

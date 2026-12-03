@@ -18,7 +18,7 @@ interface DubLineRowProps {
   canGenerate: boolean;
   onSelect: (line: DubLine) => void;
   onSave: (line: DubLine, translation: string) => Promise<boolean>;
-  onGenerate: (line: DubLine, translation?: string) => void;
+  onGenerate: (line: DubLine, translation?: string) => Promise<boolean>;
   onToggleLock: (line: DubLine) => void;
   onAcceptSuggestion: (line: DubLine) => void;
   onShorten: (line: DubLine) => void;
@@ -44,10 +44,12 @@ export const DubLineRow = memo(function DubLineRow({
   const saved = line.translation?.text ?? '';
   const [draft, setDraft] = useState(saved);
   const [focused, setFocused] = useState(false);
+  // A draft whose save failed stays on screen (and dirty) until it is saved or discarded.
+  const [unsaved, setUnsaved] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!focused) setDraft(saved);
-  }, [saved, focused]);
+    if (!focused && unsaved === null) setDraft(saved);
+  }, [saved, focused, unsaved]);
 
   useEffect(() => {
     if (selected) rowRef.current?.scrollIntoView({ block: 'nearest' });
@@ -65,17 +67,30 @@ export const DubLineRow = memo(function DubLineRow({
       return;
     }
     if (!dirty || handedOff.current === draft) return;
-    const save = onSave(line, draft);
+    const text = draft;
+    const save = onSave(line, text);
     pendingSave.current = save;
-    save.finally(() => {
-      if (pendingSave.current === save) pendingSave.current = null;
-    });
+    save
+      .then((ok) => setUnsaved(ok ? null : text))
+      .finally(() => {
+        if (pendingSave.current === save) pendingSave.current = null;
+      });
   };
 
   const generate = async () => {
     if (dirty) {
-      handedOff.current = draft;
-      onGenerate(line, draft);
+      // Blur skips its save while Generate's save is in flight or after it succeeded;
+      // a failed save hands the draft back so blur saves it again.
+      const handed = draft;
+      handedOff.current = handed;
+      const ok = await onGenerate(line, handed);
+      if (ok) {
+        setUnsaved(null);
+      } else {
+        if (handedOff.current === handed) handedOff.current = null;
+        setUnsaved(handed);
+        setDraft(handed);
+      }
       return;
     }
     if (pendingSave.current && !(await pendingSave.current)) return;
@@ -147,6 +162,7 @@ export const DubLineRow = memo(function DubLineRow({
                 generate();
               } else if (event.key === 'Escape') {
                 discarding.current = true;
+                setUnsaved(null);
                 setDraft(saved);
                 textRef.current?.blur();
               }

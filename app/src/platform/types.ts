@@ -16,9 +16,10 @@ export type FileDropEvent =
   | { type: 'drop'; paths: string[] };
 
 export interface PlatformFilesystem {
+  /** Save dialog, then write. A Response from ``contents`` is streamed to disk on desktop, so large files never sit in memory. */
   saveFile(
     filename: string,
-    contents: Blob | (() => Promise<Blob>),
+    contents: Blob | (() => Promise<Blob | Response>),
     filters?: FileFilter[],
   ): Promise<string | null>;
   openAppFolder(folder: AppFolder): Promise<void>;

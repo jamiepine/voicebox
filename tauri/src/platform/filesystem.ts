@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { WriteFileOptions } from '@tauri-apps/plugin-fs';
 import type { AppFolder, FileDropEvent, FileFilter, PlatformFilesystem } from '@/platform/types';
 
 export const tauriFilesystem: PlatformFilesystem = {
@@ -20,9 +21,14 @@ export const tauriFilesystem: PlatformFilesystem = {
       throw new Error('Failed to resolve save path from dialog');
     }
 
-    const blob = typeof contents === 'function' ? await contents() : contents;
-    const arrayBuffer = await blob.arrayBuffer();
-    await writeFile(resolvedPath, new Uint8Array(arrayBuffer));
+    const data = typeof contents === 'function' ? await contents() : contents;
+    if (data instanceof Response && data.body) {
+      // Streamed chunk by chunk; truncate so a shorter file never keeps an old tail.
+      await writeFile(resolvedPath, data.body, { truncate: true } as WriteFileOptions);
+      return resolvedPath;
+    }
+    const blob = data instanceof Response ? await data.blob() : data;
+    await writeFile(resolvedPath, new Uint8Array(await blob.arrayBuffer()));
     return resolvedPath;
   },
 
