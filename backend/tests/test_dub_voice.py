@@ -572,8 +572,9 @@ def test_publish_without_hard_links_still_never_replaces(tmp_path, monkeypatch):
     tmp, out = tmp_path / "a.partial.wav", tmp_path / "a.wav"
     tmp.write_bytes(b"new")
     out.write_bytes(b"old")
-    with pytest.raises(dub_export.ExportError):
+    with pytest.raises(dub_export.ExportError) as caught:
         dub_export.publish(tmp, out, overwrite=False)
+    assert caught.value.code == "exists"
     assert out.read_bytes() == b"old" and tmp.exists()
     out.unlink()
     dub_export.publish(tmp, out, overwrite=False)
