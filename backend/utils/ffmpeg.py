@@ -1,8 +1,10 @@
 """Locate ffmpeg and transcode WAV exports into compressed containers.
 
-Voicebox does not bundle ffmpeg. Export paths that need it (MP3, M4B) shell out
-to whatever the user has installed and raise a clear ``RuntimeError`` when it
-is missing so the API can turn that into an actionable 503.
+Desktop builds ship an LGPL ffmpeg/ffprobe next to the server binary for
+dubbing; the Tauri shell also passes their folder as ``VOICEBOX_FFMPEG_DIR``.
+Source runs and Docker use whatever the user has installed. Export paths that
+need ffmpeg raise a clear ``RuntimeError`` when it is missing so the API can
+turn that into an actionable 503.
 """
 
 import os
@@ -40,11 +42,30 @@ ENCODERS = {
 }
 
 
-def find_ffmpeg(name: str = "ffmpeg") -> str | None:
-    """Return the path to ``name`` (ffmpeg/ffprobe) or None when not installed."""
+def _exe_name(name: str) -> str:
+    return f"{name}.exe" if sys.platform == "win32" else name
+
+
+def bundled_dirs() -> list[Path]:
+    """Folders that may hold the ffmpeg shipped with the app, most specific first."""
+    dirs: list[Path] = []
     override = os.environ.get("VOICEBOX_FFMPEG_DIR")
     if override:
-        candidate = Path(override) / (f"{name}.exe" if sys.platform == "win32" else name)
+        dirs.append(Path(override))
+    if getattr(sys, "frozen", False):
+        # Tauri puts externalBin sidecars beside the server sidecar.
+        dirs.append(Path(sys.executable).resolve().parent)
+    return dirs
+
+
+def find_ffmpeg(name: str = "ffmpeg") -> str | None:
+    """Return the path to ``name`` (ffmpeg/ffprobe) or None when not installed.
+
+    The bundled copy wins over the user's PATH so every desktop install runs the
+    same LGPL build.
+    """
+    for directory in bundled_dirs():
+        candidate = directory / _exe_name(name)
         if candidate.is_file():
             return str(candidate)
     found = shutil.which(name)
