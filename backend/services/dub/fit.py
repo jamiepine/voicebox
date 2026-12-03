@@ -1,7 +1,8 @@
 """Fit each take into its line's slot without cutting words or slowing speech.
 
-After synthesis the take's leading and trailing silence is trimmed and its
-length d compared with the slot: r = d / slot.
+After synthesis the take's leading and trailing silence is trimmed, pauses
+inside it longer than MAX_PAUSE_SECONDS are shortened to that, and its length d
+is compared with the slot: r = d / slot.
 
   r <= 1.0        placed at the source onset as-is          Fits
   1.0 < r <= 1.15 compressed to fit (pitch kept)            Fits
@@ -30,6 +31,9 @@ TIGHT_MAX = 1.35
 TURN_GAP_SECONDS = 0.6
 SILENCE_DB = -45.0
 EDGE_PAD_SECONDS = 0.03
+# TTS engines often leave long gaps at sentence breaks; a dub keeps the source's pace instead.
+MAX_PAUSE_SECONDS = 0.3
+PAUSE_DB = -40.0
 
 
 def trim_silence(audio: np.ndarray, sr: int, threshold_db: float = SILENCE_DB) -> np.ndarray:
@@ -51,6 +55,50 @@ def trim_silence(audio: np.ndarray, sr: int, threshold_db: float = SILENCE_DB) -
     start = max(loud[0] * frame - pad, 0)
     end = min((loud[-1] + 1) * frame + pad, len(audio))
     return audio[start:end]
+
+
+def shorten_pauses(audio: np.ndarray, sr: int, max_pause: float = MAX_PAUSE_SECONDS,
+                   threshold_db: float = PAUSE_DB) -> np.ndarray:
+    """Cut each inner pause longer than ``max_pause`` down to ``max_pause``, crossfading the joins."""
+    frame = max(int(0.01 * sr), 1)
+    n = len(audio) // frame
+    peak = float(np.max(np.abs(audio))) if len(audio) else 0.0
+    if n < 3 or peak <= 0:
+        return audio
+    rms = np.sqrt((audio[: n * frame].reshape(n, frame).astype(np.float64) ** 2).mean(axis=1))
+    quiet = 20 * np.log10(rms / peak + 1e-12) <= threshold_db
+    keep_frames = max(int(max_pause * sr / frame), 2)
+    fade = min(frame, int(0.005 * sr)) or 1
+    pieces: list[np.ndarray] = []
+    cursor = 0
+    i = 0
+    while i < n:
+        if not quiet[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and quiet[j]:
+            j += 1
+        if i > 0 and j < n and j - i > keep_frames:
+            half = keep_frames // 2
+            cut_from = (i + half) * frame
+            cut_to = (j - (keep_frames - half)) * frame
+            head = audio[cursor:cut_from].copy()
+            tail_start = cut_to
+            ramp = np.linspace(1.0, 0.0, fade, dtype=audio.dtype)
+            head[-fade:] = head[-fade:] * ramp + audio[tail_start - fade:tail_start] * ramp[::-1]
+            pieces.append(head)
+            cursor = tail_start
+        i = j
+    if not pieces:
+        return audio
+    pieces.append(audio[cursor:])
+    return np.concatenate(pieces)
+
+
+def tidy(audio: np.ndarray, sr: int) -> np.ndarray:
+    """The take as it's measured and placed: edges trimmed, long inner pauses shortened."""
+    return shorten_pauses(trim_silence(audio, sr), sr)
 
 
 def classify(ratio: float) -> str:
@@ -140,5 +188,5 @@ def resample(audio: np.ndarray, sr: int, target: int = OUTPUT_RATE) -> np.ndarra
 
 
 def fitted_take(audio: np.ndarray, sr: int, factor: float) -> np.ndarray:
-    """Trimmed, compressed and resampled to 48 kHz mono."""
-    return resample(stretch(trim_silence(audio, sr), sr, factor), sr)
+    """Tidied, compressed and resampled to 48 kHz mono."""
+    return resample(stretch(tidy(audio, sr), sr, factor), sr)

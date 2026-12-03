@@ -162,6 +162,21 @@ def test_trim_and_stretch_keep_speech():
     assert abs(len(out) / 48000 - len(trimmed) / SR / 1.25) < 0.08
 
 
+def test_long_inner_pauses_are_shortened():
+    def tone(seconds):
+        return (0.2 * np.sin(2 * np.pi * 220 * np.arange(int(seconds * SR)) / SR)).astype(np.float32)
+
+    def gap(seconds):
+        return np.zeros(int(seconds * SR), dtype=np.float32)
+
+    audio = np.concatenate([tone(1.0), gap(0.9), tone(1.0)])
+    out = fit.shorten_pauses(audio, SR)
+    assert abs((len(audio) - len(out)) / SR - (0.9 - fit.MAX_PAUSE_SECONDS)) < 0.02
+    short = np.concatenate([tone(1.0), gap(0.2), tone(1.0)])
+    assert len(fit.shorten_pauses(short, SR)) == len(short)
+    assert abs(len(fit.tidy(np.concatenate([gap(0.5), audio, gap(0.5)]), SR)) - len(out)) < 0.1 * SR
+
+
 def test_true_peak_limiter_holds_ceiling():
     rng = np.random.default_rng(1)
     loud = (rng.standard_normal((48000 * 2, 2)) * 0.8).astype(np.float32)
