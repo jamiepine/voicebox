@@ -8,15 +8,18 @@ Usage:
 Produces <dest>/ffmpeg-<triple>[.exe], <dest>/ffprobe-<triple>[.exe] and
 <dest>/FFMPEG-NOTICE.txt (rendered from tauri/src-tauri/licenses/FFMPEG-NOTICE.in.txt).
 
-* x86_64-unknown-linux-gnu, x86_64-pc-windows-msvc: download the static LGPL
-  build of the FFmpeg release branch from BtbN/FFmpeg-Builds.
-* aarch64-apple-darwin, x86_64-apple-darwin: build the official FFmpeg source
-  tarball with a minimal LGPL configure (audio + stream-copy video).
+Every desktop target builds the official FFmpeg source tarball (plus LAME,
+and zlib on Windows) with a minimal LGPL configure: audio processing,
+stream-copy video, thumbnails, and the OS H.264 encoder (VideoToolbox on
+macOS, Media Foundation on Windows). Windows builds natively under MSYS2
+MINGW64 or cross-compiles from Linux with mingw-w64. --method btbn downloads
+BtbN/FFmpeg-Builds' static LGPL build instead (Linux/Windows; ~270 MB,
+LGPL-3.0), kept as a fallback.
 
---method source also works on Linux (handy to check the macOS recipe there).
 Every result is verified: no --enable-gpl / --enable-nonfree in the embedded
-configuration, the native "aac" encoder present, ffprobe runnable. Binaries
-for a foreign platform get the static configuration check only.
+configuration, the native "aac" encoder present, ffprobe runnable, and for
+Windows only system DLLs imported. A Windows cross build runs under wine when
+it is installed; other foreign binaries get the static configuration check.
 
 Only the Python standard library is used, so CI can run it before any venv.
 """
@@ -52,6 +55,11 @@ FFMPEG_SOURCE_SHA256 = "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912
 LAME_VERSION = "3.100"
 LAME_SOURCE_URL = f"https://downloads.sourceforge.net/project/lame/lame/{LAME_VERSION}/lame-{LAME_VERSION}.tar.gz"
 LAME_SOURCE_SHA256 = "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
+# zlib (Zlib licence) for Windows only; macOS and Linux use the system libz.
+ZLIB_VERSION = "1.3.1"
+ZLIB_SOURCE_URL = f"https://zlib.net/fossils/zlib-{ZLIB_VERSION}.tar.gz"
+ZLIB_SOURCE_SHA256 = "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+MINGW_PREFIX = "x86_64-w64-mingw32-"
 BTBN_TAG = os.environ.get("FFMPEG_BTBN_TAG", "latest")
 BTBN_BASE = "https://github.com/BtbN/FFmpeg-Builds/releases/download"
 
@@ -61,10 +69,17 @@ BTBN_ASSETS = {
     "x86_64-pc-windows-msvc": f"ffmpeg-n{FFMPEG_SERIES}-latest-win64-lgpl-{FFMPEG_SERIES}.zip",
     "aarch64-pc-windows-msvc": f"ffmpeg-n{FFMPEG_SERIES}-latest-winarm64-lgpl-{FFMPEG_SERIES}.zip",
 }
-# Built from source by default. Linux could use BtbN too (--method btbn), but
-# BtbN's static LGPL build is ~285 MB for ffmpeg+ffprobe and LGPL-3.0 (it
-# enables --enable-version3); the minimal build here is ~20 MB and LGPL-2.1.
-SOURCE_TRIPLES = {"aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu"}
+# Built from source by default. Linux and Windows can fall back to BtbN
+# (--method btbn), but BtbN's static LGPL builds are ~270-285 MB for
+# ffmpeg+ffprobe and LGPL-3.0 (--enable-version3); the minimal build here is
+# ~25 MB and LGPL-2.1. Windows builds natively under MSYS2 MINGW64 or as a
+# mingw-w64 cross build from Linux.
+SOURCE_TRIPLES = {
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+}
 
 # Minimal LGPL configure. Video is always stream-copied, so only parsers and
 # bitstream filters are needed for it, plus decoders for probing/thumbnails.
@@ -141,6 +156,10 @@ def darwin_cross(triple):
     return sys.platform == "darwin" and host_arch != arch
 
 
+def windows_cross(triple):
+    return "windows" in triple and sys.platform not in ("win32", "cygwin", "msys")
+
+
 def arch_cflags(triple):
     arch = triple.split("-")[0]
     if "apple-darwin" in triple:
@@ -149,10 +168,14 @@ def arch_cflags(triple):
     return ""
 
 
-def source_configure_flags(triple, lame_prefix="LAME_PREFIX"):
+def source_configure_flags(triple, deps_prefix="DEPS_PREFIX"):
     arch = triple.split("-")[0]
-    cflags = f"{arch_cflags(triple)} -I{lame_prefix}/include".strip()
-    ldflags = f"{arch_cflags(triple)} -L{lame_prefix}/lib".strip()
+    cflags = f"{arch_cflags(triple)} -I{deps_prefix}/include".strip()
+    ldflags = f"{arch_cflags(triple)} -L{deps_prefix}/lib".strip()
+    if "windows" in triple:
+        # No libgcc/winpthreads/zlib DLLs: ffmpeg uses Win32 threads and
+        # everything else links statically.
+        ldflags += " -static -static-libgcc"
     flags = [
         "--disable-everything",
         "--disable-autodetect",
@@ -180,24 +203,56 @@ def source_configure_flags(triple, lame_prefix="LAME_PREFIX"):
         ]
         if darwin_cross(triple):
             flags += ["--enable-cross-compile", f"--arch={arch}", "--target-os=darwin"]
+    if "windows" in triple:
+        flags += [
+            "--enable-w32threads",
+            "--enable-mediafoundation",
+            # mfenc.c in 8.1 needs the D3D11 hwcontext types even for system-memory input.
+            "--enable-d3d11va",
+            "--enable-encoder=h264_mf",
+        ]
+        if windows_cross(triple):
+            flags += ["--enable-cross-compile", f"--cross-prefix={MINGW_PREFIX}", "--target-os=mingw32", f"--arch={arch}"]
     if arch == "x86_64" and not shutil.which("nasm"):
         flags.append("--disable-x86asm")
     assert not set(flags) & set(FORBIDDEN_FLAGS)
     return flags
 
 
-def build_lame(triple, work, cache_dir, jobs):
+def build_zlib(triple, work, cache_dir, prefix, jobs):
+    tarball = download(ZLIB_SOURCE_URL, cache_dir / Path(ZLIB_SOURCE_URL).name, sha256=ZLIB_SOURCE_SHA256)
+    with tarfile.open(tarball) as tf:
+        tf.extractall(work, filter="data")
+    src_dir = work / f"zlib-{ZLIB_VERSION}"
+    log("building zlib " + ZLIB_VERSION)
+    tool_prefix = MINGW_PREFIX if windows_cross(triple) else ""
+    subprocess.run(
+        ["make", f"-j{jobs}", "-f", "win32/Makefile.gcc", f"PREFIX={tool_prefix}", "libz.a"],
+        cwd=src_dir,
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+    (prefix / "include").mkdir(parents=True, exist_ok=True)
+    (prefix / "lib").mkdir(parents=True, exist_ok=True)
+    for header in ("zlib.h", "zconf.h"):
+        shutil.copy2(src_dir / header, prefix / "include" / header)
+    shutil.copy2(src_dir / "libz.a", prefix / "lib" / "libz.a")
+    return (src_dir / "LICENSE").read_text(errors="replace")
+
+
+def build_lame(triple, work, cache_dir, prefix, jobs):
     tarball = download(LAME_SOURCE_URL, cache_dir / Path(LAME_SOURCE_URL).name, sha256=LAME_SOURCE_SHA256)
     with tarfile.open(tarball) as tf:
         tf.extractall(work, filter="data")
     src_dir = work / f"lame-{LAME_VERSION}"
-    prefix = work / "lame-prefix"
     # Same fix Homebrew applies: the export list names a symbol 3.100 no
     # longer defines, which breaks linking on macOS.
     sym = src_dir / "include" / "libmp3lame.sym"
     sym.write_text(sym.read_text().replace("lame_init_old\n", ""))
-    env = dict(os.environ, CFLAGS=f"-O2 -fPIC {arch_cflags(triple)}".strip())
+    pic = "" if "windows" in triple else "-fPIC"
+    env = dict(os.environ, CFLAGS=f"-O2 {pic} {arch_cflags(triple)}".strip())
     configure = [
+        "sh",
         "./configure",
         f"--prefix={prefix}",
         "--enable-static",
@@ -207,17 +262,21 @@ def build_lame(triple, work, cache_dir, jobs):
     ]
     if darwin_cross(triple):
         configure.append(f"--host={triple.split('-')[0]}-apple-darwin")
+    if windows_cross(triple):
+        configure.append(f"--host={MINGW_PREFIX.rstrip('-')}")
     log("building LAME " + LAME_VERSION)
     subprocess.run(configure, cwd=src_dir, env=env, check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["make", f"-j{jobs}", "install"], cwd=src_dir, env=env, check=True, stdout=subprocess.DEVNULL)
-    return prefix, (src_dir / "COPYING").read_text(errors="replace")
+    return (src_dir / "COPYING").read_text(errors="replace")
 
 
 def build_from_source(triple, work, cache_dir, jobs):
     tarball = download(FFMPEG_SOURCE_URL, cache_dir / Path(FFMPEG_SOURCE_URL).name, sha256=FFMPEG_SOURCE_SHA256)
     digest = sha256_file(tarball)
-    lame_prefix, lame_licence = build_lame(triple, work, cache_dir, jobs)
-    flags = source_configure_flags(triple, lame_prefix)
+    deps_prefix = work / "deps"
+    lame_licence = build_lame(triple, work, cache_dir, deps_prefix, jobs)
+    zlib_licence = build_zlib(triple, work, cache_dir, deps_prefix, jobs) if "windows" in triple else None
+    flags = source_configure_flags(triple, deps_prefix.as_posix())
     if "--disable-x86asm" in flags:
         log("nasm not found; building without x86 assembly (slower video decode only)")
     src_dir = work / f"ffmpeg-{FFMPEG_SOURCE_VERSION}"
@@ -226,13 +285,14 @@ def build_from_source(triple, work, cache_dir, jobs):
         tf.extractall(work, filter="data")
     log("configure " + " ".join(flags))
     try:
-        subprocess.run(["./configure", *flags], cwd=src_dir, check=True)
+        subprocess.run(["sh", "./configure", *flags], cwd=src_dir, check=True)
     except subprocess.CalledProcessError:
         config_log = src_dir / "ffbuild" / "config.log"
         if config_log.exists():
             sys.stderr.write("".join(config_log.read_text(errors="replace").splitlines(True)[-60:]))
         raise
-    subprocess.run(["make", f"-j{jobs}", "ffmpeg", "ffprobe"], cwd=src_dir, check=True)
+    suffix = exe_suffix(triple)
+    subprocess.run(["make", f"-j{jobs}", f"ffmpeg{suffix}", f"ffprobe{suffix}"], cwd=src_dir, check=True)
     licence_text = (
         (src_dir / "COPYING.LGPLv2.1").read_text()
         + f"\n\n------------------------------------------------------------------------\n"
@@ -240,12 +300,21 @@ def build_from_source(triple, work, cache_dir, jobs):
         + f"Source code: {LAME_SOURCE_URL}\n\n"
         + lame_licence
     )
+    sources = f"{FFMPEG_SOURCE_URL} and {LAME_SOURCE_URL}"
+    if zlib_licence:
+        licence_text += (
+            "\n\n------------------------------------------------------------------------\n"
+            + f"zlib {ZLIB_VERSION} (statically linked into ffmpeg and ffprobe)\n"
+            + f"Source code: {ZLIB_SOURCE_URL}\n\n"
+            + zlib_licence
+        )
+        sources += f" and {ZLIB_SOURCE_URL}"
     return {
-        "ffmpeg": src_dir / "ffmpeg",
-        "ffprobe": src_dir / "ffprobe",
+        "ffmpeg": src_dir / f"ffmpeg{suffix}",
+        "ffprobe": src_dir / f"ffprobe{suffix}",
         "licence_text": licence_text,
         "origin": "built from the official source tarball by scripts/fetch_ffmpeg.py",
-        "source_url": f"{FFMPEG_SOURCE_URL} and {LAME_SOURCE_URL}",
+        "source_url": sources,
         "sha256": digest,
     }
 
@@ -305,16 +374,46 @@ def embedded_configuration(binary):
     return version, configuration
 
 
+def host_runner(triple):
+    """Command prefix that runs the target's binaries here (wine for a Windows cross build)."""
+    if windows_cross(triple) and shutil.which("wine"):
+        return ["wine"]
+    return []
+
+
 def try_run(cmd):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        env = dict(os.environ, WINEDEBUG="-all")
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=env)
     except OSError:
         return None
 
 
+# MinGW runtime and third-party DLLs a self-contained ffmpeg.exe must not import.
+FOREIGN_DLL = re.compile(r"^(lib.*|zlib.*|.*mp3lame.*)\.dll$", re.I)
+
+
+def check_windows_imports(binary):
+    objdump = shutil.which(f"{MINGW_PREFIX}objdump") or shutil.which("objdump")
+    if not objdump:
+        log(f"objdump not found; skipped the DLL import check for {binary.name}")
+        return None
+    out = subprocess.run([objdump, "-p", str(binary)], capture_output=True, text=True, check=True).stdout
+    dlls = sorted(set(re.findall(r"DLL Name: (\S+)", out)), key=str.lower)
+    foreign = [d for d in dlls if FOREIGN_DLL.match(d)]
+    if foreign:
+        raise SystemExit(f"{binary.name} imports non-system DLLs: {foreign}")
+    log(f"{binary.name} imports only system DLLs: {', '.join(dlls)}")
+    return dlls
+
+
 def verify(ffmpeg, ffprobe, triple):
     _, configuration = embedded_configuration(ffmpeg)
-    run = try_run([str(ffmpeg), "-hide_banner", "-version"])
+    if "windows" in triple:
+        for binary in (ffmpeg, ffprobe):
+            check_windows_imports(binary)
+    runner = host_runner(triple)
+    run = try_run([*runner, str(ffmpeg), "-hide_banner", "-version"])
     runnable = run is not None and run.returncode == 0
     version_line = None
     licence = None
@@ -324,13 +423,15 @@ def verify(ffmpeg, ffprobe, triple):
         cfg = next((l for l in lines if l.startswith("configuration:")), None)
         configuration = cfg.split(":", 1)[1].strip() if cfg else configuration
         print("\n".join(lines[:3]))
-        enc = try_run([str(ffmpeg), "-hide_banner", "-encoders"])
+        enc = try_run([*runner, str(ffmpeg), "-hide_banner", "-encoders"])
         if enc is None or not re.search(r"^\s*A\S*\s+aac\s", enc.stdout, re.M):
             raise SystemExit("ffmpeg has no native aac encoder")
-        probe = try_run([str(ffprobe), "-hide_banner", "-version"])
+        encoders = sorted(set(re.findall(r"^\s*[AV]\S*\s+(aac|libmp3lame|h264_mf|h264_videotoolbox|mjpeg)\s", enc.stdout, re.M)))
+        log(f"encoders of note: {', '.join(encoders)}")
+        probe = try_run([*runner, str(ffprobe), "-hide_banner", "-version"])
         if probe is None or probe.returncode != 0:
             raise SystemExit("ffprobe does not run")
-        lic = try_run([str(ffmpeg), "-hide_banner", "-L"])
+        lic = try_run([*runner, str(ffmpeg), "-hide_banner", "-L"])
         if lic is not None:
             m = re.search(r"GNU (Lesser )?General Public License.*?version ([\d.]+)( of the License, or)?", lic.stdout, re.S)
             if m:
@@ -391,8 +492,8 @@ def main():
         method = "source" if triple in SOURCE_TRIPLES else "btbn"
     if method == "btbn" and triple not in BTBN_ASSETS:
         raise SystemExit(f"no BtbN LGPL build for {triple}; use --method source")
-    if method == "source" and "windows" in triple:
-        raise SystemExit("source builds are only scripted for macOS and Linux")
+    if method == "source" and triple != "x86_64-pc-windows-msvc" and "windows" in triple:
+        raise SystemExit(f"no source recipe for {triple}")
 
     suffix = exe_suffix(triple)
     dest = args.dest.resolve()
@@ -403,7 +504,9 @@ def main():
     built_cache = None
     if method == "source":
         build_key = hashlib.sha256(
-            json.dumps([FFMPEG_SOURCE_VERSION, LAME_VERSION, triple, source_configure_flags(triple)]).encode()
+            json.dumps(
+                [FFMPEG_SOURCE_VERSION, LAME_VERSION, ZLIB_VERSION, triple, source_configure_flags(triple)]
+            ).encode()
         ).hexdigest()[:16]
         built_cache = cache_dir / "built" / f"{triple}-{build_key}"
 
@@ -412,8 +515,8 @@ def main():
         if built_cache and (built_cache / "result.json").exists():
             log(f"using cached build {built_cache}")
             result = json.loads((built_cache / "result.json").read_text())
-            result["ffmpeg"] = built_cache / "ffmpeg"
-            result["ffprobe"] = built_cache / "ffprobe"
+            result["ffmpeg"] = built_cache / f"ffmpeg{suffix}"
+            result["ffprobe"] = built_cache / f"ffprobe{suffix}"
         elif method == "source":
             result = build_from_source(triple, work, cache_dir, args.jobs)
         else:
@@ -424,7 +527,7 @@ def main():
         if built_cache and not (built_cache / "result.json").exists():
             built_cache.mkdir(parents=True, exist_ok=True)
             for name in ("ffmpeg", "ffprobe"):
-                shutil.copy2(result[name], built_cache / name)
+                shutil.copy2(result[name], built_cache / f"{name}{suffix}")
             meta = {k: v for k, v in result.items() if k not in ("ffmpeg", "ffprobe")}
             (built_cache / "result.json").write_text(json.dumps(meta))
 
