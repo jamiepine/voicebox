@@ -32,6 +32,23 @@ class DubOptions(BaseModel):
     translation_model: str = "4B"
 
 
+class SubtitleInput(BaseModel):
+    """Subtitles sent with a new project or imported later.
+
+    ``role`` "source" gives the lines' source text and skips transcription;
+    "target" gives the translation for ``language`` and skips translation too.
+    """
+
+    text: str = Field(..., min_length=1, max_length=5_000_000)
+    role: Literal["source", "target"] = "source"
+    language: str | None = None
+
+
+class SubtitleImport(SubtitleInput):
+    force: bool = False
+    preview: bool = False
+
+
 class DubProjectCreate(BaseModel):
     """JSON body for POST /dub/projects when the source is a local path."""
 
@@ -41,6 +58,9 @@ class DubProjectCreate(BaseModel):
     target_languages: list[str] = Field(default_factory=list)
     options: DubOptions = Field(default_factory=DubOptions)
     copy_source: bool = False
+    subtitles: SubtitleInput | None = None
+    # For a subtitles-only source: whether the file is in the source or a target language.
+    subtitles_role: Literal["source", "target"] = "source"
     consent: bool = False
     auto_generate: bool = False
 
@@ -74,6 +94,7 @@ class DubLineEdit(BaseModel):
     direction: str | None = None
     allow_overlap: bool | None = None
     accept_suggestion: bool | None = None
+    delete: bool = False
 
 
 class DubLinesPatch(BaseModel):

@@ -113,6 +113,14 @@ def create_project(
     if kind == "subtitles" and not source_language:
         raise ProjectError("Say which language the subtitles are in.", code="source_language_required")
 
+    if body.subtitles is not None:
+        from .subtitles import parse
+
+        if body.subtitles.role == "target" and body.subtitles.language not in targets:
+            raise ProjectError("Say which target language the subtitles are in.", code="language_required")
+        if not parse(body.subtitles.text):
+            raise ProjectError("No subtitle cues were found in that file.", code="bad_subtitles")
+
     project = DubProject(
         name=(body.name or Path(display_name).stem)[:200],
         source_kind=kind,
@@ -144,11 +152,22 @@ def create_project(
         project.source_copied = False
 
     db.add(DubSpeaker(project_id=project.id, label="S1", name="Speaker 1", color=SPEAKER_COLORS[0]))
+
+    params: dict = {"auto_generate": bool(body.auto_generate)}
+    if kind == "subtitles":
+        role = body.subtitles_role
+        params["subtitles"] = {"role": role, "language": targets[0] if role == "target" else source_language}
+    elif body.subtitles is not None:
+        sub = body.subtitles
+        sub_path = folder / f"subtitles_{sub.role}.srt"
+        sub_path.write_text(sub.text, encoding="utf-8")
+        store.record_artifact(project, "subtitles_in", sub_path, store.fingerprint(sub.text))
+        params["subtitles"] = {"role": sub.role, "language": sub.language if sub.role == "target" else source_language}
     db.commit()
     db.refresh(project)
 
-    params = {"auto_generate": bool(body.auto_generate)}
-    job = jobs.submit(db, project.id, "analyze", pipeline.analyze_steps(project), params=params)
+    steps = pipeline.analyze_steps(project, has_subtitles=body.subtitles is not None)
+    job = jobs.submit(db, project.id, "analyze", steps, params=params)
     return project, job
 
 
@@ -417,10 +436,16 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
             raise ProjectError("Say which language the translation edits are for.", code="language_required")
     by_id = {line.id: line for line in lines_of(db, project.id)}
     touched: list[DubLine] = []
+    deleted: list[str] = []
     for edit in body.edits:
         line = by_id.get(edit.id)
         if line is None:
             raise ProjectError(f"Line {edit.id} isn't in this project.", status=404, code="line_not_found")
+        if edit.delete:
+            db.query(DubLineTranslation).filter(DubLineTranslation.line_id == line.id).delete()
+            db.delete(line)
+            deleted.append(line.id)
+            continue
         if edit.source_text is not None:
             line.source_text = edit.source_text.strip()
         if edit.start is not None:
@@ -452,9 +477,38 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
             if edit.allow_overlap is not None:
                 row.allow_overlap = edit.allow_overlap
         touched.append(line)
+    if deleted:
+        for position, line in enumerate(l for l in lines_of(db, project.id) if l.id not in deleted):
+            line.position = position
     db.commit()
     translations = translations_of(db, project.id, language) if language else {}
-    return {"lines": [line_payload(line, translations.get(line.id)) for line in touched]}
+    return {"lines": [line_payload(line, translations.get(line.id)) for line in touched], "deleted": deleted}
+
+
+def import_source_subtitles(db: Session, project: DubProject, text: str, force: bool = False) -> int:
+    """Replace the lines with source-language subtitle cues (skips transcription)."""
+    from .subtitles import parse
+    from .transcribe import lines_from_cues
+
+    cues = parse(text)
+    if not cues:
+        raise ProjectError("No subtitle cues were found in that file.", code="bad_subtitles")
+    has_work = (
+        db.query(DubLineTranslation)
+        .filter(DubLineTranslation.project_id == project.id, DubLineTranslation.text != "")
+        .count()
+    )
+    if has_work and not force:
+        raise ProjectError(
+            "Importing source subtitles replaces every line and its translations.",
+            status=409,
+            code="would_replace_translations",
+        )
+    count = lines_from_cues(db, project, cues, "source", None)
+    store.record_artifact(project, "lines", store.project_dir(project.id), store.fingerprint("import", text))
+    clear_warning(project, "no_speech")
+    db.commit()
+    return count
 
 
 def delete_project(db: Session, project: DubProject) -> None:

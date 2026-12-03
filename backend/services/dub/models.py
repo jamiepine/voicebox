@@ -1,0 +1,145 @@
+"""Models only dubbing uses: what they are, their licences, and install/remove.
+
+Jobs never download a model. A stage that needs a missing model fails with an
+``install_model`` action, and the user (or an agent) installs it here.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+from ...utils.tasks import get_task_manager
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class DubModel:
+    name: str
+    display_name: str
+    role: str
+    repo_id: str
+    filename: str
+    revision: str
+    sha256: str
+    size_mb: int
+    licence: str
+    credit: str
+    source_url: str
+
+
+SEPARATOR_STANDARD = "uvr-mdx-net-voc-ft"
+
+DUB_MODELS: dict[str, DubModel] = {
+    SEPARATOR_STANDARD: DubModel(
+        name=SEPARATOR_STANDARD,
+        display_name="Background separation (Standard)",
+        role="separation",
+        # Hosted by Anjok07, UVR's author, at a pinned commit.
+        repo_id="Anjok/model-repo",
+        filename="UVR-MDX-NET-Voc_FT.onnx",
+        revision="048ddcf9a0db28453d71943c1e18a1e25291a642",
+        sha256="534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111",
+        size_mb=64,
+        licence="MIT",
+        credit="UVR-MDX-NET-Voc_FT by the Ultimate Vocal Remover developers (Anjok07, aufr33), MIT",
+        source_url="https://github.com/Anjok07/ultimatevocalremovergui",
+    ),
+}
+
+
+def _progress_name(model: DubModel) -> str:
+    return f"dub-{model.name}"
+
+
+def get(name: str) -> DubModel:
+    if name not in DUB_MODELS:
+        raise KeyError(name)
+    return DUB_MODELS[name]
+
+
+def local_path(name: str) -> Path | None:
+    """The model file in the Hugging Face cache, or None when it isn't installed."""
+    from huggingface_hub import hf_hub_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    model = get(name)
+    try:
+        path = hf_hub_download(model.repo_id, model.filename, revision=model.revision, local_files_only=True)
+    except (LocalEntryNotFoundError, FileNotFoundError, OSError):
+        return None
+    return Path(path)
+
+
+def is_installed(name: str) -> bool:
+    return local_path(name) is not None
+
+
+def is_installing(name: str) -> bool:
+    return get_task_manager().is_download_active(_progress_name(get(name)))
+
+
+def _verify(path: Path, expected: str) -> None:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    if digest.hexdigest() != expected:
+        path.unlink(missing_ok=True)
+        raise RuntimeError("The downloaded model didn't match its checksum; try installing again.")
+
+
+def _download(model: DubModel) -> Path:
+    from huggingface_hub import hf_hub_download
+
+    path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision))
+    _verify(path, model.sha256)
+    return path
+
+
+async def install(name: str) -> None:
+    """Download a dubbing model, reporting through the shared download tracker."""
+    model = get(name)
+    tasks = get_task_manager()
+    progress_name = _progress_name(model)
+    tasks.start_download(progress_name)
+    try:
+        await asyncio.to_thread(_download, model)
+        tasks.complete_download(progress_name)
+    except Exception as exc:  # noqa: BLE001 - surfaced through the tracker
+        logger.warning("Installing %s failed: %s", name, exc)
+        tasks.error_download(progress_name, str(exc))
+        raise
+
+
+def remove(name: str) -> bool:
+    path = local_path(name)
+    if path is None:
+        return False
+    # The snapshot entry is a symlink into blobs/ on POSIX; remove both.
+    target = path.resolve()
+    path.unlink(missing_ok=True)
+    if target != path:
+        target.unlink(missing_ok=True)
+    return True
+
+
+def status(name: str) -> dict:
+    model = get(name)
+    return {
+        "name": model.name,
+        "display_name": model.display_name,
+        "role": model.role,
+        "size_mb": model.size_mb,
+        "licence": model.licence,
+        "credit": model.credit,
+        "source_url": model.source_url,
+        "installed": is_installed(name),
+        "installing": is_installing(name),
+        "progress_name": _progress_name(model),
+    }
