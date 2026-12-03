@@ -66,6 +66,7 @@ import { AudioSampleRecording } from './AudioSampleRecording';
 import { AudioSampleSystem } from './AudioSampleSystem';
 import { AudioSampleUpload } from './AudioSampleUpload';
 import { SampleList } from './SampleList';
+import { DesignDetailsSummary, DesignStartingPointChips } from './VoiceDesignStarters';
 
 const MAX_DESIGN_PROMPT_LENGTH = 500;
 /** Engines that can't be a default for a sample-based (cloned) profile. */
@@ -990,6 +991,8 @@ export function ProfileForm() {
                         <div className="space-y-4">
                           <FormDescription>{t('profileForm.design.hint')}</FormDescription>
 
+                          <DesignStartingPointChips prompt={designPrompt} onPick={setDesignPrompt} />
+
                           <FormItem>
                             <FormLabel>{t('profileForm.fields.designPrompt')}</FormLabel>
                             <FormControl>
@@ -1011,6 +1014,8 @@ export function ProfileForm() {
                               </p>
                             </div>
                           </FormItem>
+
+                          <DesignDetailsSummary prompt={designPrompt} />
                         </div>
                       ) : voiceSource === 'builtin' ? (
                         <div className="space-y-4">
@@ -1250,6 +1255,7 @@ export function ProfileForm() {
                           <p className="text-xs text-muted-foreground tabular-nums text-right">
                             {designPrompt.length}/{MAX_DESIGN_PROMPT_LENGTH}
                           </p>
+                          <DesignDetailsSummary prompt={designPrompt} />
                           <Badge variant="secondary" className="text-xs">
                             {editingProfile.default_engine}
                           </Badge>

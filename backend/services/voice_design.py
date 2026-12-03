@@ -153,3 +153,84 @@ def describe_voice(description: str) -> dict[str, Any]:
         tips.append("Add a quality of the voice, such as warm, deep, bright or raspy.")
 
     return {"description": cleaned, "attributes": attributes, "tips": tips}
+
+
+# Starting points offered above the description box when designing a voice.
+# Each one differs from the others in at least two of gender, age, pitch, pace
+# and accent so a preview of each sounds clearly different. The app shows a
+# translated label per id; the description itself is what the engine reads,
+# and it stays in English because that is what the design model follows best.
+STARTING_POINTS: tuple[tuple[str, str], ...] = (
+    (
+        "narrator",
+        "A warm middle-aged man with a deep, rich voice and an unhurried American accent, "
+        "narrating a nature documentary.",
+    ),
+    (
+        "newsreader",
+        "A confident middle-aged woman with a clear, crisp voice and a brisk, formal British "
+        "accent, reading the evening headlines.",
+    ),
+    (
+        "bedtime",
+        "A gentle elderly grandmother with a soft voice and a light Irish accent, telling a "
+        "bedtime story slowly.",
+    ),
+    (
+        "whisper",
+        "A young woman with a whispery, breathy, low voice and a faint French accent, speaking "
+        "slowly and close to the microphone.",
+    ),
+    (
+        "sage",
+        "An old man with a gravelly, low voice and a measured Scottish accent, wise and calm.",
+    ),
+    (
+        "hype",
+        "An energetic young man with a bright, high voice and an Australian accent, talking "
+        "fast like a sports commentator.",
+    ),
+    (
+        "kid",
+        "A cheerful child with a high-pitched voice and an American accent, speaking quickly "
+        "and full of excitement.",
+    ),
+    (
+        "villain",
+        "A middle-aged man with a high, nasal voice and a posh English accent, speaking "
+        "quickly with cold, sarcastic precision.",
+    ),
+    (
+        "helpdesk",
+        "A friendly young woman with a bright, upbeat voice and a Canadian accent, speaking at "
+        "a quick, easy pace.",
+    ),
+    (
+        "meditation",
+        "A calm, soothing woman in her fifties with a low, mellow voice and an Indian accent, "
+        "speaking slowly with long pauses.",
+    ),
+    (
+        "radio",
+        "A husky young man with a low, smooth voice and a lazy Southern drawl, hosting a "
+        "late-night radio show.",
+    ),
+    (
+        "professor",
+        "An older woman with a high, crisp voice and a formal South African accent, lecturing "
+        "at a brisk pace.",
+    ),
+    (
+        "gamer",
+        "A teenage boy with a nasal, excited voice and a New York accent, talking rapidly "
+        "while streaming a game.",
+    ),
+)
+
+
+def starting_points() -> list[dict[str, Any]]:
+    """Each starting point with the attributes Voicebox reads from its description."""
+    return [
+        {"id": point_id, **describe_voice(description)}
+        for point_id, description in STARTING_POINTS
+    ]
