@@ -417,3 +417,64 @@ def test_resuming_old_analysis_keeps_imported_subtitles(client, tmp_path, monkey
     after = [line["source_text"] for line in client.get(f"/dub/projects/{pid}/lines").json()["lines"]]
     assert after == before
     assert "Hello world." not in after
+
+
+@needs_ffmpeg
+def test_resuming_a_subtitle_plan_keeps_newer_imported_subtitles(client, tmp_path, monkeypatch):
+    from backend.services.dub import transcribe
+    from backend.services.dub.jobs import StageError
+
+    real_read = transcribe._read_cues
+
+    def fail_once(path):
+        raise StageError("Interrupted.", code="bad_subtitles")
+
+    monkeypatch.setattr(transcribe, "_read_cues", fail_once)
+    src = make_video(tmp_path / "clip.mp4", seconds=2.0)
+    body = {"path": str(src), "target_languages": ["es"], "consent": True,
+            "subtitles": {"text": SRT, "role": "source"}}
+    res = client.post("/dub/projects", json=body)
+    pid = res.json()["project"]["id"]
+    job = wait_job(client, res.json()["job"]["id"])
+    assert job["status"] == "failed", job
+    monkeypatch.setattr(transcribe, "_read_cues", real_read)
+    imported = client.post(f"/dub/projects/{pid}/subtitles", json={"text": VTT, "role": "source"})
+    assert imported.status_code == 200, imported.text
+    before = [line["source_text"] for line in client.get(f"/dub/projects/{pid}/lines").json()["lines"]]
+
+    resumed = wait_job(client, client.post(f"/dub/jobs/{job['id']}/resume").json()["id"])
+    assert resumed["status"] == "done", resumed
+    after = [line["source_text"] for line in client.get(f"/dub/projects/{pid}/lines").json()["lines"]]
+    assert after == before
+    assert "Hello there." not in after
+
+
+def test_cleanup_gives_up_while_others_keep_the_backend_busy():
+    import asyncio
+
+    from backend import backends
+
+    class Whisper:
+        loaded = True
+
+        async def transcribe(self):
+            await asyncio.sleep(1.0)
+
+        def is_loaded(self):
+            return self.loaded
+
+        def unload_model(self):
+            self.loaded = False
+
+    stt = Whisper()
+    stt.transcribe = backends._counted(stt.transcribe)
+
+    async def main():
+        call = asyncio.ensure_future(stt.transcribe())
+        await asyncio.sleep(0.02)
+        unloaded = await asyncio.to_thread(backends.unload_when_idle, stt, 0.01, 0.2)
+        await call
+        return unloaded
+
+    assert asyncio.run(main()) is False
+    assert stt.loaded

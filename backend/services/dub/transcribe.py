@@ -285,6 +285,10 @@ def _read_cues(path: Path) -> list[subtitles.Cue]:
 @stage("subtitles", "Reading subtitles")
 async def run_subtitles(ctx: JobContext) -> None:
     project = ctx.project()
+    if store.artifact_path(project, "lines_imported") is not None:
+        # Subtitles were imported after this job started; keep them.
+        await ctx.progress(1.0)
+        return
     spec = ctx.params.get("subtitles") or {}
     path = store.artifact_path(project, "subtitles_in")
     if path is None:
