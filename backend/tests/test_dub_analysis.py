@@ -360,3 +360,60 @@ def test_unloading_one_backend_waits_only_for_its_own_calls():
     assert waited < 2.0
     assert not whisper.loaded
     assert other.loaded
+
+
+def test_unloading_lets_an_admitted_call_make_nested_model_calls():
+    import asyncio
+
+    from backend import backends
+
+    class Whisper:
+        loaded = True
+
+        async def load_model_async(self, size=None):
+            await asyncio.sleep(0.05)
+
+        async def transcribe(self):
+            await asyncio.sleep(0.1)  # cleanup starts here
+            await self.load_model_async()  # a nested, separately counted call
+            return "text"
+
+        def is_loaded(self):
+            return self.loaded
+
+        def unload_model(self):
+            self.loaded = False
+
+    stt = Whisper()
+    stt.load_model_async = backends._counted(stt.load_model_async)
+    stt.transcribe = backends._counted(stt.transcribe)
+
+    async def main():
+        call = asyncio.ensure_future(stt.transcribe())
+        await asyncio.sleep(0.02)
+        cleanup = asyncio.ensure_future(asyncio.to_thread(backends.unload_when_idle, stt, 0.01))
+        return await asyncio.wait_for(call, 5), await asyncio.wait_for(cleanup, 5)
+
+    assert asyncio.run(main()) == ("text", True)
+    assert not stt.loaded
+
+
+@needs_ffmpeg
+def test_resuming_old_analysis_keeps_imported_subtitles(client, tmp_path, monkeypatch):
+    installed = FakeSTT.cached_sizes
+    monkeypatch.setattr(FakeSTT, "cached_sizes", ())
+    src = make_video(tmp_path / "clip.mp4", seconds=1.0)
+    res = client.post("/dub/projects", json={"path": str(src), "target_languages": ["es"], "consent": True})
+    pid = res.json()["project"]["id"]
+    job = wait_job(client, res.json()["job"]["id"])
+    assert job["status"] == "failed"
+    imported = client.post(f"/dub/projects/{pid}/subtitles", json={"text": VTT, "role": "source"})
+    assert imported.status_code == 200, imported.text
+    before = [line["source_text"] for line in client.get(f"/dub/projects/{pid}/lines").json()["lines"]]
+
+    monkeypatch.setattr(FakeSTT, "cached_sizes", installed)
+    resumed = wait_job(client, client.post(f"/dub/jobs/{job['id']}/resume").json()["id"])
+    assert resumed["status"] == "done", resumed
+    after = [line["source_text"] for line in client.get(f"/dub/projects/{pid}/lines").json()["lines"]]
+    assert after == before
+    assert "Hello world." not in after

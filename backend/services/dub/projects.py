@@ -168,7 +168,7 @@ def create_project(
         sub = body.subtitles
         sub_path = folder / f"subtitles_{sub.role}.srt"
         sub_path.parent.mkdir(parents=True, exist_ok=True)
-        sub_path.write_text(sub.text, encoding="utf-8")
+        sub_path.write_bytes(sub.text.encode("utf-8"))  # no newline translation: the size stays what was validated
         store.record_artifact(project, "subtitles_in", sub_path, store.fingerprint(sub.text))
 
     params: dict = {"auto_generate": bool(body.auto_generate)}
@@ -543,6 +543,8 @@ def import_source_subtitles(db: Session, project: DubProject, text: str, force: 
         )
     count = lines_from_cues(db, project, cues, "source", None)
     store.record_artifact(project, "lines", store.project_dir(project.id), store.fingerprint("import", text))
+    # An older analysis job resumed later must not replace these lines with its transcript.
+    store.record_artifact(project, "lines_imported", store.project_dir(project.id), store.fingerprint("import", text))
     clear_warning(project, "no_speech")
     db.commit()
     return {"lines": count, "preview": False}
