@@ -1247,6 +1247,15 @@
     "about": {
       "tagline": "El estudio de síntesis de voz de código abierto. Clona voces, genera voz, aplica efectos y crea apps con voz, todo ejecutándose localmente en tu equipo.",
       "createdBy": "Creado por",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "buyCoffee": "Invítame a un café",
       "license": "Con licencia <link>MIT</link>"
     }

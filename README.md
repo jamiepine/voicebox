@@ -91,7 +91,7 @@
   </a>
 </p>
 
-Voicebox is built and maintained with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=readme&utm_campaign=built-with-capy). A Capy Captain thread directs the project day to day, and its crew threads test, rebase, and review each contributor pull request on Linux and on a Mac Studio before Jamie merges it. Voicebox stays free and open source under the MIT license, with no splash screens, banners, or interruptions in the app.
+Voicebox is built and maintained with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=readme&utm_campaign=built-with-capy). A Capy Captain thread directs the project day to day, and its crew threads test, rebase, and review each contributor pull request on Linux and on a Mac Studio before Jamie merges it. Voicebox stays free and open source (the source is MIT, see [License](#license)), with no splash screens, banners, or interruptions in the app.
 
 **[Try Capy →](https://capy.ai?utm_source=voicebox&utm_medium=readme&utm_campaign=built-with-capy)** · [How Voicebox is built](https://voicebox.sh/built-with-capy)
 
@@ -538,7 +538,7 @@ Voicebox's code is MIT, but each model's weights carry their own licence. Where 
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+Voicebox's source code is MIT licensed; see [LICENSE](LICENSE). The distributed desktop and server binaries bundle GPL-3.0 components (pedalboard, espeak-ng, phonemizer, pykakasi) and are distributed under GPL-3.0. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), the [GPL-3.0 text](legal/GPL-3.0.txt) and the [source offer](legal/SOURCE_OFFER.md). The exact source of each GPL-3.0 component is attached to every GitHub release.
 
 ---
 

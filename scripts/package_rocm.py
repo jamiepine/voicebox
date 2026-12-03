@@ -114,6 +114,16 @@ def is_rocm_file(rel_path: str) -> bool:
     return matches_lib_prefix(name, ROCM_DLL_PREFIXES)
 
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# GPL-3.0 text, notices and source offer ship inside every backend archive.
+LEGAL_FILES = [
+    ("legal/GPL-3.0.txt", "legal/GPL-3.0.txt"),
+    ("legal/SOURCE_OFFER.md", "legal/SOURCE_OFFER.md"),
+    ("THIRD_PARTY_NOTICES.md", "legal/THIRD_PARTY_NOTICES.md"),
+]
+
+
 def package(
     onedir_path: Path,
     output_dir: Path,
@@ -165,6 +175,8 @@ def package(
     with tarfile.open(server_archive, "w:gz") as tar:
         for rel_str, full_path in core_files:
             tar.add(full_path, arcname=rel_str)
+        for src, arc in LEGAL_FILES:
+            tar.add(REPO_ROOT / src, arcname=arc)
     server_sha = sha256_file(server_archive)
     (output_dir / f"{server_name}.sha256").write_text(
         f"{server_sha}  {server_name}\n"

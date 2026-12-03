@@ -38,7 +38,10 @@
     "resources": {
       "gen/Assets.car": "./",
       "gen/voicebox.icns": "./",
-      "gen/partial.plist": "./"
+      "gen/partial.plist": "./",
+      "../../legal/GPL-3.0.txt": "legal/GPL-3.0.txt",
+      "../../legal/SOURCE_OFFER.md": "legal/SOURCE_OFFER.md",
+      "../../THIRD_PARTY_NOTICES.md": "legal/THIRD_PARTY_NOTICES.md"
     }
   },
   "app": {
