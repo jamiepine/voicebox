@@ -38,7 +38,7 @@ from source with an LGPL configuration (no `--enable-gpl`, no `--enable-nonfree`
 `FFMPEG-NOTICE.txt` records the exact configure line. It is in the app's resource
 folder: `Contents/Resources` on macOS, the install folder on Windows, the app's
 folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
-`./Voicebox.AppImage --appimage-extract` and look in `squashfs-root/usr/lib`).
+`./Voicebox_*_amd64.AppImage --appimage-extract` and look in `squashfs-root/usr/lib`).
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
