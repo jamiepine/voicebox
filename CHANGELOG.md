@@ -21,9 +21,9 @@
 
 ### Generation
 
-- **The composer only offers what the selected model can do.** Delivery instructions are disabled with the reason on models that don't follow them (Kokoro, Chatterbox, LuxTTS and the other cloning engines), and the reason links to the Models page filtered to the models that do. The tag menu marks tags the model can't perform as "would be read aloud", and the composer warns before you send text with such tags. Kokoro and Qwen CustomVoice show a built-in voice picker instead of cloned profiles, and the language list follows the selected model size. The server refuses the same combinations with a 400 that names the fix, instead of silently ignoring a control. Backed by `GET /engines`.
-- **Queue more takes while one renders.** The Generate button reads "Add to queue (N in progress)" while jobs run, and a queue pill above the composer lists them with Cancel per take and Clear finished.
-- **Every take shows how it was rendered.** History rows show the audio length, how long the render took and the sample rate, for example "4.2s · rendered in 12s · 24 kHz", with the real-time factor on hover. New takes record their sample rate.
+- **The composer only offers what the selected model can do.** Delivery instructions are disabled with the reason on models that don't follow them (Kokoro, Chatterbox, LuxTTS and the other cloning engines), and the reason links to the Models page filtered to the models that do. The tag menu marks tags the model can't perform as "would be read aloud", and the composer warns before you send text with such tags. Kokoro and Qwen CustomVoice show a built-in voice picker instead of cloned profiles, and the language list follows the selected model size. The server refuses the same combinations with a 400 that names the fix, instead of silently ignoring a control. Backed by `GET /engines`. ([#1373](https://github.com/jamiepine/voicebox/pull/1373))
+- **Queue more takes while one renders.** The Generate button reads "Add to queue (N in progress)" while jobs run, and a queue pill above the composer lists them with Cancel per take and Clear finished. ([#1373](https://github.com/jamiepine/voicebox/pull/1373))
+- **Every take shows how it was rendered.** History rows show the audio length, how long the render took and the sample rate, for example "4.2s · rendered in 12s · 24 kHz", with the real-time factor on hover. New takes record their sample rate. ([#1373](https://github.com/jamiepine/voicebox/pull/1373))
 
 ### Fixes
 
