@@ -396,6 +396,7 @@ def register_dub_tools(mcp: FastMCP) -> None:
             if loop.time() >= deadline:
                 return {"status": job["status"], "path": str(dest), "job_id": job_id,
                         "hint": "Still rendering. Call voicebox_dub_status with this job_id while requested_job.status "
-                                "is \"queued\" or \"running\"; \"done\" means the file is ready, any other status "
-                                "means it wasn't written."}
+                                "is \"queued\" or \"running\". \"done\" means the file is ready; for any other status read "
+                                "requested_job.error and check the path before retrying, since a late cancel can "
+                                "land after the file was written."}
             await asyncio.sleep(0.5)
