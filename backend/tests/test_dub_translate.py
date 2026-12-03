@@ -448,3 +448,45 @@ def test_unload_when_idle_waits_for_a_running_call():
         return unloaded
 
     assert asyncio.run(main()) is True and backend.loaded is False
+
+
+def test_paste_keeps_a_line_locked_after_planning(client, monkeypatch):
+    from backend.database import DubLine
+    from backend.database import session as db_session
+
+    pid, ids = _project(_rows(2))
+    real_plan = translate.plan_paste
+
+    def plan_then_lock(db, project, language, text):
+        plan = real_plan(db, project, language, text)
+        other = db_session.SessionLocal()
+        other.get(DubLine, ids[0]).locked = True
+        other.commit()
+        other.close()
+        return plan
+
+    monkeypatch.setattr(translate, "plan_paste", plan_then_lock)
+    res = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": "Uno\nDos", "preview": False}).json()
+    assert res["applied"] == 1
+    assert res["skipped"] == 1
+    rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
+    assert [r["translation"]["text"] if r["translation"] else "" for r in rows] == ["", "Dos"]
+
+
+def test_each_line_keeps_its_own_provider_error(client, llm):
+    pid, _ = _project(_rows(2))
+
+    def fail(message):
+        def reply(payload):
+            raise RuntimeError(message)
+        return reply
+
+    def empty(payload):
+        return json.dumps({"translations": []})
+
+    llm.script = [empty, fail("first line broke"), empty]
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "failed"
+    rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
+    assert rows[0]["translation"]["error"] == "first line broke"
+    assert "didn't include" in rows[1]["translation"]["error"]
