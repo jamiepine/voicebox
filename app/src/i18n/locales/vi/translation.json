@@ -21,7 +21,70 @@
     "models": "Mô hình",
     "settings": "Cài đặt",
     "updateBadge": "Cập nhật",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "Trang chủ",
+    "label": "Điều hướng chính",
+    "showLabels": "Hiện nhãn",
+    "hideLabels": "Ẩn nhãn",
+    "sub": {
+      "allVoices": "Tất cả giọng",
+      "newClone": "Nhân bản mới",
+      "describeVoice": "Mô tả một giọng"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Chào buổi sáng",
+      "afternoon": "Chào buổi chiều",
+      "evening": "Chào buổi tối"
+    },
+    "start": "Bắt đầu",
+    "cards": {
+      "generate": {
+        "title": "Tạo giọng nói",
+        "description": "Chuyển văn bản thành giọng nói bằng bất kỳ giọng nào của bạn."
+      },
+      "newVoice": {
+        "title": "Giọng mới",
+        "description": "Nhân bản giọng từ một mẫu ngắn, hoặc mô tả một giọng."
+      },
+      "dictate": {
+        "title": "Đọc chính tả",
+        "description": "Nói và nhận văn bản gọn gàng để dán ở bất cứ đâu."
+      },
+      "stories": {
+        "title": "Câu chuyện",
+        "description": "Sắp xếp các bản thu của nhiều giọng trên dòng thời gian."
+      },
+      "effects": {
+        "title": "Hiệu ứng",
+        "description": "Tạo chuỗi hiệu ứng và áp dụng cho giọng."
+      },
+      "mcp": {
+        "title": "Agent và MCP",
+        "description": "Cho các AI agent nói bằng giọng của bạn."
+      }
+    },
+    "takes": {
+      "title": "Bản thu gần đây",
+      "viewAll": "Xem tất cả",
+      "play": "Phát bản thu của {{name}}",
+      "pause": "Tạm dừng bản thu của {{name}}",
+      "open": "Mở",
+      "generating": "Đang tạo…",
+      "emptyTitle": "Các bản tạo của bạn sẽ hiện ở đây",
+      "emptyDescription": "Viết một câu ở trang Tạo giọng nói và bản thu sẽ hiện ở đây."
+    },
+    "voices": {
+      "title": "Giọng",
+      "viewAll": "Tất cả giọng",
+      "use": "Dùng",
+      "useNamed": "Dùng {{name}} để tạo giọng nói",
+      "takes_other": "{{count}} bản thu",
+      "emptyTitle": "Tạo giọng đầu tiên của bạn",
+      "emptyDescription": "Nhân bản từ một bản ghi ngắn, hoặc mô tả bằng lời.",
+      "emptyClone": "Nhân bản giọng"
+    }
   },
   "captures": {
     "title": "Bản ghi",
@@ -1035,6 +1098,10 @@
         "title": "Thiết lập lần đầu",
         "description": "Kiểm tra máy tính này, chọn giọng khởi đầu và nghe lại.",
         "action": "Chạy lại thiết lập"
+      },
+      "showLabels": {
+        "title": "Hiện nhãn",
+        "description": "Mở rộng thanh bên để hiện tên từng trang."
       }
     },
     "generation": {

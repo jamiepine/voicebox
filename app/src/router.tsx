@@ -11,6 +11,8 @@ import {
   Captions,
   Cpu,
   Film,
+  History,
+  House,
   Info,
   Mic,
   Plug,
@@ -19,7 +21,6 @@ import {
   Sparkles,
   Volume2,
   Wand2,
-  History,
 } from 'lucide-react';
 import { AppFrame } from '@/components/AppFrame/AppFrame';
 import { CapturesTab } from '@/components/CapturesTab/CapturesTab';
@@ -28,6 +29,7 @@ import { DubEditor } from '@/components/DubbingTab/DubEditor';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ShortcutCheatsheet } from '@/components/CommandPalette/ShortcutCheatsheet';
 import { EffectsTab } from '@/components/EffectsTab/EffectsTab';
+import { HomeTab } from '@/components/HomeTab/HomeTab';
 import { MainEditor } from '@/components/MainEditor/MainEditor';
 import { MicrophonePermissionDialog } from '@/components/MicrophonePermissionDialog/MicrophonePermissionDialog';
 import { ModelsTab } from '@/components/ModelsTab/ModelsTab';
@@ -46,14 +48,15 @@ import { Sidebar } from '@/components/Sidebar';
 import { StoriesTab } from '@/components/StoriesTab/StoriesTab';
 import { Toaster } from '@/components/ui/toaster';
 import { VoicesTab } from '@/components/VoicesTab/VoicesTab';
-import { useGlobalShortcuts } from '@/lib/hooks/useGlobalShortcuts';
 import { useGenerationProgress } from '@/lib/hooks/useGenerationProgress';
+import { useGlobalShortcuts } from '@/lib/hooks/useGlobalShortcuts';
 import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
+import { LABELLED_SIDEBAR_WIDTH, RAIL_WIDTH, useNavLabels } from '@/lib/hooks/useNavLabels';
+import { MODEL_DISPLAY_NAMES, useRestoreActiveTasks } from '@/lib/hooks/useRestoreActiveTasks';
 import {
   type EngineCapabilityFilter,
   isEngineCapabilityFilter,
 } from '@/lib/utils/engineCapabilities';
-import { MODEL_DISPLAY_NAMES, useRestoreActiveTasks } from '@/lib/hooks/useRestoreActiveTasks';
 
 // Simple platform check that works in both web and Tauri
 const isMacOS = () => navigator.platform.toLowerCase().includes('mac');
@@ -68,12 +71,21 @@ function RootLayout() {
 
   useGlobalShortcuts();
 
+  const labelled = useNavLabels();
+  const sidebarWidth = labelled ? LABELLED_SIDEBAR_WIDTH : RAIL_WIDTH;
+
   return (
     <AppFrame>
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        <Sidebar isMacOS={isMacOS()} />
+      <div
+        className="flex flex-1 min-h-0 overflow-hidden"
+        style={{ '--sidebar-width': sidebarWidth } as React.CSSProperties}
+      >
+        <Sidebar isMacOS={isMacOS()} labelled={labelled} />
 
-        <main className="flex-1 ml-20 overflow-hidden flex flex-col">
+        <main
+          className="flex-1 overflow-hidden flex flex-col transition-[margin] duration-200"
+          style={{ marginLeft: 'var(--sidebar-width)' }}
+        >
           <div className="container mx-auto px-8 max-w-[1800px] h-full overflow-hidden flex flex-col">
             <ServerDownBanner />
             <PageReadinessBanner />
@@ -129,16 +141,30 @@ const rootRoute = createRootRoute({
   component: RootLayout,
 });
 
-// Index route (main/generate)
+// Index route (home)
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
+  component: HomeTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.home',
+      icon: House,
+      keywords: ['start', 'dashboard', 'overview', 'recent', 'launchpad'],
+    },
+  },
+});
+
+// Generate route
+const generateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/generate',
   component: MainEditor,
   staticData: {
     command: {
       labelKey: 'nav.generate',
       icon: Volume2,
-      keywords: ['tts', 'speak', 'say', 'text to speech', 'synthesize', 'speech', 'home'],
+      keywords: ['tts', 'speak', 'say', 'text to speech', 'synthesize', 'speech'],
     },
   },
 });
@@ -241,7 +267,11 @@ const settingsRoute = createRoute({
   path: '/settings',
   component: SettingsLayout,
   staticData: {
-    command: { labelKey: 'nav.settings', icon: Settings, keywords: ['preferences', 'options', 'config'] },
+    command: {
+      labelKey: 'nav.settings',
+      icon: Settings,
+      keywords: ['preferences', 'options', 'config'],
+    },
   },
 });
 
@@ -254,7 +284,7 @@ const settingsGeneralRoute = createRoute({
     command: {
       labelKey: 'settings.tabs.general',
       icon: Settings,
-      keywords: ['theme', 'language', 'appearance', 'dark mode', 'server', 'startup'],
+      keywords: ['theme', 'language', 'appearance', 'dark mode', 'server', 'startup', 'sidebar', 'labels'],
     },
   },
 });
@@ -365,6 +395,7 @@ const serverRedirectRoute = createRoute({
 // Route tree
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  generateRoute,
   storiesRoute,
   dubbingRoute,
   dubbingProjectRoute,

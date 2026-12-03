@@ -57,7 +57,70 @@
     "models": "模型",
     "settings": "设置",
     "updateBadge": "更新",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "首页",
+    "label": "主导航",
+    "showLabels": "显示标签",
+    "hideLabels": "隐藏标签",
+    "sub": {
+      "allVoices": "全部声音",
+      "newClone": "新建克隆",
+      "describeVoice": "描述一个声音"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "早上好",
+      "afternoon": "下午好",
+      "evening": "晚上好"
+    },
+    "start": "开始创作",
+    "cards": {
+      "generate": {
+        "title": "生成",
+        "description": "用你的任意声音把文字转成语音。"
+      },
+      "newVoice": {
+        "title": "新建声音",
+        "description": "用一段简短样本克隆声音，或用文字描述一个。"
+      },
+      "dictate": {
+        "title": "听写",
+        "description": "开口说话，得到可粘贴到任何地方的整洁文本。"
+      },
+      "stories": {
+        "title": "故事",
+        "description": "在时间线上编排多个声音的片段。"
+      },
+      "effects": {
+        "title": "效果",
+        "description": "创建效果链并应用到声音上。"
+      },
+      "mcp": {
+        "title": "智能体与 MCP",
+        "description": "让 AI 智能体用你的声音说话。"
+      }
+    },
+    "takes": {
+      "title": "最近的片段",
+      "viewAll": "查看全部",
+      "play": "播放 {{name}} 的片段",
+      "pause": "暂停 {{name}} 的片段",
+      "open": "打开",
+      "generating": "生成中…",
+      "emptyTitle": "你生成的内容会显示在这里",
+      "emptyDescription": "在“生成”中写一句话，片段就会出现在这里。"
+    },
+    "voices": {
+      "title": "声音",
+      "viewAll": "全部声音",
+      "use": "使用",
+      "useNamed": "在“生成”中使用 {{name}}",
+      "takes_other": "{{count}} 个片段",
+      "emptyTitle": "创建你的第一个声音",
+      "emptyDescription": "用一段简短录音克隆，或用文字描述它。",
+      "emptyClone": "克隆声音"
+    }
   },
   "captures": {
     "title": "捕获",
@@ -1068,6 +1131,10 @@
         "title": "首次运行设置",
         "description": "检查这台电脑，选择入门声音并再次试听。",
         "action": "重新运行设置"
+      },
+      "showLabels": {
+        "title": "显示标签",
+        "description": "加宽侧边栏以显示每个页面的名称。"
       }
     },
     "generation": {

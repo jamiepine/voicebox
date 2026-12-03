@@ -107,7 +107,11 @@ export function PageReadinessBanner() {
   const matchRoute = useMatchRoute();
   const { settings } = useCaptureSettings();
 
-  if (matchRoute({ to: '/', fuzzy: false }) || matchRoute({ to: '/stories', fuzzy: true })) {
+  if (
+    matchRoute({ to: '/', fuzzy: false }) ||
+    matchRoute({ to: '/generate', fuzzy: true }) ||
+    matchRoute({ to: '/stories', fuzzy: true })
+  ) {
     return <ReadinessBanner capabilities={['speech']} />;
   }
   if (matchRoute({ to: '/captures', fuzzy: true })) {

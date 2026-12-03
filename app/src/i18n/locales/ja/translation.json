@@ -57,7 +57,70 @@
     "models": "モデル",
     "settings": "設定",
     "updateBadge": "更新",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "ホーム",
+    "label": "メインナビゲーション",
+    "showLabels": "ラベルを表示",
+    "hideLabels": "ラベルを隠す",
+    "sub": {
+      "allVoices": "すべてのボイス",
+      "newClone": "新しいクローン",
+      "describeVoice": "ボイスを説明して作成"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "おはようございます",
+      "afternoon": "こんにちは",
+      "evening": "こんばんは"
+    },
+    "start": "始める",
+    "cards": {
+      "generate": {
+        "title": "生成",
+        "description": "好きなボイスでテキストを音声にします。"
+      },
+      "newVoice": {
+        "title": "新しいボイス",
+        "description": "短いサンプルからクローンするか、言葉で説明して作成します。"
+      },
+      "dictate": {
+        "title": "ディクテーション",
+        "description": "話すだけで、どこにでも貼り付けられる整ったテキストに。"
+      },
+      "stories": {
+        "title": "ストーリー",
+        "description": "複数のボイスのテイクをタイムラインに並べます。"
+      },
+      "effects": {
+        "title": "エフェクト",
+        "description": "エフェクトチェーンを作ってボイスに適用します。"
+      },
+      "mcp": {
+        "title": "エージェントとMCP",
+        "description": "AIエージェントにあなたのボイスで話させます。"
+      }
+    },
+    "takes": {
+      "title": "最近のテイク",
+      "viewAll": "すべて表示",
+      "play": "{{name}} のテイクを再生",
+      "pause": "{{name}} のテイクを一時停止",
+      "open": "開く",
+      "generating": "生成中…",
+      "emptyTitle": "生成した音声はここに表示されます",
+      "emptyDescription": "「生成」で文章を書くと、テイクがここに表示されます。"
+    },
+    "voices": {
+      "title": "ボイス",
+      "viewAll": "すべてのボイス",
+      "use": "使う",
+      "useNamed": "{{name}} を「生成」で使う",
+      "takes_other": "{{count}} テイク",
+      "emptyTitle": "最初のボイスを作成",
+      "emptyDescription": "短い録音からクローンするか、言葉で説明して作成します。",
+      "emptyClone": "ボイスをクローン"
+    }
   },
   "captures": {
     "title": "キャプチャ",
@@ -1068,6 +1131,10 @@
         "title": "初回セットアップ",
         "description": "このコンピューターをチェックし、スターターボイスを選んで、もう一度聞きます。",
         "action": "セットアップを再実行"
+      },
+      "showLabels": {
+        "title": "ラベルを表示",
+        "description": "サイドバーを広げて各ページの名前を表示します。"
       }
     },
     "generation": {

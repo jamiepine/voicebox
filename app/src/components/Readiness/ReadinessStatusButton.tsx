@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils/cn';
 
 /** Where each capability's fix lives: the page that shows its banner. */
 const FIX_PATH: Record<CapabilityId, string> = {
-  speech: '/',
+  speech: '/generate',
   dictation: '/captures',
   transcription: '/captures',
   writing_help: '/captures',

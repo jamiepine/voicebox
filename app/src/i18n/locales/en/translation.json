@@ -57,7 +57,71 @@
     "models": "Models",
     "settings": "Settings",
     "updateBadge": "Update",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "Home",
+    "label": "Main navigation",
+    "showLabels": "Show labels",
+    "hideLabels": "Hide labels",
+    "sub": {
+      "allVoices": "All voices",
+      "newClone": "New clone",
+      "describeVoice": "Describe a voice"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "start": "Start something",
+    "cards": {
+      "generate": {
+        "title": "Generate",
+        "description": "Turn text into speech with any of your voices."
+      },
+      "newVoice": {
+        "title": "New voice",
+        "description": "Clone a voice from a short sample, or describe one."
+      },
+      "dictate": {
+        "title": "Dictate",
+        "description": "Speak and get clean text you can paste anywhere."
+      },
+      "stories": {
+        "title": "Stories",
+        "description": "Arrange takes from several voices on a timeline."
+      },
+      "effects": {
+        "title": "Effects",
+        "description": "Build effect chains and apply them to voices."
+      },
+      "mcp": {
+        "title": "Agents & MCP",
+        "description": "Let AI agents speak in your voices."
+      }
+    },
+    "takes": {
+      "title": "Recent takes",
+      "viewAll": "View all",
+      "play": "Play take by {{name}}",
+      "pause": "Pause take by {{name}}",
+      "open": "Open",
+      "generating": "Generating…",
+      "emptyTitle": "Your generations will appear here",
+      "emptyDescription": "Write a line on Generate and your takes show up here."
+    },
+    "voices": {
+      "title": "Voices",
+      "viewAll": "All voices",
+      "use": "Use",
+      "useNamed": "Use {{name}} in Generate",
+      "takes_one": "{{count}} take",
+      "takes_other": "{{count}} takes",
+      "emptyTitle": "Create your first voice",
+      "emptyDescription": "Clone one from a short recording, or describe it in words.",
+      "emptyClone": "Clone a voice"
+    }
   },
   "captures": {
     "title": "Captures",
@@ -1093,6 +1157,10 @@
         "title": "First-run setup",
         "description": "Check this computer, pick a starter voice and hear it again.",
         "action": "Run setup again"
+      },
+      "showLabels": {
+        "title": "Show labels",
+        "description": "Widen the sidebar to show the name of each page."
       }
     },
     "generation": {

@@ -31,7 +31,7 @@ import { collectRouteEntries, type RouteLike } from './routeEntries';
 
 const RECENT_TAKES_FETCHED = 20;
 const TAKE_LABEL_LENGTH = 90;
-const VOICE_DIALOG_ROUTES = ['/', '/voices'];
+const VOICE_DIALOG_ROUTES = ['/generate', '/voices'];
 
 type NavigateOptions = Parameters<ReturnType<typeof useRouter>['navigate']>[0];
 
@@ -85,7 +85,7 @@ export function usePaletteItems(open: boolean): PaletteItem[] {
       const state = ui();
       state.setSelectedProfileId(profileId);
       state.setComposerFocusRequested(true);
-      go('/');
+      go('/generate');
     };
 
     const playTake = (take: { id: string; profile_id: string; text: string }) => {
@@ -124,7 +124,7 @@ export function usePaletteItems(open: boolean): PaletteItem[] {
         movesFocus: true,
         run: () => {
           ui().setComposerFocusRequested(true);
-          go('/');
+          go('/generate');
         },
       },
       {
