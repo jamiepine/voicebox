@@ -87,6 +87,10 @@ interface UIStore {
   composerFocusRequested: boolean;
   setComposerFocusRequested: (requested: boolean) => void;
 
+  // Labelled sidebar: null follows the window width until the user picks
+  showNavLabels: boolean | null;
+  setShowNavLabels: (show: boolean | null) => void;
+
   // Theme
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -136,6 +140,9 @@ export const useUIStore = create<UIStore>()(
       composerFocusRequested: false,
       setComposerFocusRequested: (requested) => set({ composerFocusRequested: requested }),
 
+      showNavLabels: null,
+      setShowNavLabels: (show) => set({ showNavLabels: show }),
+
       theme: 'system',
       setTheme: (theme) => {
         set({ theme });
@@ -147,6 +154,7 @@ export const useUIStore = create<UIStore>()(
       partialize: (state) => ({
         selectedProfileId: state.selectedProfileId,
         theme: state.theme,
+        showNavLabels: state.showNavLabels,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) applyTheme(state.theme);

@@ -57,7 +57,72 @@
     "models": "Modelos",
     "settings": "Configurações",
     "updateBadge": "Atualização",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "Início",
+    "label": "Navegação principal",
+    "showLabels": "Mostrar rótulos",
+    "hideLabels": "Ocultar rótulos",
+    "sub": {
+      "allVoices": "Todas as vozes",
+      "newClone": "Novo clone",
+      "describeVoice": "Descrever uma voz"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Bom dia",
+      "afternoon": "Boa tarde",
+      "evening": "Boa noite"
+    },
+    "start": "Comece algo",
+    "cards": {
+      "generate": {
+        "title": "Gerar",
+        "description": "Transforme texto em fala com qualquer uma das suas vozes."
+      },
+      "newVoice": {
+        "title": "Nova voz",
+        "description": "Clone uma voz a partir de uma amostra curta ou descreva uma."
+      },
+      "dictate": {
+        "title": "Ditar",
+        "description": "Fale e receba um texto limpo para colar em qualquer lugar."
+      },
+      "stories": {
+        "title": "Histórias",
+        "description": "Organize takes de várias vozes em uma linha do tempo."
+      },
+      "effects": {
+        "title": "Efeitos",
+        "description": "Monte cadeias de efeitos e aplique-as às vozes."
+      },
+      "mcp": {
+        "title": "Agentes e MCP",
+        "description": "Deixe agentes de IA falarem com as suas vozes."
+      }
+    },
+    "takes": {
+      "title": "Takes recentes",
+      "viewAll": "Ver todos",
+      "play": "Reproduzir take de {{name}}",
+      "pause": "Pausar take de {{name}}",
+      "open": "Abrir",
+      "generating": "Gerando…",
+      "emptyTitle": "Suas gerações aparecerão aqui",
+      "emptyDescription": "Escreva uma frase em Gerar e seus takes aparecem aqui."
+    },
+    "voices": {
+      "title": "Vozes",
+      "viewAll": "Todas as vozes",
+      "use": "Usar",
+      "useNamed": "Usar {{name}} em Gerar",
+      "takes_one": "{{count}} take",
+      "takes_many": "{{count}} takes",
+      "takes_other": "{{count}} takes",
+      "emptyTitle": "Crie sua primeira voz",
+      "emptyDescription": "Clone a partir de uma gravação curta ou descreva em palavras.",
+      "emptyClone": "Clonar uma voz"
+    }
   },
   "captures": {
     "title": "Capturas",
@@ -1068,6 +1133,10 @@
         "title": "Configuração inicial",
         "description": "Verifique este computador, escolha uma voz inicial e ouça-a de novo.",
         "action": "Executar a configuração de novo"
+      },
+      "showLabels": {
+        "title": "Mostrar rótulos",
+        "description": "Alarga a barra lateral para mostrar o nome de cada página."
       }
     },
     "generation": {

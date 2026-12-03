@@ -57,7 +57,70 @@
     "models": "模型",
     "settings": "設定",
     "updateBadge": "更新",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "首頁",
+    "label": "主導覽",
+    "showLabels": "顯示標籤",
+    "hideLabels": "隱藏標籤",
+    "sub": {
+      "allVoices": "所有聲音",
+      "newClone": "新增複製",
+      "describeVoice": "描述一個聲音"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "早安",
+      "afternoon": "午安",
+      "evening": "晚安"
+    },
+    "start": "開始創作",
+    "cards": {
+      "generate": {
+        "title": "生成",
+        "description": "用你的任何聲音把文字轉成語音。"
+      },
+      "newVoice": {
+        "title": "新增聲音",
+        "description": "用一段簡短樣本複製聲音，或用文字描述一個。"
+      },
+      "dictate": {
+        "title": "聽寫",
+        "description": "開口說話，得到可貼到任何地方的整潔文字。"
+      },
+      "stories": {
+        "title": "故事",
+        "description": "在時間軸上編排多個聲音的片段。"
+      },
+      "effects": {
+        "title": "效果",
+        "description": "建立效果鏈並套用到聲音上。"
+      },
+      "mcp": {
+        "title": "代理與 MCP",
+        "description": "讓 AI 代理用你的聲音說話。"
+      }
+    },
+    "takes": {
+      "title": "最近的片段",
+      "viewAll": "查看全部",
+      "play": "播放 {{name}} 的片段",
+      "pause": "暫停 {{name}} 的片段",
+      "open": "開啟",
+      "generating": "生成中…",
+      "emptyTitle": "你生成的內容會顯示在這裡",
+      "emptyDescription": "在「生成」中寫一句話，片段就會出現在這裡。"
+    },
+    "voices": {
+      "title": "聲音",
+      "viewAll": "所有聲音",
+      "use": "使用",
+      "useNamed": "在「生成」中使用 {{name}}",
+      "takes_other": "{{count}} 個片段",
+      "emptyTitle": "建立你的第一個聲音",
+      "emptyDescription": "用一段簡短錄音複製，或用文字描述它。",
+      "emptyClone": "複製聲音"
+    }
   },
   "captures": {
     "title": "擷取",
@@ -1068,6 +1131,10 @@
         "title": "首次執行設定",
         "description": "檢查這台電腦、選擇入門聲音並再次試聽。",
         "action": "重新執行設定"
+      },
+      "showLabels": {
+        "title": "顯示標籤",
+        "description": "加寬側邊欄以顯示每個頁面的名稱。"
       }
     },
     "generation": {

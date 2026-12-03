@@ -57,7 +57,72 @@
     "models": "Modèles",
     "settings": "Paramètres",
     "updateBadge": "Mise à jour",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "Accueil",
+    "label": "Navigation principale",
+    "showLabels": "Afficher les libellés",
+    "hideLabels": "Masquer les libellés",
+    "sub": {
+      "allVoices": "Toutes les voix",
+      "newClone": "Nouveau clone",
+      "describeVoice": "Décrire une voix"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir"
+    },
+    "start": "Commencer",
+    "cards": {
+      "generate": {
+        "title": "Générer",
+        "description": "Transformez du texte en parole avec n’importe laquelle de vos voix."
+      },
+      "newVoice": {
+        "title": "Nouvelle voix",
+        "description": "Clonez une voix à partir d’un court extrait, ou décrivez-en une."
+      },
+      "dictate": {
+        "title": "Dicter",
+        "description": "Parlez et obtenez un texte propre à coller partout."
+      },
+      "stories": {
+        "title": "Histoires",
+        "description": "Assemblez des prises de plusieurs voix sur une timeline."
+      },
+      "effects": {
+        "title": "Effets",
+        "description": "Créez des chaînes d’effets et appliquez-les aux voix."
+      },
+      "mcp": {
+        "title": "Agents et MCP",
+        "description": "Laissez des agents IA parler avec vos voix."
+      }
+    },
+    "takes": {
+      "title": "Prises récentes",
+      "viewAll": "Tout voir",
+      "play": "Lire la prise de {{name}}",
+      "pause": "Mettre en pause la prise de {{name}}",
+      "open": "Ouvrir",
+      "generating": "Génération…",
+      "emptyTitle": "Vos générations apparaîtront ici",
+      "emptyDescription": "Écrivez une phrase dans Générer et vos prises apparaîtront ici."
+    },
+    "voices": {
+      "title": "Voix",
+      "viewAll": "Toutes les voix",
+      "use": "Utiliser",
+      "useNamed": "Utiliser {{name}} dans Générer",
+      "takes_one": "{{count}} prise",
+      "takes_many": "{{count}} prises",
+      "takes_other": "{{count}} prises",
+      "emptyTitle": "Créez votre première voix",
+      "emptyDescription": "Clonez-la depuis un court enregistrement, ou décrivez-la avec des mots.",
+      "emptyClone": "Cloner une voix"
+    }
   },
   "captures": {
     "title": "Captures",
@@ -1068,6 +1133,10 @@
         "title": "Configuration initiale",
         "description": "Vérifiez cet ordinateur, choisissez une voix de départ et réécoutez-la.",
         "action": "Relancer la configuration"
+      },
+      "showLabels": {
+        "title": "Afficher les libellés",
+        "description": "Élargit la barre latérale pour afficher le nom de chaque page."
       }
     },
     "generation": {

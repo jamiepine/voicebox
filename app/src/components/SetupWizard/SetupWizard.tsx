@@ -167,7 +167,7 @@ export function SetupWizard() {
       };
     }
   } else if (step === 'try') {
-    primary = { label: t('setup.actions.finish'), onClick: () => void leave(false) };
+    primary = { label: t('setup.actions.finish'), onClick: () => void leave(false, '/generate') };
   } else {
     primary = { label: t('setup.actions.continue'), onClick: () => goTo(stepIndex + 1) };
   }

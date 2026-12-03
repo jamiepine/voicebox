@@ -57,7 +57,70 @@
     "models": "모델",
     "settings": "설정",
     "updateBadge": "업데이트",
-    "dubbing": "Dubbing"
+    "dubbing": "Dubbing",
+    "home": "홈",
+    "label": "메인 내비게이션",
+    "showLabels": "라벨 표시",
+    "hideLabels": "라벨 숨기기",
+    "sub": {
+      "allVoices": "모든 음성",
+      "newClone": "새 클론",
+      "describeVoice": "음성 설명하기"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "좋은 아침이에요",
+      "afternoon": "좋은 오후예요",
+      "evening": "좋은 저녁이에요"
+    },
+    "start": "시작하기",
+    "cards": {
+      "generate": {
+        "title": "생성",
+        "description": "원하는 음성으로 텍스트를 음성으로 바꿉니다."
+      },
+      "newVoice": {
+        "title": "새 음성",
+        "description": "짧은 샘플로 음성을 복제하거나 말로 설명해 만듭니다."
+      },
+      "dictate": {
+        "title": "받아쓰기",
+        "description": "말하면 어디든 붙여 넣을 수 있는 깔끔한 텍스트가 됩니다."
+      },
+      "stories": {
+        "title": "스토리",
+        "description": "여러 음성의 테이크를 타임라인에 배치합니다."
+      },
+      "effects": {
+        "title": "효과",
+        "description": "효과 체인을 만들어 음성에 적용합니다."
+      },
+      "mcp": {
+        "title": "에이전트와 MCP",
+        "description": "AI 에이전트가 내 음성으로 말하게 합니다."
+      }
+    },
+    "takes": {
+      "title": "최근 테이크",
+      "viewAll": "모두 보기",
+      "play": "{{name}} 테이크 재생",
+      "pause": "{{name}} 테이크 일시정지",
+      "open": "열기",
+      "generating": "생성 중…",
+      "emptyTitle": "생성한 음성이 여기에 표시됩니다",
+      "emptyDescription": "생성 탭에서 문장을 쓰면 테이크가 여기에 나타납니다."
+    },
+    "voices": {
+      "title": "음성",
+      "viewAll": "모든 음성",
+      "use": "사용",
+      "useNamed": "생성에서 {{name}} 사용",
+      "takes_other": "테이크 {{count}}개",
+      "emptyTitle": "첫 음성 만들기",
+      "emptyDescription": "짧은 녹음으로 복제하거나 말로 설명해 만드세요.",
+      "emptyClone": "음성 복제"
+    }
   },
   "captures": {
     "title": "캡처",
@@ -1068,6 +1131,10 @@
         "title": "첫 실행 설정",
         "description": "이 컴퓨터를 확인하고, 시작 음성을 고르고, 다시 들어 봅니다.",
         "action": "설정 다시 실행"
+      },
+      "showLabels": {
+        "title": "라벨 표시",
+        "description": "사이드바를 넓혀 각 페이지 이름을 표시합니다."
       }
     },
     "generation": {
