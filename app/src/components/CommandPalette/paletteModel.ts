@@ -1,10 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
 import { rankItems, type Searchable } from '@/lib/utils/fuzzy';
 
-export type PaletteGroupId = 'actions' | 'goTo' | 'voices' | 'takes';
+export type PaletteGroupId = 'actions' | 'goTo' | 'voices' | 'dubs' | 'takes';
 
 /** Groups in the order they appear in the palette. */
-export const PALETTE_GROUPS: readonly PaletteGroupId[] = ['actions', 'goTo', 'voices', 'takes'];
+export const PALETTE_GROUPS: readonly PaletteGroupId[] = ['actions', 'goTo', 'voices', 'dubs', 'takes'];
 
 export interface PaletteItem extends Searchable {
   id: string;
@@ -30,6 +30,7 @@ const LIMITS: Record<PaletteGroupId, { idle: number; typing: number }> = {
   actions: { idle: Infinity, typing: Infinity },
   goTo: { idle: Infinity, typing: Infinity },
   voices: { idle: 5, typing: 8 },
+  dubs: { idle: 3, typing: 6 },
   takes: { idle: 5, typing: 6 },
 };
 

@@ -800,3 +800,297 @@ export interface SetupCheck {
   recommended_tier: SetupTierId | null;
   checked_at: string;
 }
+
+export type DubBackgroundMode = 'separate' | 'voice_only' | 'voice_over';
+export type DubVoiceMode = 'clone' | 'library';
+export type DubProjectStatus =
+  | 'new'
+  | 'empty'
+  | 'preparing'
+  | 'generating'
+  | 'exporting'
+  | 'working'
+  | 'ready'
+  | 'done'
+  | 'needs_attention'
+  | 'interrupted';
+export type DubJobStatus =
+  | 'queued'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'interrupted';
+export type DubTakeState = 'ready' | 'stale' | 'failed' | 'queued' | 'none';
+export type DubFitStatus = 'fits' | 'tight' | 'overflow' | string;
+export type DubLineIssue =
+  | 'overflow'
+  | 'tight'
+  | 'translation_failed'
+  | 'synthesis_failed'
+  | 'missing_voice'
+  | 'empty_translation'
+  | 'wrong_language'
+  | 'check_translation'
+  | 'low_confidence';
+export type DubExportFormat = 'mp4' | 'wav' | 'srt' | 'vtt' | 'txt';
+export type DubTextChoice = 'target' | 'source' | 'both';
+
+export interface DubOptions {
+  background: DubBackgroundMode;
+  background_level: number;
+  duck_background: boolean;
+  voice: DubVoiceMode;
+  voice_profile_id: string | null;
+  engine: string | null;
+  model_size: string | null;
+  whisper_model: string | null;
+  speakers: number | null;
+  fit_auto: boolean;
+  phrase_pace: boolean;
+  translation_model: string;
+}
+
+export interface DubJob {
+  id: string;
+  project_id: string;
+  kind: string;
+  language: string | null;
+  status: DubJobStatus;
+  stage: string | null;
+  stage_label: string | null;
+  progress: number;
+  message: string | null;
+  error: string | null;
+  error_code: string | null;
+  steps: string[];
+  done_steps: string[];
+  params: Record<string, unknown>;
+  result: Record<string, unknown> | null;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface DubJobEvent extends Partial<DubJob> {
+  job_id: string;
+  project_id: string;
+}
+
+export interface DubMediaSummary {
+  duration: number | null;
+  size: number | null;
+  has_video: boolean;
+  width: number | null;
+  height: number | null;
+  video_codec: string | null;
+  web_playable: boolean;
+  available: string[];
+}
+
+export interface DubLanguageSummary {
+  language: string;
+  lines: number;
+  translated: number;
+  takes: Record<DubTakeState, number>;
+  issues: Partial<Record<DubLineIssue, number>>;
+  issue_count: number;
+  mixed: boolean;
+}
+
+export interface DubSpeaker {
+  id: string;
+  label: string;
+  name: string;
+  color: string;
+  voice_mode: DubVoiceMode;
+  profile_id: string | null;
+  clone_profile_id: string | null;
+  engine: string | null;
+  model_size: string | null;
+  gain_db: number | null;
+  reference: unknown;
+}
+
+export interface DubProject {
+  id: string;
+  name: string;
+  source_kind: 'video' | 'audio' | 'subtitles' | string;
+  source_path: string | null;
+  source_missing: boolean;
+  source_copied: boolean;
+  source_language: string | null;
+  detected_language: string | null;
+  target_languages: string[];
+  options: DubOptions;
+  status: DubProjectStatus;
+  media: DubMediaSummary;
+  line_count: number;
+  consent_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  active_job: DubJob | null;
+  last_job: DubJob | null;
+}
+
+export interface DubProjectDetail extends DubProject {
+  languages: Record<string, DubLanguageSummary>;
+  glossary: unknown[];
+  speakers: DubSpeaker[];
+  jobs: DubJob[];
+  warnings: { code: string; message: string }[];
+}
+
+export interface DubSubtitleInput {
+  text: string;
+  role: 'source' | 'target';
+  language?: string | null;
+}
+
+export interface DubProjectCreate {
+  path?: string | null;
+  name?: string | null;
+  source_language?: string | null;
+  target_languages: string[];
+  options?: Partial<DubOptions>;
+  copy_source?: boolean;
+  subtitles?: DubSubtitleInput | null;
+  subtitles_role?: 'source' | 'target';
+  consent: boolean;
+  auto_generate?: boolean;
+}
+
+export interface DubTranslation {
+  take_state: DubTakeState;
+  language: string;
+  text: string;
+  origin: string | null;
+  budget_chars: number | null;
+  status: string | null;
+  error: string | null;
+  flags: string[];
+  suggestion: string | null;
+  allow_overlap: boolean;
+  generation_id: string | null;
+  take_status: string | null;
+  take_error: string | null;
+  take_duration: number | null;
+  slot_seconds: number | null;
+  fit_ratio: number | null;
+  fit_factor: number | null;
+  fit_status: DubFitStatus | null;
+}
+
+export interface DubLine {
+  id: string;
+  position: number;
+  start: number;
+  end: number;
+  speaker_id: string | null;
+  source_text: string;
+  words: unknown;
+  locked: boolean;
+  direction: string | null;
+  voice_profile_id: string | null;
+  flags: string[];
+  translation: DubTranslation | null;
+  issues: DubLineIssue[];
+}
+
+export interface DubLineEdit {
+  id: string;
+  source_text?: string;
+  translation?: string;
+  locked?: boolean;
+  allow_overlap?: boolean;
+  accept_suggestion?: boolean;
+}
+
+export interface DubLinesPatchResponse {
+  lines: DubLine[];
+  deleted: string[];
+  stale: number;
+}
+
+export interface DubPlan {
+  language: string;
+  generate: number;
+  line_ids: string[];
+  reuse: number;
+  issues: Partial<Record<DubLineIssue, number>>;
+}
+
+export interface DubPastePlanRow {
+  line_id: string;
+  position: number;
+  source_text: string;
+  before: string;
+  after: string | null;
+  matched: boolean;
+  locked: boolean;
+}
+
+export interface DubPastePlan {
+  shape: 'timed' | 'numbered' | 'plain';
+  rows: DubPastePlanRow[];
+  unmatched: string[];
+  matched: number;
+  applied?: number;
+}
+
+export interface DubModelStatus {
+  name: string;
+  display_name: string;
+  role: string;
+  size_mb: number;
+  licence: string;
+  credit: string;
+  source_url: string;
+  installed: boolean;
+  installing: boolean;
+  progress_name: string;
+}
+
+export interface DubCapabilities {
+  ffmpeg: boolean;
+  speech_recognition: { ready: boolean; downloaded: string[]; default: string | null };
+  speaker_detection: { ready: boolean; available: boolean };
+  llm: {
+    kind: 'custom' | 'builtin';
+    model: string;
+    ready: boolean;
+    notice: string | null;
+    size?: string;
+  };
+  separation: DubModelStatus;
+  models: DubModelStatus[];
+  stages: string[];
+}
+
+export interface DubExportRequest {
+  language?: string | null;
+  format: DubExportFormat;
+  output_path?: string | null;
+  overwrite?: boolean;
+  include_original?: boolean;
+  original_only?: boolean;
+  skip_missing?: boolean;
+  text?: DubTextChoice;
+  speaker_prefix?: boolean;
+}
+
+export interface DubExportRecord {
+  id: string;
+  project_id: string;
+  format: string;
+  languages: string[] | null;
+  path: string;
+  size: number | null;
+  created_at: string | null;
+  url: string;
+}
+
+export interface DubExportResponse {
+  export: DubExportRecord | null;
+  job: DubJob | null;
+}

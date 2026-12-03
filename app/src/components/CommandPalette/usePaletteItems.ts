@@ -3,6 +3,8 @@ import { useRouter } from '@tanstack/react-router';
 import {
   ArrowRight,
   Download,
+  Film,
+  FolderOpen,
   Keyboard,
   Mic,
   Moon,
@@ -18,6 +20,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/lib/api/client';
 import { useProfiles } from '@/lib/hooks/useProfiles';
+import { useDubStore } from '@/stores/dubStore';
 import { formatDate, formatDuration } from '@/lib/utils/format';
 import { SHORTCUTS, shortcutKeycaps } from '@/lib/utils/shortcuts';
 import { usePlatform } from '@/platform/PlatformContext';
@@ -51,6 +54,13 @@ export function usePaletteItems(open: boolean): PaletteItem[] {
   const { data: history } = useQuery({
     queryKey: ['history', 'palette', RECENT_TAKES_FETCHED],
     queryFn: () => apiClient.listHistory({ limit: RECENT_TAKES_FETCHED }),
+    enabled: open,
+    staleTime: 5_000,
+  });
+
+  const { data: dubs } = useQuery({
+    queryKey: ['dub', 'projects'],
+    queryFn: () => apiClient.listDubProjects(),
     enabled: open,
     staleTime: 5_000,
   });
@@ -155,6 +165,26 @@ export function usePaletteItems(open: boolean): PaletteItem[] {
         },
       },
       {
+        id: 'action:new-dub',
+        group: 'actions',
+        icon: Film,
+        label: t('palette.actions.newDub'),
+        keywords: ['dub', 'dubbing', 'video', 'translate', 'localize', 'import video'],
+        movesFocus: true,
+        run: () => {
+          useDubStore.getState().setImportRequested(true);
+          go('/dubbing');
+        },
+      },
+      {
+        id: 'action:open-dub',
+        group: 'actions',
+        icon: FolderOpen,
+        label: t('palette.actions.openDub'),
+        keywords: ['dub', 'dubbing', 'projects', 'open'],
+        run: () => go('/dubbing'),
+      },
+      {
         id: 'action:download-model',
         group: 'actions',
         icon: Download,
@@ -233,6 +263,16 @@ export function usePaletteItems(open: boolean): PaletteItem[] {
       run: () => selectVoice(profile.id),
     }));
 
+    const dubItems: PaletteItem[] = (dubs?.projects ?? []).map((dub) => ({
+      id: `dub:${dub.id}`,
+      group: 'dubs',
+      icon: Film,
+      label: dub.name,
+      hint: dub.updated_at ? formatDate(dub.updated_at) : undefined,
+      keywords: ['dub', ...dub.target_languages],
+      run: () => go(`/dubbing/${dub.id}`),
+    }));
+
     const takes: PaletteItem[] = (history?.items ?? [])
       .filter((take) => take.status === 'completed')
       .map((take) => ({
@@ -248,6 +288,6 @@ export function usePaletteItems(open: boolean): PaletteItem[] {
         run: () => playTake(take),
       }));
 
-    return [...actions, ...routes, ...voices, ...takes];
-  }, [t, router, isTauri, profiles, history, theme]);
+    return [...actions, ...routes, ...voices, ...dubItems, ...takes];
+  }, [t, router, isTauri, profiles, history, dubs, theme]);
 }
