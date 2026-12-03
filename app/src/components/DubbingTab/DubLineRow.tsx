@@ -47,9 +47,12 @@ export const DubLineRow = memo(function DubLineRow({
   // A draft whose save failed stays on screen (and dirty) until it is saved or discarded.
   const [unsaved, setUnsaved] = useState<{ text: string; revision: number } | null>(null);
 
+  // Saves still in flight: until they settle, the server's text may be older than the draft.
+  const [saving, setSaving] = useState(0);
+
   useEffect(() => {
-    if (!focused && unsaved === null) setDraft(saved);
-  }, [saved, focused, unsaved]);
+    if (!focused && unsaved === null && saving === 0) setDraft(saved);
+  }, [saved, focused, unsaved, saving]);
 
   useEffect(() => {
     if (selected) rowRef.current?.scrollIntoView({ block: 'nearest' });
@@ -73,13 +76,18 @@ export const DubLineRow = memo(function DubLineRow({
     const sent = revision.current;
     const save = onSave(line, text);
     pendingSave.current = save;
+    setSaving((n) => n + 1);
     save
       .then((ok) => {
         if (ok) setUnsaved((current) => (current && current.revision <= sent ? null : current));
-        else if (revision.current === sent) setUnsaved({ text, revision: sent });
+        else if (revision.current === sent) {
+          setUnsaved({ text, revision: sent });
+          setDraft(text);
+        }
       })
       .finally(() => {
         if (pendingSave.current === save) pendingSave.current = null;
+        setSaving((n) => n - 1);
       });
   };
 
@@ -90,7 +98,8 @@ export const DubLineRow = memo(function DubLineRow({
       const handed = draft;
       const sent = revision.current;
       handedOff.current = handed;
-      const ok = await onGenerate(line, handed);
+      setSaving((n) => n + 1);
+      const ok = await onGenerate(line, handed).finally(() => setSaving((n) => n - 1));
       if (ok) {
         setUnsaved((current) => (current && current.revision <= sent ? null : current));
       } else {
