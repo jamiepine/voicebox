@@ -45,6 +45,10 @@ function isTyping(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
+function needsAttention(line: DubLine) {
+  return line.issues.some((issue) => issue !== 'tight');
+}
+
 export function DubEditor() {
   const { projectId } = useParams({ from: '/dubbing/$projectId' });
   const { t } = useTranslation();
@@ -184,7 +188,7 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
     return lines.filter((line) => {
-      if (onlyIssues && line.issues.length === 0) return false;
+      if (onlyIssues && !needsAttention(line)) return false;
       if (!query) return true;
       return (
         line.source_text.toLowerCase().includes(query) ||
@@ -193,7 +197,7 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
     });
   }, [lines, search, onlyIssues]);
 
-  const issueLines = useMemo(() => lines.filter((line) => line.issues.length > 0), [lines]);
+  const issueLines = useMemo(() => lines.filter(needsAttention), [lines]);
   const selected = lines.find((line) => line.id === selectedId) ?? null;
   const playingId = useMemo(
     () => lines.find((line) => currentTime >= line.start && currentTime < line.end)?.id ?? null,
