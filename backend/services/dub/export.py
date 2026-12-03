@@ -122,6 +122,8 @@ def _rename_no_replace(tmp: Path, dest: Path) -> None:
         err = ctypes.get_errno()
     if err == errno.EEXIST:
         raise _exists(dest)
+    if err not in (errno.ENOSYS, errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP):
+        raise ExportError(f"Couldn't save {dest.name}: {os.strerror(err)}.", status=500, code="write_failed")
     raise ExportError(
         f"This folder's filesystem can't save {dest.name} without risking an existing file. "
         "Choose another folder or pass overwrite.",
