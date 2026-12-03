@@ -13,7 +13,9 @@ Everything streams in blocks, so an hour-long source never sits in memory twice.
 
 from __future__ import annotations
 
+import bisect
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from ...database import DubProject
 from . import projects, store
-from .generate import fitted_path
+from .generate import fitted_path, usable_takes
 from .jobs import JobContext, StageError, stage
 
 logger = logging.getLogger(__name__)
@@ -38,6 +40,7 @@ DUCK_ATTACK_SECONDS = 0.05
 DUCK_RELEASE_SECONDS = 0.3
 MAX_MATCH_GAIN_DB = 20.0
 DEFAULT_SPEECH_LUFS = -20.0
+MEASURE_SECONDS = 600.0
 
 
 def _lufs(audio: np.ndarray, rate: int) -> float | None:
@@ -60,28 +63,46 @@ def speaker_source_lufs(project: DubProject, lines, speaker_id) -> float | None:
     parts = []
     with sf.SoundFile(str(path)) as handle:
         rate = handle.samplerate
+        budget = int(MEASURE_SECONDS * rate)
         for line in lines:
-            if line.speaker_id != speaker_id:
+            if line.speaker_id != speaker_id or budget <= 0:
                 continue
             handle.seek(int(line.start * rate))
-            parts.append(handle.read(int((line.end - line.start) * rate), dtype="float32", always_2d=True))
+            frames = min(int((line.end - line.start) * rate), budget)
+            parts.append(handle.read(frames, dtype="float32", always_2d=True))
+            budget -= frames
     if not parts:
         return None
     return _lufs(np.concatenate(parts), rate)
 
 
-def envelope(active: np.ndarray, rate: int, attack: float, release: float) -> np.ndarray:
-    """0..1 smoothed from a boolean activity mask (one-pole attack/release)."""
-    from scipy.signal import lfilter
+class Ducker:
+    """Streaming 0..1 envelope from a boolean activity mask (one-pole attack/release).
 
-    target = active.astype(np.float64)
-    up = 1 - np.exp(-1 / max(attack * rate, 1))
-    down = 1 - np.exp(-1 / max(release * rate, 1))
-    # Rise fast where the dub starts, fall slowly after it ends: run the slow
-    # filter, then take the max with a fast one so onsets duck in time.
-    fast = lfilter([up], [1, up - 1], target)
-    slow = lfilter([down], [1, down - 1], np.maximum(target, fast))
-    return np.clip(np.maximum(fast, slow), 0, 1).astype(np.float32)
+    Rises fast where the dub starts and falls slowly after it ends: a slow filter
+    runs on the max of the mask and a fast one, so onsets duck in time. Filter
+    state carries across blocks, so any block size gives the same result.
+    """
+
+    def __init__(self, rate: int, attack: float, release: float):
+        self.up = 1 - np.exp(-1 / max(attack * rate, 1))
+        self.down = 1 - np.exp(-1 / max(release * rate, 1))
+        self.fast_state = np.zeros(1)
+        self.slow_state = np.zeros(1)
+
+    def process(self, active: np.ndarray) -> np.ndarray:
+        from scipy.signal import lfilter
+
+        target = active.astype(np.float64)
+        fast, self.fast_state = lfilter([self.up], [1, self.up - 1], target, zi=self.fast_state)
+        slow, self.slow_state = lfilter([self.down], [1, self.down - 1], np.maximum(target, fast),
+                                        zi=self.slow_state)
+        return np.clip(np.maximum(fast, slow), 0, 1).astype(np.float32)
+
+
+def envelope(active: np.ndarray, rate: int, attack: float, release: float) -> np.ndarray:
+    """0..1 smoothed from a boolean activity mask, in one go (see Ducker)."""
+    return Ducker(rate, attack, release).process(active)
 
 
 class TruePeakLimiter:
@@ -139,48 +160,79 @@ class TruePeakLimiter:
         return np.clip(tail, -self.ceiling, self.ceiling)
 
 
-def _dub_bus(db: Session, project: DubProject, language: str, total: int) -> tuple[np.ndarray, np.ndarray]:
-    """Mono dub bus and a boolean 'dub is speaking' mask, both at 48 kHz."""
+@dataclass
+class _Clip:
+    onset: int
+    path: Path
+    frames: int
+    gain: float = 1.0
+
+
+def _read_mono(path: Path, start: int = 0, frames: int = -1) -> np.ndarray:
+    with sf.SoundFile(str(path)) as handle:
+        handle.seek(start)
+        audio = handle.read(frames, dtype="float32", always_2d=True)
+    return audio.mean(axis=1)
+
+
+def _dub_clips(db: Session, project: DubProject, language: str) -> list[_Clip]:
+    """Every usable fitted take as (onset, file, length, gain), sorted by onset. Audio stays on disk."""
     lines = projects.lines_of(db, project.id)
     translations = projects.translations_of(db, project.id, language)
     speakers = {s.id: s for s in projects.speakers_of(db, project.id)}
-    bus = np.zeros(total, dtype=np.float32)
-    active = np.zeros(total, dtype=bool)
-    per_speaker: dict[str | None, list[tuple[int, np.ndarray]]] = {}
+    usable = usable_takes(db, project, language)
+    per_speaker: dict[str | None, list[_Clip]] = {}
     for line in lines:
-        row = translations.get(line.id)
         path = fitted_path(project, language, line.id)
-        if row is None or row.take_status != "ready" or not path.exists():
+        if translations.get(line.id) is None or line.id not in usable or not path.exists():
             continue
-        audio, _ = sf.read(str(path), dtype="float32")
-        per_speaker.setdefault(line.speaker_id, []).append((int(line.start * RATE), audio))
-    for speaker_id, clips in per_speaker.items():
+        frames = sf.info(str(path)).frames
+        per_speaker.setdefault(line.speaker_id, []).append(_Clip(int(line.start * RATE), path, frames))
+    clips: list[_Clip] = []
+    for speaker_id, own in per_speaker.items():
         speaker = speakers.get(speaker_id)
         target = speaker.source_lufs if speaker is not None and speaker.source_lufs is not None else None
         if target is None:
             target = speaker_source_lufs(project, lines, speaker_id) or DEFAULT_SPEECH_LUFS
             if speaker is not None:
                 speaker.source_lufs = target
-        measured = _lufs(np.concatenate([clip for _, clip in clips]), RATE)
+        # Loudness from up to MEASURE_SECONDS of the speaker's takes keeps memory bounded on long dubs.
+        sample, budget = [], int(MEASURE_SECONDS * RATE)
+        for clip in own:
+            if budget <= 0:
+                break
+            sample.append(_read_mono(clip.path, 0, min(clip.frames, budget)))
+            budget -= clip.frames
+        measured = _lufs(np.concatenate(sample), RATE) if sample else None
         gain_db = 0.0 if measured is None else float(np.clip(target - measured, -MAX_MATCH_GAIN_DB, MAX_MATCH_GAIN_DB))
         gain_db += speaker.gain_db if speaker is not None else 0.0
-        gain = 10 ** (gain_db / 20)
-        for onset, clip in clips:
-            end = min(onset + len(clip), total)
-            if end <= onset:
-                continue
-            bus[onset:end] += clip[: end - onset] * gain
-            active[onset:end] = True
+        for clip in own:
+            clip.gain = 10 ** (gain_db / 20)
+        clips.extend(own)
     db.commit()
+    return sorted(clips, key=lambda clip: clip.onset)
+
+
+def _bus_block(clips: list[_Clip], onsets: list[int], longest: int, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
+    """The dub bus and its 'dub is speaking' mask for samples [a, b)."""
+    bus = np.zeros(b - a, dtype=np.float32)
+    active = np.zeros(b - a, dtype=bool)
+    for clip in clips[bisect.bisect_left(onsets, a - longest):bisect.bisect_left(onsets, b)]:
+        start, end = max(a, clip.onset), min(b, clip.onset + clip.frames)
+        if end <= start:
+            continue
+        bus[start - a:end - a] += _read_mono(clip.path, start - clip.onset, end - start) * clip.gain
+        active[start - a:end - a] = True
     return bus, active
 
 
 def mix_fingerprint(db: Session, project: DubProject, language: str) -> str:
     options = projects.options_of(project)
     translations = projects.translations_of(db, project.id, language)
+    usable = usable_takes(db, project, language)
     takes = sorted(
         (line_id, row.take_fingerprint, row.generation_id, row.fit_factor)
-        for line_id, row in translations.items() if row.take_status == "ready"
+        for line_id, row in translations.items() if line_id in usable
     )
     speakers = [(s.id, s.gain_db) for s in projects.speakers_of(db, project.id)]
     lines = [(line.id, line.start) for line in projects.lines_of(db, project.id)]
@@ -198,14 +250,13 @@ def project_duration(db: Session, project: DubProject) -> float:
 
 
 def render_mix(db: Session, project: DubProject, language: str, out: Path) -> Path:
+    """Write the mix block by block; memory stays bounded whatever the project's length."""
     options = projects.options_of(project)
-    duration = project_duration(db, project)
-    total = int(duration * RATE)
-    bus, active = _dub_bus(db, project, language, total)
+    clips = _dub_clips(db, project, language)
+    onsets = [clip.onset for clip in clips]
+    longest = max((clip.frames for clip in clips), default=0)
     # A take that overruns the end of the file extends the mix rather than being cut.
-    last = int(np.nonzero(active)[0][-1]) + 1 if active.any() else 0
-    total = max(total, last)
-    bus, active = bus[:total], active[:total]
+    total = max(int(project_duration(db, project) * RATE), max((c.onset + c.frames for c in clips), default=0))
 
     bed_path = None
     bed_gain = 1.0
@@ -220,9 +271,8 @@ def render_mix(db: Session, project: DubProject, language: str, out: Path) -> Pa
             bed_path, bed_gain, duck_db = store.artifact_path(project, "hq"), 1.0, VOICE_OVER_DUCK_DB
     elif options.background == "voice_over":
         bed_path, duck_db = store.artifact_path(project, "hq"), VOICE_OVER_DUCK_DB
-    duck = None
-    if duck_db is not None:
-        duck = 1 - envelope(active, RATE, DUCK_ATTACK_SECONDS, DUCK_RELEASE_SECONDS) * (1 - 10 ** (duck_db / 20))
+    ducker = Ducker(RATE, DUCK_ATTACK_SECONDS, DUCK_RELEASE_SECONDS) if duck_db is not None else None
+    duck_depth = 1 - 10 ** (duck_db / 20) if duck_db is not None else 0.0
 
     tmp = out.with_name(f".{out.name}.partial")
     limiter = TruePeakLimiter(RATE)
@@ -232,7 +282,9 @@ def render_mix(db: Session, project: DubProject, language: str, out: Path) -> Pa
         with sf.SoundFile(str(tmp), "w", RATE, 2, "FLOAT", format="WAV") as writer:
             for a in range(0, total, block):
                 b = min(a + block, total)
-                chunk = np.repeat(bus[a:b, None], 2, axis=1)
+                bus, active = _bus_block(clips, onsets, longest, a, b)
+                duck = 1 - ducker.process(active) * duck_depth if ducker is not None else None
+                chunk = np.repeat(bus[:, None], 2, axis=1)
                 if bed is not None:
                     bed_block = bed.read(b - a, dtype="float32", always_2d=True)
                     if bed_block.shape[1] == 1:
@@ -240,7 +292,7 @@ def render_mix(db: Session, project: DubProject, language: str, out: Path) -> Pa
                     bed_block = bed_block[:, :2]
                     if len(bed_block) < b - a:
                         bed_block = np.pad(bed_block, ((0, b - a - len(bed_block)), (0, 0)))
-                    weight = bed_gain * (duck[a:b, None] if duck is not None else 1.0)
+                    weight = bed_gain * (duck[:, None] if duck is not None else 1.0)
                     chunk = chunk + bed_block * weight
                 writer.write(limiter.process(chunk.astype(np.float32)))
             writer.write(limiter.flush())
@@ -270,8 +322,7 @@ async def ensure_mix(ctx: JobContext | None, db: Session, project: DubProject, l
 async def run_mix(ctx: JobContext) -> None:
     project = ctx.project()
     language = ctx.language
-    translations = projects.translations_of(ctx.db, project.id, language)
-    if not any(row.take_status == "ready" for row in translations.values()):
+    if not usable_takes(ctx.db, project, language):
         raise StageError("There are no dubbed lines to mix yet; generate first.", code="nothing_to_mix")
     await ensure_mix(ctx, ctx.db, project, language)
     await ctx.progress(1.0)
