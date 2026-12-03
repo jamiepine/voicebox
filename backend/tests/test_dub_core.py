@@ -1,6 +1,7 @@
 """Dub projects, the persistent job runner, resume, line edits and media routes."""
 
 import asyncio
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -276,3 +277,55 @@ def test_line_edits(client, tmp_path):
     listed = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert [line["source_text"] for line in listed] == ["Hello there.", "Fine."]
     assert listed[1]["translation"] is None
+
+
+def test_create_request_schema_resolves_inside_the_openapi_document(client):
+    spec = client.get("/openapi.json").json()
+    body = spec["paths"]["/dub/projects"]["post"]["requestBody"]["content"]["application/json"]["schema"]
+    text = json.dumps(body)
+    assert "$defs" not in text
+    assert "#/components/schemas/DubOptions" not in text
+    assert "voice" in json.dumps(body["properties"]["options"])
+
+
+def test_cancelled_upload_leaves_no_temp_file(tmp_path, monkeypatch):
+    import asyncio
+
+    from backend.routes import dub as dub_routes
+
+    class SlowFile:
+        def __init__(self):
+            self.reads = 0
+
+        def read(self, size):
+            import time
+
+            self.reads += 1
+            time.sleep(0.05)
+            return b"x" * 1024 if self.reads < 200 else b""
+
+    class Upload:
+        filename = "clip.wav"
+        file = SlowFile()
+
+        async def read(self, size=-1):
+            return b""
+
+    class FakeRequest:
+        headers = {"content-length": "0"}
+
+        async def form(self):
+            return {"payload": json.dumps({"target_languages": ["es"], "consent": True}), "file": Upload()}
+
+    monkeypatch.setattr(dub_routes.config, "get_data_dir", lambda: tmp_path)
+
+    async def main():
+        task = asyncio.ensure_future(dub_routes._save_upload(FakeRequest()))
+        await asyncio.sleep(0.3)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        await asyncio.sleep(0.3)  # the copy thread notices and cleans up
+
+    asyncio.run(main())
+    assert list(tmp_path.iterdir()) == []
