@@ -340,7 +340,7 @@ async def _ask(backend, size, system: str, payload: dict, expected: set[str], ma
 
 
 def shorten_limit(text: str | None, budget: int) -> int:
-    """Characters a shorter version may use: under the slot budget and under the current text."""
+    """Characters to ask for: under the slot budget and under the current text, which a reply must beat."""
     limit = int(budget * SHORTEN_FACTOR)
     if text:
         limit = min(limit, len(text) - 1)
@@ -447,7 +447,7 @@ async def translate_lines(
                 skipped += 1
                 continue
             text = answers.get(ids[line.id])
-            if shorten and text and len(text) > limits[line.id]:
+            if shorten and text and len(text) >= len(row.text or ""):
                 text = None
             if text:
                 if shorten:
@@ -467,7 +467,7 @@ async def translate_lines(
             else:
                 if not shorten:
                     row.status = "failed"
-                row.error = error or (f"The model couldn't fit this line in {limits[line.id]} characters." if shorten
+                row.error = error or ("The model didn't return a shorter version of this line." if shorten
                                       else "The model's reply didn't include this line, or didn't line up with it.")
                 failed += 1
         if error:

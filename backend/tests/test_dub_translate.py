@@ -377,7 +377,7 @@ def test_shorten_asks_for_less_than_the_current_text_and_rejects_longer(client, 
     job = wait_job(client, client.post(f"/dub/projects/{pid}/shorten", json={"language": "es", "line_ids": ids}).json()["id"])
     row = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"]
     assert job["result"]["shorten"]["failed"] == 1
-    assert row["suggestion"] is None and "10 characters" in row["error"]
+    assert row["suggestion"] is None and "shorter version" in row["error"]
 
 
 def test_timed_paste_gives_each_cue_to_its_largest_overlap():
