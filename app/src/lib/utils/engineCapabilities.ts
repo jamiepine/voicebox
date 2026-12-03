@@ -1,4 +1,4 @@
-import type { EngineCapabilities } from '@/lib/api/types';
+import type { EngineCapabilities, VoiceProfileResponse } from '@/lib/api/types';
 import { INSTRUCT_ENGINES } from '@/lib/constants/engines';
 
 /** Capabilities the Models page can filter engines by. */
@@ -66,6 +66,41 @@ export function languagesFor(
   const model =
     caps.models.find((m) => m.model_size != null && m.model_size === modelSize) ?? caps.models[0];
   return model.languages;
+}
+
+const DEFAULT_DESIGN_ENGINE = 'qwen_voice_design';
+
+/**
+ * Preset and designed voices only exist on their own engine, so they can only
+ * speak that engine's languages. Cloned voices work with any engine: null.
+ * Mirrors backend profiles.default_engine_for_profile.
+ */
+export function profileBoundEngine(
+  profile: Pick<VoiceProfileResponse, 'voice_type' | 'default_engine' | 'preset_engine'>,
+): string | null {
+  if (profile.voice_type !== 'preset' && profile.voice_type !== 'designed') return null;
+  return (
+    profile.default_engine ||
+    profile.preset_engine ||
+    (profile.voice_type === 'designed' ? DEFAULT_DESIGN_ENGINE : 'qwen')
+  );
+}
+
+/**
+ * Target languages ("pt-BR" checks "pt") the voice can't speak, in the order
+ * given. Empty while engine capabilities are still loading.
+ */
+export function languagesVoiceCannotSpeak(
+  profile: Pick<VoiceProfileResponse, 'voice_type' | 'default_engine' | 'preset_engine'>,
+  engines: ReadonlyMap<string, EngineCapabilities>,
+  languages: readonly string[],
+): string[] {
+  const engine = profileBoundEngine(profile);
+  if (!engine) return [];
+  const caps = engines.get(engine);
+  if (!caps) return engines.size === 0 ? [] : [...languages];
+  const spoken = new Set(caps.models.flatMap((model) => model.languages));
+  return languages.filter((code) => !spoken.has(code.split('-')[0]));
 }
 
 const TAG_IN_TEXT = /\[([a-z][a-z ]*[a-z])\]/gi;

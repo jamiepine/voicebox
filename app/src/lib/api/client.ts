@@ -1140,10 +1140,18 @@ class ApiClient {
     );
   }
 
-  async translateDub(projectId: string, language: string, lineIds?: string[]): Promise<DubJob> {
+  async translateDub(
+    projectId: string,
+    language: string,
+    options: { lineIds?: string[]; overwrite?: boolean } = {},
+  ): Promise<DubJob> {
     return this.request<DubJob>(`/dub/projects/${projectId}/translate`, {
       method: 'POST',
-      body: JSON.stringify({ language, line_ids: lineIds ?? null }),
+      body: JSON.stringify({
+        language,
+        line_ids: options.lineIds ?? null,
+        overwrite: options.overwrite ?? false,
+      }),
     });
   }
 
