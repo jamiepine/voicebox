@@ -24,7 +24,7 @@ MERGE_GAP_SECONDS = 0.3
 SENTENCE_JOIN_GAP_SECONDS = 0.5
 MIN_LINE_SECONDS = 0.2
 
-SENTENCE_END = re.compile(r"[.!?。！？…]['\")\]]*$")
+SENTENCE_END = re.compile(r"[.!?。！？…]['\")\]]*$")  # noqa: RUF001 - CJK sentence ends
 # Phrases Whisper writes over music or silence (lower-case, punctuation stripped).
 HALLUCINATIONS = {
     "thanks for watching", "thank you for watching", "thanks for watching and see you next time",

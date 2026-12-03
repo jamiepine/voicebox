@@ -589,7 +589,7 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
                 row.allow_overlap = edit.allow_overlap
         touched.append(line)
     if deleted:
-        for position, line in enumerate(l for l in lines_of(db, project.id) if l.id not in deleted):
+        for position, line in enumerate(row for row in lines_of(db, project.id) if row.id not in deleted):
             line.position = position
     db.commit()
     translations = translations_of(db, project.id, language) if language else {}

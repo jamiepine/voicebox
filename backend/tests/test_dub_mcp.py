@@ -12,9 +12,9 @@ from fastmcp.exceptions import ToolError
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.mcp_server.server import build_mcp_server  # noqa: E402
-from backend.tests.dub_helpers import make_video  # noqa: E402
-from backend.tests.test_dub_voice import (  # noqa: E402, F401 - fixtures
+from backend.mcp_server.server import build_mcp_server
+from backend.tests.dub_helpers import make_video
+from backend.tests.test_dub_voice import (  # noqa: F401 - fixtures
     HAS_FFMPEG,
     client,
     fake_tts,
@@ -25,7 +25,7 @@ from backend.tests.test_dub_voice import (  # noqa: E402, F401 - fixtures
 DUB_TOOLS = ["voicebox_dub_start", "voicebox_dub_status", "voicebox_dub_get_lines", "voicebox_dub_export"]
 
 
-def _call(client, name: str, args: dict):
+def _call(client, name: str, args: dict):  # noqa: F811
     """Run one tool call on the app's event loop, where the dub worker lives."""
     mcp = build_mcp_server()
 
@@ -37,7 +37,7 @@ def _call(client, name: str, args: dict):
     return client.portal.call(run)
 
 
-def _error(client, name: str, args: dict) -> dict:
+def _error(client, name: str, args: dict) -> dict:  # noqa: F811
     with pytest.raises(ToolError) as info:
         _call(client, name, args)
     return json.loads(str(info.value))["error"]
@@ -76,7 +76,7 @@ async def test_dub_tools_are_listed_with_schemas():
     assert listed["voicebox_dub_get_lines"].inputSchema["properties"]["format"]["enum"] == ["json", "srt"]
 
 
-def test_start_refuses_without_consent_or_file(client, talk, tmp_path, monkeypatch):
+def test_start_refuses_without_consent_or_file(client, talk, tmp_path, monkeypatch):  # noqa: F811
     from backend.mcp_server import dub_tools
 
     err = _error(client, "voicebox_dub_start", {"path": str(talk), "target_languages": ["es"], "consent": False})
@@ -94,9 +94,8 @@ def test_start_refuses_without_consent_or_file(client, talk, tmp_path, monkeypat
 
 
 @pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
-def test_mcp_flow_returns_a_playable_mp4(client, talk, tmp_path):
-    from backend.database import VoiceProfile
-    from backend.database import session as db_session
+def test_mcp_flow_returns_a_playable_mp4(client, talk, tmp_path):  # noqa: F811
+    from backend.database import VoiceProfile, session as db_session
     from backend.utils import media
 
     db = db_session.SessionLocal()
@@ -123,7 +122,8 @@ def test_mcp_flow_returns_a_playable_mp4(client, talk, tmp_path):
     assert status["languages"]["es"]["mixed"] is True
 
     lines = _call(client, "voicebox_dub_get_lines", {"project_id": pid, "language": "es"})["lines"]
-    assert len(lines) == 2 and all(line["translation"]["text"] for line in lines)
+    assert len(lines) == 2
+    assert all(line["translation"]["text"] for line in lines)
     srt = _call(client, "voicebox_dub_get_lines", {"project_id": pid, "language": "es", "format": "srt"})["srt"]
     assert srt.startswith("1\n00:00:00")
     assert _call(client, "voicebox_dub_get_lines", {"project_id": pid, "language": "es", "only_issues": True})[
@@ -139,7 +139,8 @@ def test_mcp_flow_returns_a_playable_mp4(client, talk, tmp_path):
         while str(out) not in _call(client, "voicebox_dub_status", {"project_id": pid})["exports"]:
             assert time.monotonic() < deadline
             time.sleep(0.1)
-    assert exported["path"] == str(out) and out.is_file()
+    assert exported["path"] == str(out)
+    assert out.is_file()
     assert media.video_stream_hash(out) == media.video_stream_hash(talk)
     assert str(out) in _call(client, "voicebox_dub_status", {"project_id": pid})["exports"]
 

@@ -65,8 +65,7 @@ def _language(project, language: str | None) -> str:
 def _readiness(project=None) -> list[dict[str, str]]:
     """Problems that stop or degrade a dub, each with a fix hint."""
     from ..routes.dub import _whisper_status
-    from ..services.dub import models as dub_models
-    from ..services.dub import translate
+    from ..services.dub import models as dub_models, translate
     from ..utils import media
 
     problems = []
@@ -98,7 +97,7 @@ def _estimate_seconds(duration: float | None, languages: int, auto_generate: boo
         import torch
 
         speedup = 4.0 if torch.cuda.is_available() or torch.backends.mps.is_available() else 1.0
-    except Exception:  # noqa: BLE001 - an estimate never fails the call
+    except Exception:
         speedup = 1.0
     rate = _CPU_SECONDS_PER_MEDIA_SECOND
     total = rate["analyze"]
@@ -294,8 +293,7 @@ def register_dub_tools(mcp: FastMCP) -> None:
         overwrite: bool = False,
         include_original: bool = False,
     ) -> dict[str, Any]:
-        from ..services.dub import export as dub_export
-        from ..services.dub import jobs
+        from ..services.dub import export as dub_export, jobs
         from ..services.dub.projects import ProjectError
 
         if output_path is not None:

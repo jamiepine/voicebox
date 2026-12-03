@@ -165,7 +165,7 @@ class MediaInfo:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "MediaInfo":
+    def from_dict(cls, data: dict) -> MediaInfo:
         video = data.get("video")
         return cls(
             path=data["path"],
@@ -482,7 +482,7 @@ def mux_dub(
             raise ValueError("AudioTrack needs a path or a source_stream")
 
     cmd += ["-map", VIDEO_MAP, "-c:v", "copy"]
-    for out_index, (track, input_index) in enumerate(zip(tracks, input_of, strict=False)):
+    for out_index, (track, input_index) in enumerate(zip(tracks, input_of, strict=True)):
         if input_index is not None:
             cmd += ["-map", f"{input_index}:a:0", f"-c:a:{out_index}", "aac", f"-b:a:{out_index}", bitrate]
         else:

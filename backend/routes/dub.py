@@ -66,7 +66,7 @@ def _whisper_status() -> dict:
     try:
         stt = get_stt_backend()
         downloaded = [size for size in WHISPER_PREFERENCE if stt._is_model_cached(size)]
-    except Exception:  # noqa: BLE001 - readiness never fails the request
+    except Exception:
         downloaded = []
     return {"ready": bool(downloaded), "downloaded": downloaded, "default": downloaded[0] if downloaded else None}
 
@@ -106,10 +106,8 @@ async def install_dub_model(name: str):
         return await asyncio.to_thread(dub_models.status, name)
 
     async def _install():
-        try:
+        with contextlib.suppress(Exception):
             await dub_models.install(name)
-        except Exception:  # noqa: BLE001 - reported through the download tracker
-            pass
 
     create_background_task(_install())
     status = await asyncio.to_thread(dub_models.status, name)
@@ -402,7 +400,6 @@ async def paste_translation(project_id: str, body: PasteRequest, db: Session = D
 @router.post("/projects/{project_id}/generate", response_model=DubJobResponse)
 async def generate_dub(project_id: str, body: GenerateRequest, db: Session = Depends(get_db)):
     """Voice stale lines (or ``line_ids``), fit them and refresh the mix. Returns the job."""
-    from ..services.dub import pipeline
 
     project = _project_or_404(db, project_id)
     try:
@@ -443,9 +440,9 @@ async def export_dub(project_id: str, body: ExportRequest, db: Session = Depends
     project = _project_or_404(db, project_id)
     try:
         language = body.language
-        if body.text != "source" or body.format in dub_export.MEDIA_FORMATS:
-            if not (body.original_only and body.format == "mp4"):
-                language = _target_language(project, body.language)
+        needs_target = body.text != "source" or body.format in dub_export.MEDIA_FORMATS
+        if needs_target and not (body.original_only and body.format == "mp4"):
+            language = _target_language(project, body.language)
         if body.format in dub_export.TEXT_FORMATS:
             record = dub_export.export_text(
                 db, project, language=language, fmt=body.format, text=body.text,

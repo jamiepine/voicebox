@@ -126,7 +126,7 @@ async def install(name: str) -> None:
     try:
         await asyncio.to_thread(_download, model)
         tasks.complete_download(progress_name)
-    except Exception as exc:  # noqa: BLE001 - surfaced through the tracker
+    except Exception as exc:
         logger.warning("Installing %s failed: %s", name, exc)
         tasks.error_download(progress_name, str(exc))
         raise

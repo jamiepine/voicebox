@@ -22,8 +22,7 @@ import numpy as np
 import soundfile as sf
 
 from ...utils import media
-from . import lines as line_shaping
-from . import projects, store, subtitles
+from . import lines as line_shaping, projects, store, subtitles
 from .jobs import JobContext, StageError, stage
 from .schemas import MAX_SUBTITLE_BYTES
 
