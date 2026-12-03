@@ -114,6 +114,13 @@ curl -X POST http://localhost:17493/transcribe -F file=@clip.wav -F format=srt
 curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 ```
 
+### Voice design
+
+| Method | Path | Body | Returns |
+|--------|------|------|---------|
+| `GET` | `/profiles/design/starting-points` | none | `{"starting_points": [{"id", "description", "attributes", "tips"}]}`, the starting points the Describe a voice form offers |
+| `POST` | `/profiles/design/describe` | `{"description": string}` (at most 2000 characters) | `{"description", "attributes": {"gender", "age", "pitch", "pace", "accent", "tone"}, "tips": [...]}`, what Voicebox reads from the description. Unset attributes are `null`; `tone` is a list. Empty or whitespace-only text returns 400 |
+
 ## Data directory
 
 ```

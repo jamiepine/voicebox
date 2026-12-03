@@ -162,7 +162,9 @@ export function DesignDetailsSummary({ prompt }: DesignDetailsProps) {
                   key={tone}
                   className="rounded-full bg-background border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
                 >
-                  {tone}
+                  {t(`profileForm.design.details.tones.${valueKey(tone)}`, {
+                    defaultValue: capitalise(tone),
+                  })}
                 </span>
               ))}
             </div>
