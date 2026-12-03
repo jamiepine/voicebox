@@ -16,7 +16,9 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 
+from .. import config
 from ..database import DubJob, get_db
+from ..database import session as db_session
 from ..services.dub import events, jobs, pipeline, projects  # noqa: F401 - pipeline registers stages
 from ..services.dub.projects import ProjectError
 from ..services.dub.schemas import DubJobResponse, DubLinesPatch, DubProjectCreate, DubProjectPatch
@@ -25,6 +27,9 @@ from ..utils import media
 router = APIRouter(prefix="/dub", tags=["dub"])
 
 UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024
+# Uploads are for remote clients; the desktop app sends a local path and copies nothing.
+MAX_UPLOAD_BYTES = 8 * 1024**3
+MAX_SUBTITLE_BYTES = 5 * 1024**2
 
 
 def _raise(exc: ProjectError):
@@ -44,8 +49,83 @@ async def capabilities():
     return {"ffmpeg": media.available(), "stages": jobs.registered_stages()}
 
 
-@router.post("/projects")
-async def create_project(request: Request, db: Session = Depends(get_db)):
+_CREATE_OPENAPI = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "application/json": {"schema": DubProjectCreate.model_json_schema(ref_template="#/components/schemas/{model}")},
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file", "payload"],
+                    "properties": {
+                        "file": {"type": "string", "format": "binary", "description": "The video, audio or subtitles"},
+                        "payload": {"type": "string", "description": "DubProjectCreate as JSON, without `path`"},
+                    },
+                }
+            },
+        },
+    }
+}
+
+
+async def _save_upload(request: Request) -> tuple[DubProjectCreate, str, Path]:
+    """Read a multipart create request into a temp file, capped and type-checked before writing."""
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"Uploads are limited to {MAX_UPLOAD_BYTES // 1024**3} GB. "
+                            "On this computer, send a local path instead.")
+    form = await request.form()
+    body = DubProjectCreate.model_validate(json.loads(str(form.get("payload") or "{}")))
+    upload = form.get("file")
+    if upload is None or not hasattr(upload, "read"):
+        raise HTTPException(status_code=400, detail="Send the media as 'file'.")
+    name = Path(upload.filename or "upload").name
+    suffix = Path(name).suffix.lower()
+    if suffix not in media.VIDEO_EXTS | media.AUDIO_EXTS | media.SUBTITLE_EXTS:
+        raise HTTPException(status_code=400, detail={"message": f"Voicebox can't dub {suffix or 'this'} files.",
+                                                     "code": "unsupported"})
+    limit = MAX_SUBTITLE_BYTES if suffix in media.SUBTITLE_EXTS else MAX_UPLOAD_BYTES
+
+    def copy() -> Path:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, dir=config.get_data_dir()) as tmp:
+            path = Path(tmp.name)
+            total = 0
+            try:
+                while chunk := upload.file.read(UPLOAD_CHUNK_SIZE):
+                    total += len(chunk)
+                    if total > limit:
+                        raise HTTPException(status_code=413, detail=f"This file is larger than {limit // 1024**2} MB.")
+                    tmp.write(chunk)
+            except BaseException:
+                tmp.close()
+                path.unlink(missing_ok=True)
+                raise
+        return path
+
+    return body, name, await asyncio.to_thread(copy)
+
+
+def _create_in_worker(body: DubProjectCreate, upload_name: str | None, upload_path: Path | None) -> tuple[dict, DubJob]:
+    """Run the blocking create (it may copy media) with its own session, off the event loop."""
+    db = db_session.SessionLocal()
+    try:
+        project, job = projects.create_project(db, body, upload_name=upload_name, upload_path=upload_path)
+        return projects.project_payload(db, project, detail=True), job
+    finally:
+        db.close()
+
+
+async def create_and_enqueue(body: DubProjectCreate, upload_name: str | None = None,
+                             upload_path: Path | None = None) -> tuple[dict, DubJob]:
+    """Create a project off the loop, then hand its analyze job to the worker."""
+    payload, job = await asyncio.to_thread(_create_in_worker, body, upload_name, upload_path)
+    jobs.enqueue(job)
+    return payload, job
+
+
+@router.post("/projects", openapi_extra=_CREATE_OPENAPI)
+async def create_project(request: Request):
     """Create a project from a local ``path`` (JSON body) or an upload (multipart).
 
     Multipart sends the file as ``file`` and the same JSON fields as a
@@ -56,31 +136,20 @@ async def create_project(request: Request, db: Session = Depends(get_db)):
     upload_name: str | None = None
     try:
         if content_type.startswith("multipart/form-data"):
-            form = await request.form()
-            raw = form.get("payload") or "{}"
-            body = DubProjectCreate.model_validate(json.loads(str(raw)))
-            upload = form.get("file")
-            if upload is None or not hasattr(upload, "read"):
-                raise HTTPException(status_code=400, detail="Send the media as 'file'.")
-            upload_name = Path(upload.filename or "upload").name
-            suffix = Path(upload_name).suffix.lower()
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                while chunk := await upload.read(UPLOAD_CHUNK_SIZE):
-                    tmp.write(chunk)
-                upload_path = Path(tmp.name)
+            body, upload_name, upload_path = await _save_upload(request)
         else:
             body = DubProjectCreate.model_validate(await request.json())
     except (ValidationError, json.JSONDecodeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
-        project, job = projects.create_project(db, body, upload_name=upload_name, upload_path=upload_path)
+        payload, job = await create_and_enqueue(body, upload_name, upload_path)
     except ProjectError as exc:
         _raise(exc)
     finally:
         if upload_path is not None and upload_path.exists():
             upload_path.unlink(missing_ok=True)
-    return {"project": projects.project_payload(db, project, detail=True), "job": jobs.job_payload(job)}
+    return {"project": payload, "job": jobs.job_payload(job)}
 
 
 @router.get("/projects")
@@ -196,8 +265,7 @@ async def dub_events(request: Request):
                 except TimeoutError:
                     yield {"event": "ping", "data": "{}"}
                     continue
-                kind = event.pop("kind", "message")
-                yield {"event": kind, "data": json.dumps(event, default=str)}
+                yield {"event": event["event"], "data": json.dumps(event["data"], default=str)}
         finally:
             events.unsubscribe(queue)
 

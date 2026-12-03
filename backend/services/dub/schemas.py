@@ -68,8 +68,8 @@ class DubLineEdit(BaseModel):
     id: str
     source_text: str | None = None
     translation: str | None = None
-    start: float | None = Field(None, ge=0)
-    end: float | None = Field(None, ge=0)
+    start: float | None = Field(None, ge=0, allow_inf_nan=False)
+    end: float | None = Field(None, ge=0, allow_inf_nan=False)
     locked: bool | None = None
     direction: str | None = None
     allow_overlap: bool | None = None

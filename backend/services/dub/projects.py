@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -74,9 +75,11 @@ def create_project(
     upload_name: str | None = None,
     upload_path: Path | None = None,
 ) -> tuple[DubProject, DubJob]:
-    """Create a project from a local path or an already-saved upload and start analysis.
+    """Create a project from a local path or an already-saved upload, with its analyze job.
 
-    Nothing heavy runs here: the analyze job does the work.
+    Blocking (it may copy the source), so call it off the event loop. The
+    project, its speaker and the job are committed together; hand the returned
+    job to :func:`jobs.enqueue` afterwards. Models only run once the job does.
     """
     if not body.consent:
         raise ProjectError(
@@ -113,7 +116,30 @@ def create_project(
     if kind == "subtitles" and not source_language:
         raise ProjectError("Say which language the subtitles are in.", code="source_language_required")
 
+    project_id = str(uuid.uuid4())
+    folder = store.project_dir(project_id)
+    try:
+        if upload_path is not None:
+            dest = folder / f"source{Path(display_name).suffix.lower()}"
+            shutil.move(str(upload_path), dest)
+            source_path, copied = config.to_storage_path(dest), True
+        elif body.copy_source:
+            dest = folder / f"source{src.suffix.lower()}"
+            shutil.copy2(src, dest)
+            source_path, copied = config.to_storage_path(dest), True
+        else:
+            dest = src.resolve()
+            source_path, copied = str(dest), False
+        source_fingerprint = store.file_fingerprint(dest)
+    except OSError as exc:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise ProjectError(f"Couldn't read the source file: {exc}", code="source_unreadable") from exc
+
     project = DubProject(
+        id=project_id,
+        source_path=source_path,
+        source_copied=copied,
+        source_fingerprint=source_fingerprint,
         name=(body.name or Path(display_name).stem)[:200],
         source_kind=kind,
         source_language=source_language,
@@ -125,30 +151,19 @@ def create_project(
         consent_at=datetime.now(UTC),
         consent_text=CONSENT_TEXT,
     )
-    db.add(project)
-    db.flush()
-
-    folder = store.project_dir(project.id)
-    if upload_path is not None:
-        dest = folder / f"source{Path(display_name).suffix.lower()}"
-        shutil.move(str(upload_path), dest)
-        project.source_path = config.to_storage_path(dest)
-        project.source_copied = True
-    elif body.copy_source:
-        dest = folder / f"source{src.suffix.lower()}"
-        shutil.copy2(src, dest)
-        project.source_path = config.to_storage_path(dest)
-        project.source_copied = True
-    else:
-        project.source_path = str(src.resolve())
-        project.source_copied = False
-
-    db.add(DubSpeaker(project_id=project.id, label="S1", name="Speaker 1", color=SPEAKER_COLORS[0]))
-    db.commit()
+    try:
+        db.add(project)
+        db.add(DubSpeaker(project_id=project_id, label="S1", name="Speaker 1", color=SPEAKER_COLORS[0]))
+        params = {"auto_generate": bool(body.auto_generate)}
+        job = jobs.add_job(db, project_id, "analyze", pipeline.analyze_steps(project), params=params)
+        db.commit()
+    except Exception:
+        db.rollback()
+        if copied:
+            shutil.rmtree(folder, ignore_errors=True)
+        raise
     db.refresh(project)
-
-    params = {"auto_generate": bool(body.auto_generate)}
-    job = jobs.submit(db, project.id, "analyze", pipeline.analyze_steps(project), params=params)
+    db.refresh(job)
     return project, job
 
 
@@ -404,7 +419,12 @@ def relink(db: Session, project: DubProject, path: str) -> None:
     src = Path(path).expanduser()
     if not src.is_file():
         raise ProjectError(f"File not found: {src}", status=404, code="not_found")
-    if project.source_fingerprint and store.file_fingerprint(src) != project.source_fingerprint:
+    if (_source_kind(src) == "subtitles") != (project.source_kind == "subtitles"):
+        raise ProjectError("That isn't the same kind of file this project was made from.", code="fingerprint_mismatch")
+    if not project.source_fingerprint:
+        raise ProjectError("This project's original file was never identified, so a moved copy can't be "
+                           "verified. Start a new dub from it instead.", code="fingerprint_unknown")
+    if store.file_fingerprint(src) != project.source_fingerprint:
         raise ProjectError("That isn't the same file this project was made from.", code="fingerprint_mismatch")
     project.source_path = str(src.resolve())
 

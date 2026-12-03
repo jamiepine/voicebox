@@ -119,30 +119,21 @@ class JobContext:
         """Report progress within the current stage (0..1) and yield to the loop."""
         fraction = min(max(fraction, 0.0), 1.0)
         overall = (self.step_index + fraction) / max(len(self.steps), 1)
+        job = self.job()
+        job.progress = round(overall, 4)
+        if message is not None:
+            job.message = message
         now = time.monotonic()
         if force or now - self._last_write >= PROGRESS_WRITE_INTERVAL or fraction >= 1.0:
             self._last_write = now
-            job = self.job()
-            job.progress = round(overall, 4)
-            if message is not None:
-                job.message = message
             self.db.commit()
-        events.publish(
-            "job",
-            {
-                "job_id": self.job_id,
-                "project_id": self.project_id,
-                "status": "running",
-                "stage": self.stage,
-                "progress": round(overall, 4),
-                "message": message,
-            },
-        )
+        _publish(job)
         await asyncio.sleep(0)
         self.check_cancel()
 
 
 _queue: asyncio.Queue[str] | None = None
+_loop: asyncio.AbstractEventLoop | None = None
 _worker: asyncio.Task | None = None
 _cancel_requested: set[str] = set()
 _running_job_id: str | None = None
@@ -193,6 +184,26 @@ def submit(
     params: dict | None = None,
 ) -> DubJob:
     """Create a queued job and hand it to the worker."""
+    job = add_job(db, project_id, kind, steps, language=language, params=params)
+    db.commit()
+    db.refresh(job)
+    enqueue(job)
+    return job
+
+
+def add_job(
+    db: Session,
+    project_id: str,
+    kind: str,
+    steps: list[str],
+    *,
+    language: str | None = None,
+    params: dict | None = None,
+) -> DubJob:
+    """Add a queued job to the session without committing, so it lands in the caller's transaction.
+
+    Call :func:`enqueue` after the commit.
+    """
     unknown = [s for s in steps if s not in _STAGES]
     if unknown:
         raise ValueError(f"Unknown dub stage(s): {', '.join(unknown)}")
@@ -207,17 +218,28 @@ def submit(
         progress=0.0,
     )
     db.add(job)
-    db.commit()
-    db.refresh(job)
-    _enqueue(job.id)
-    _publish(job)
+    db.flush()
     return job
 
 
+def enqueue(job: DubJob) -> None:
+    """Hand a committed job to the worker."""
+    _enqueue(job.id)
+    _publish(job)
+
+
 def _enqueue(job_id: str) -> None:
-    if _queue is None:
+    if _queue is None or _loop is None:
         raise RuntimeError("The dub job queue isn't running")
-    _queue.put_nowait(job_id)
+    try:
+        on_worker_loop = asyncio.get_running_loop() is _loop
+    except RuntimeError:
+        on_worker_loop = False
+    if on_worker_loop:
+        _queue.put_nowait(job_id)
+    else:
+        # asyncio queues aren't thread-safe; a request handled in a worker thread hands over this way.
+        _loop.call_soon_threadsafe(_queue.put_nowait, job_id)
 
 
 def cancel(db: Session, job_id: str) -> DubJob | None:
@@ -250,6 +272,8 @@ def resume(db: Session, job_id: str) -> DubJob | None:
     job.error_code = None
     job.finished_at = None
     job.message = "Resuming…"
+    if job.result and "action" in job.result:
+        job.result = {key: value for key, value in job.result.items() if key != "action"}
     db.commit()
     _enqueue(job.id)
     _publish(job)
@@ -371,12 +395,13 @@ def recover_interrupted(db: Session) -> int:
 
 def init(force: bool = False) -> None:
     """Start the worker. Call once from app startup, inside the running loop."""
-    global _queue, _worker
+    global _queue, _worker, _loop
     if _worker is not None and not _worker.done() and not force:
         return
     if _worker is not None:
         _worker.cancel()
     _queue = asyncio.Queue()
+    _loop = asyncio.get_running_loop()
     _cancel_requested.clear()
     db = next(get_db())
     try:
