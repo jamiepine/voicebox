@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { AppFolder, FileFilter, PlatformFilesystem } from '@/platform/types';
+import type { AppFolder, FileDropEvent, FileFilter, PlatformFilesystem } from '@/platform/types';
 
 export const tauriFilesystem: PlatformFilesystem = {
   async saveFile(filename, contents, filters?: FileFilter[]) {
@@ -36,5 +36,40 @@ export const tauriFilesystem: PlatformFilesystem = {
     if (!selected) return null;
     const dir = typeof selected === 'string' ? selected : (selected as { path: string }).path;
     return dir || null;
+  },
+
+  async pickFile(title: string, filters?: FileFilter[]) {
+    const { open } = await import('@tauri-apps/plugin-dialog');
+    const picked = await open({ title, multiple: false, directory: false, filters: filters || [] });
+    if (!picked || Array.isArray(picked)) return null;
+    return picked;
+  },
+
+  async pickSavePath(defaultName: string, filters?: FileFilter[]) {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    return save({ defaultPath: defaultName, filters: filters || [] });
+  },
+
+  subscribeToFileDrops(callback: (event: FileDropEvent) => void) {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    import('@tauri-apps/api/webview')
+      .then(({ getCurrentWebview }) =>
+        getCurrentWebview().onDragDropEvent((event) => {
+          const payload = event.payload;
+          if (payload.type === 'enter' || payload.type === 'over') callback({ type: 'hover' });
+          else if (payload.type === 'leave') callback({ type: 'leave' });
+          else if (payload.type === 'drop') callback({ type: 'drop', paths: payload.paths });
+        }),
+      )
+      .then((fn) => {
+        if (cancelled) fn();
+        else unlisten = fn;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   },
 };

@@ -1,4 +1,4 @@
-import type { AppFolder, FileFilter, PlatformFilesystem } from '@/platform/types';
+import type { AppFolder, FileDropEvent, FileFilter, PlatformFilesystem } from '@/platform/types';
 
 export const webFilesystem: PlatformFilesystem = {
   async saveFile(filename, contents, _filters?: FileFilter[]) {
@@ -21,5 +21,17 @@ export const webFilesystem: PlatformFilesystem = {
 
   async pickDirectory(_title: string) {
     return null;
+  },
+
+  async pickFile(_title: string, _filters?: FileFilter[]) {
+    return null;
+  },
+
+  async pickSavePath(_defaultName: string, _filters?: FileFilter[]) {
+    return null;
+  },
+
+  subscribeToFileDrops(_callback: (event: FileDropEvent) => void) {
+    return () => {};
   },
 };
