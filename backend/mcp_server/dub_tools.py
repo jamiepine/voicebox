@@ -54,6 +54,8 @@ def _language(project: DubProject, language: str | None) -> str:
             code="language_required",
             param="language",
         )
+    if language.strip() in targets:
+        return language.strip()
     wanted = language.strip().lower().replace("_", "-")
     for target in targets:
         if target.lower() == wanted:
@@ -270,7 +272,7 @@ def register_dub_tools(mcp: FastMCP) -> None:
             "State of a dub project: the stage running now and its progress, each language's "
             "translation, takes and issues, readiness problems with a fix hint, and every exported file. "
             "Pass the `job_id` voicebox_dub_export returned to get that job as `requested_job`; its file is "
-            "ready when that job's status is \"done\"."
+            "ready when that job's status is \"done\"; keep polling only while it is \"queued\" or \"running\"."
         ),
     )
     async def voicebox_dub_status(project_id: str, job_id: str | None = None) -> dict[str, Any]:
@@ -349,7 +351,7 @@ def register_dub_tools(mcp: FastMCP) -> None:
                 worker_db = db_session.SessionLocal()
                 try:
                     return dub_export.export_text(
-                        worker_db, worker_db.get(DubProject, project_id), language=lang, fmt=format, text="target",
+                        worker_db, _project(worker_db, project_id), language=lang, fmt=format, text="target",
                         speaker_prefix=False, output_path=output_path, overwrite=overwrite,
                     )
                 finally:
@@ -393,6 +395,7 @@ def register_dub_tools(mcp: FastMCP) -> None:
                 raise tool_error(job["error"] or f"Export {job['status']}.", code=job["error_code"] or "export_failed")
             if loop.time() >= deadline:
                 return {"status": job["status"], "path": str(dest), "job_id": job_id,
-                        "hint": "Still rendering. Call voicebox_dub_status with this job_id until requested_job.status "
-                                "is \"done\" (the file is ready) or \"failed\"."}
+                        "hint": "Still rendering. Call voicebox_dub_status with this job_id while requested_job.status "
+                                "is \"queued\" or \"running\"; \"done\" means the file is ready, any other status "
+                                "means it wasn't written."}
             await asyncio.sleep(0.5)
