@@ -451,14 +451,18 @@ def test_resuming_a_subtitle_plan_keeps_newer_imported_subtitles(client, tmp_pat
 
 def test_cleanup_gives_up_while_others_keep_the_backend_busy():
     import asyncio
+    import threading
 
     from backend import backends
+
+    started, cleaned = threading.Event(), threading.Event()
 
     class Whisper:
         loaded = True
 
         async def transcribe(self):
-            await asyncio.sleep(1.0)
+            started.set()
+            await asyncio.to_thread(cleaned.wait, 10)
 
         def is_loaded(self):
             return self.loaded
@@ -469,10 +473,16 @@ def test_cleanup_gives_up_while_others_keep_the_backend_busy():
     stt = Whisper()
     stt.transcribe = backends._counted(stt.transcribe)
 
+    def cleanup():
+        assert started.wait(10)
+        try:
+            return backends.unload_when_idle(stt, 0.01, 0.2)
+        finally:
+            cleaned.set()
+
     async def main():
         call = asyncio.ensure_future(stt.transcribe())
-        await asyncio.sleep(0.02)
-        unloaded = await asyncio.to_thread(backends.unload_when_idle, stt, 0.01, 0.2)
+        unloaded = await asyncio.to_thread(cleanup)
         await call
         return unloaded
 
