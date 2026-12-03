@@ -1,0 +1,105 @@
+"""Request and response shapes for the /dub API."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+BackgroundMode = Literal["separate", "voice_only", "voice_over"]
+VoiceMode = Literal["clone", "library"]
+
+CONSENT_TEXT = (
+    "I have the right to use the voices in this media, and to clone them for this dub."
+)
+
+
+class DubOptions(BaseModel):
+    """Per-project options. Every field has a default so PATCH can send a subset."""
+
+    background: BackgroundMode = "separate"
+    background_level: float = Field(1.0, ge=0.0, le=2.0)
+    duck_background: bool = False
+    voice: VoiceMode = "clone"
+    voice_profile_id: str | None = None
+    engine: str | None = None
+    model_size: str | None = None
+    whisper_model: str | None = None
+    speakers: int | None = Field(None, ge=1, le=8)
+    fit_auto: bool = True
+    phrase_pace: bool = True
+    translation_model: str = "4B"
+
+
+class DubProjectCreate(BaseModel):
+    """JSON body for POST /dub/projects when the source is a local path."""
+
+    path: str | None = None
+    name: str | None = Field(None, max_length=200)
+    source_language: str | None = None
+    target_languages: list[str] = Field(default_factory=list)
+    options: DubOptions = Field(default_factory=DubOptions)
+    copy_source: bool = False
+    consent: bool = False
+    auto_generate: bool = False
+
+
+class DubProjectPatch(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    source_language: str | None = None
+    target_languages: list[str] | None = None
+    options: dict[str, Any] | None = None
+    glossary: list["GlossaryEntry"] | None = None
+    source_path: str | None = None
+
+
+class GlossaryEntry(BaseModel):
+    source: str = Field(..., min_length=1, max_length=200)
+    target: str | None = Field(None, max_length=200)
+    # A name that must stay as-is in every language.
+    keep: bool = False
+    language: str | None = None
+
+
+class DubLineEdit(BaseModel):
+    """One row of PATCH /dub/projects/{id}/lines. Omitted fields stay unchanged."""
+
+    id: str
+    source_text: str | None = None
+    translation: str | None = None
+    start: float | None = Field(None, ge=0)
+    end: float | None = Field(None, ge=0)
+    locked: bool | None = None
+    direction: str | None = None
+    allow_overlap: bool | None = None
+    accept_suggestion: bool | None = None
+
+
+class DubLinesPatch(BaseModel):
+    language: str | None = None
+    edits: list[DubLineEdit] = Field(..., min_length=1, max_length=5000)
+
+
+class DubJobResponse(BaseModel):
+    id: str
+    project_id: str
+    kind: str
+    language: str | None = None
+    status: str
+    stage: str | None = None
+    stage_label: str | None = None
+    progress: float
+    message: str | None = None
+    error: str | None = None
+    error_code: str | None = None
+    steps: list[str]
+    done_steps: list[str]
+    params: dict[str, Any] = Field(default_factory=dict)
+    result: dict[str, Any] | None = None
+    created_at: datetime | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+
+DubProjectPatch.model_rebuild()
