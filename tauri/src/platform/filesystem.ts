@@ -1,6 +1,42 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { WriteFileOptions } from '@tauri-apps/plugin-fs';
 import type { AppFolder, FileDropEvent, FileFilter, PlatformFilesystem } from '@/platform/types';
+
+// A stream goes to a temp file in the app cache first, so a failed download never
+// touches an existing file at the destination.
+async function streamToFile(body: ReadableStream<Uint8Array>, dest: string) {
+  const { appCacheDir, join } = await import('@tauri-apps/api/path');
+  const { copyFile, mkdir, open, remove, rename } = await import('@tauri-apps/plugin-fs');
+  const dir = await join(await appCacheDir(), 'downloads');
+  await mkdir(dir, { recursive: true });
+  const tmp = await join(dir, `${crypto.randomUUID()}.part`);
+  try {
+    const file = await open(tmp, { write: true, createNew: true });
+    try {
+      const reader = body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        // A native write may be short; keep writing until the whole chunk is on disk.
+        let offset = 0;
+        while (offset < value.length) {
+          const written = await file.write(value.subarray(offset));
+          if (written <= 0) throw new Error('Could not write the download to disk');
+          offset += written;
+        }
+      }
+    } finally {
+      await file.close();
+    }
+    try {
+      await rename(tmp, dest);
+    } catch {
+      // Another volume: copy, which replaces the destination only now that the download is whole.
+      await copyFile(tmp, dest);
+    }
+  } finally {
+    await remove(tmp).catch(() => {});
+  }
+}
 
 export const tauriFilesystem: PlatformFilesystem = {
   async saveFile(filename, contents, filters?: FileFilter[]) {
@@ -23,8 +59,7 @@ export const tauriFilesystem: PlatformFilesystem = {
 
     const data = typeof contents === 'function' ? await contents() : contents;
     if (data instanceof Response && data.body) {
-      // Streamed chunk by chunk; truncate so a shorter file never keeps an old tail.
-      await writeFile(resolvedPath, data.body, { truncate: true } as WriteFileOptions);
+      await streamToFile(data.body, resolvedPath);
       return resolvedPath;
     }
     const blob = data instanceof Response ? await data.blob() : data;

@@ -53,10 +53,13 @@ export const DubPreview = forwardRef<DubPreviewHandle, DubPreviewProps>(function
     const main = mainRef.current;
     const dub = dubRef.current;
     if (main) {
-      if (dubActive && !dubMuted.current) {
-        userMuted.current = main.muted;
+      if (dubActive) {
+        // The source stays muted while the dub plays, even after a native unmute.
+        if (!dubMuted.current) {
+          userMuted.current = main.muted;
+          dubMuted.current = true;
+        }
         main.muted = true;
-        dubMuted.current = true;
       } else if (!dubActive && dubMuted.current) {
         main.muted = userMuted.current;
         dubMuted.current = false;

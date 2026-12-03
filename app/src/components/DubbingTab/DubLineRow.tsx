@@ -59,6 +59,8 @@ export const DubLineRow = memo(function DubLineRow({
   const pendingSave = useRef<Promise<boolean> | null>(null);
   const handedOff = useRef<string | null>(null);
   const discarding = useRef(false);
+  // Bumped on every edit and discard, so a late save failure only restores the draft it sent.
+  const revision = useRef(0);
   const dirty = draft.trim() !== saved.trim();
 
   const commit = () => {
@@ -68,10 +70,14 @@ export const DubLineRow = memo(function DubLineRow({
     }
     if (!dirty || handedOff.current === draft) return;
     const text = draft;
+    const sent = revision.current;
     const save = onSave(line, text);
     pendingSave.current = save;
     save
-      .then((ok) => setUnsaved(ok ? null : text))
+      .then((ok) => {
+        if (ok) setUnsaved((current) => (current === text ? null : current));
+        else if (revision.current === sent) setUnsaved(text);
+      })
       .finally(() => {
         if (pendingSave.current === save) pendingSave.current = null;
       });
@@ -82,14 +88,17 @@ export const DubLineRow = memo(function DubLineRow({
       // Blur skips its save while Generate's save is in flight or after it succeeded;
       // a failed save hands the draft back so blur saves it again.
       const handed = draft;
+      const sent = revision.current;
       handedOff.current = handed;
       const ok = await onGenerate(line, handed);
       if (ok) {
-        setUnsaved(null);
+        setUnsaved((current) => (current === handed ? null : current));
       } else {
         if (handedOff.current === handed) handedOff.current = null;
-        setUnsaved(handed);
-        setDraft(handed);
+        if (revision.current === sent) {
+          setUnsaved(handed);
+          setDraft(handed);
+        }
       }
       return;
     }
@@ -155,12 +164,16 @@ export const DubLineRow = memo(function DubLineRow({
               setFocused(false);
               commit();
             }}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              revision.current += 1;
+              setDraft(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
-                generate();
+                if (!busy && canGenerate && (dirty ? draft : saved).trim()) generate();
               } else if (event.key === 'Escape') {
+                revision.current += 1;
                 discarding.current = true;
                 setUnsaved(null);
                 setDraft(saved);
@@ -189,6 +202,7 @@ export const DubLineRow = memo(function DubLineRow({
               className="text-muted-foreground hover:text-foreground"
               onClick={(event) => {
                 event.stopPropagation();
+                revision.current += 1;
                 setDraft(suggestion);
                 textRef.current?.focus();
               }}
