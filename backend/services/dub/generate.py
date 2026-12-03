@@ -366,7 +366,7 @@ async def run_autofit(ctx: JobContext) -> None:
                 shortened.append(line)
         ctx.db.commit()
         if not shortened:
-            break
+            continue
         await generate_lines(ctx, ctx.db, project, language, shortened, label="Regenerating shortened line")
         await asyncio.to_thread(fit_language, ctx.db, project, language)
     await ctx.progress(1.0)
