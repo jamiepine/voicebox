@@ -1409,6 +1409,15 @@
     "about": {
       "tagline": "オープンソースの音声合成スタジオ。ボイスのクローン、音声生成、エフェクトの適用、音声対応アプリの構築まで、すべてローカル環境で実行できます。",
       "createdBy": "作者",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "buyCoffee": "コーヒーをおごる",
       "license": "<link>MIT</link> ライセンス"
     },

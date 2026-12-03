@@ -9,6 +9,10 @@
 
 This release is about doing more with a take and the app around it. Generate now knows what each model can do and lets you queue takes while one renders, designed voices start from 13 presets with a live Details summary, transcripts carry timestamps and export as SRT or VTT, and Ctrl+K opens a command palette. Intel Arc is detected with current PyTorch, and the Linux dictate pill paints fully again.
 
+### Licensing
+
+- **GPL-3.0 notices and a source offer now ship with every installer.** The desktop installers and server archives bundle GPL-3.0 components (pedalboard, espeak-ng, phonemizer-fork, pykakasi, piper_phonemize), so the binaries are distributed under GPL-3.0 while the source stays MIT. Every installer and CUDA/ROCm backend archive carries the GPL-3.0 text, `THIRD_PARTY_NOTICES.md` and a source offer, Settings > About shows them, and each release attaches the exact source of the GPL-3.0 components as `gpl-sources-*.tar.gz`. (FAN-16470; [#1382](https://github.com/jamiepine/voicebox/pull/1382))
+
 ### Navigation and shortcuts
 
 - **A command palette, keyboard shortcuts and a settings search box.** Press Ctrl+K (⌘K on macOS) anywhere to open the palette. It lists Actions (generate speech, new voice, describe a voice, start dictation, download a model, switch theme, open settings, open logs, keyboard shortcuts), Go to (every page and settings section, taken from the router so a new page shows up on its own), Voices (pick one and Generate opens with it ready to type) and Recent takes (Enter plays one). Matching is fuzzy and knows synonyms, so "gen", "tts" and "speak" all find Generate. Ctrl+Enter (⌘↵) generates from any field in the Generate box and the hint shows on the button, Ctrl+, (⌘,) opens Settings, and `?` opens a cheatsheet of the shortcuts that are bound, except while you're typing in a text field. Settings has a search box that filters its sections and rows and, when the current section has no match, points to the sections that do. The palette strings are in all eleven languages; the non-English wording is a first draft. (FAN-16313; [#1374](https://github.com/jamiepine/voicebox/pull/1374))

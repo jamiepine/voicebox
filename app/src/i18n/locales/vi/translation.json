@@ -1398,6 +1398,15 @@
     "about": {
       "tagline": "Xưởng tổng hợp giọng nói mã nguồn mở. Nhân bản giọng, tạo lời nói, áp hiệu ứng và xây ứng dụng chạy bằng giọng nói — tất cả chạy cục bộ trên máy bạn.",
       "createdBy": "Được tạo bởi",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "builtWith": "Xây dựng bằng",
       "buyCoffee": "Mời tôi ly cà phê",
       "license": "Phát hành theo giấy phép <link>MIT</link>"
