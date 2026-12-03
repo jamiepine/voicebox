@@ -89,6 +89,16 @@ def take_state(row: DubLineTranslation | None, current: str | None) -> str:
     return "ready" if current is not None and row.take_fingerprint == current else "stale"
 
 
+def usable_takes(db: Session, project: DubProject, language: str) -> set[str]:
+    """Lines whose take is ready and still matches the line (text, voice, engine, direction).
+
+    Fit, mix and export all use this, so a take the line API shows as stale is never mixed.
+    """
+    translations = projects.translations_of(db, project.id, language)
+    current = current_fingerprints(db, project, language)
+    return {line_id for line_id, row in translations.items() if take_state(row, current.get(line_id)) == "ready"}
+
+
 async def _await_generation(ctx: JobContext | None, generation_id: str) -> DBGeneration:
     """Wait for the queued generation to finish, cancelling it if the job is cancelled."""
     from ...services import task_queue
@@ -237,6 +247,7 @@ async def generate_lines(ctx: JobContext, db: Session, project: DubProject, lang
             db.commit()
             continue
         engine, size = _engine_for(db, project, profile_id, language)
+        await asyncio.to_thread(voice.require_installed, engine, size)
         await synthesize(ctx, db, project, line, row, profile_id, engine, size, language, slot_by_id.get(line.id, 0))
         made += 1
     return made
@@ -283,10 +294,11 @@ def fit_language(db: Session, project: DubProject, language: str) -> dict:
     lines = projects.lines_of(db, project.id)
     slot_by_id = timing.slots(lines)
     translations = projects.translations_of(db, project.id, language)
+    usable = usable_takes(db, project, language)
     items: list[fit.FitItem] = []
     for line in lines:
         row = translations.get(line.id)
-        if row is None or row.take_status != "ready" or row.take_duration is None:
+        if row is None or line.id not in usable or row.take_duration is None:
             continue
         items.append(fit.FitItem(line.id, line.speaker_id, line.start, line.end, row.take_duration,
                                  slot_by_id[line.id]))

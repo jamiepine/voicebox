@@ -451,3 +451,131 @@ def test_end_to_end_auto_generate_and_mp4_export(client, tmp_path, fake_tts, llm
     assert db.query(VoiceProfile).filter(VoiceProfile.dub_project_id == pid).count() == 0
     db.close()
     assert _dub_generations() == 0 and src.exists()
+
+
+def test_duck_envelope_is_the_same_in_blocks():
+    rng = np.random.default_rng(3)
+    active = np.repeat(rng.random(400) > 0.5, 1200)
+    whole = mix.envelope(active, 48000, 0.05, 0.3)
+    ducker = mix.Ducker(48000, 0.05, 0.3)
+    blocks = np.concatenate([ducker.process(active[a:a + 7000]) for a in range(0, len(active), 7000)])
+    assert np.allclose(whole, blocks, atol=1e-6)
+
+
+def test_stale_take_blocks_export_and_stays_out_of_the_mix(client, tmp_path, fake_tts):
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}, {"start": 3.0, "end": 5.0, "text": "Bye."}]
+    pid, ids = _library_project(tmp_path, rows, ["Hola.", "Adiós."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    client.patch(f"/dub/projects/{pid}/lines", json={"language": "es", "edits": [{"id": ids[1], "translation": "Chao."}]})
+    out = tmp_path / "stale.wav"
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav",
+                                                                         "output_path": str(out)}).json()["job"]["id"])
+    assert job["status"] == "failed" and job["error_code"] == "missing_takes" and not out.exists()
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={
+        "language": "es", "format": "wav", "output_path": str(out), "skip_missing": True}).json()["job"]["id"])
+    assert job["status"] == "done", job
+    audio, sr = sf.read(out)
+    assert np.abs(audio[int(3.2 * sr):int(4.5 * sr)]).max() < 1e-4  # the stale "Adiós." isn't in the mix
+    assert np.abs(audio[int(0.6 * sr):int(1.0 * sr)]).max() > 1e-3
+
+
+def test_mix_keeps_a_last_take_that_runs_past_the_source(client, tmp_path, fake_tts):
+    rows = [{"start": 1.0, "end": 2.0, "text": "Hi."}]
+    pid, _ = _library_project(tmp_path, rows, ["Una frase mucho más larga que el hueco que tiene, "
+                                               "y que sigue y sigue hasta mucho después del final del vídeo."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    out = tmp_path / "long.wav"
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav",
+                                                                         "output_path": str(out)}).json()["job"]["id"])
+    assert job["status"] == "done", job
+    fitted = sf.info(tmp_path / "dubs" / pid / "takes" / "es" / f"{_line_ids(pid)[0]}.wav")
+    assert fitted.duration > 3.0  # the project's media is 4 s, the take starts at 1 s
+    assert sf.info(out).duration >= 1.0 + fitted.duration - 0.01
+
+
+def _line_ids(pid):
+    from backend.database import session as db_session
+    from backend.services.dub import projects
+
+    db = db_session.SessionLocal()
+    try:
+        return [line.id for line in projects.lines_of(db, pid)]
+    finally:
+        db.close()
+
+
+def test_take_media_only_serves_this_projects_takes(client, tmp_path, fake_tts):
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
+    pid, ids = _library_project(tmp_path, rows, ["Hola."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert client.get(f"/dub/projects/{pid}/media/take", params={"lang": "es", "line": ids[0]}).status_code == 200
+    secret = tmp_path / "secret.wav"
+    sf.write(secret, np.zeros(100, dtype=np.float32), 48000)
+    for lang, line in [("es", "../../../secret"), ("../../..", "secret"), ("fr", ids[0])]:
+        res = client.get(f"/dub/projects/{pid}/media/take", params={"lang": lang, "line": line})
+        assert res.status_code == 404, (lang, line)
+    assert not (tmp_path / "dubs" / pid / "takes" / "fr").exists()
+
+
+def test_deleting_a_line_deletes_its_take(client, tmp_path, fake_tts):
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}, {"start": 3.0, "end": 5.0, "text": "Bye."}]
+    pid, ids = _library_project(tmp_path, rows, ["Hola.", "Adiós."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert _dub_generations() == 2
+    fitted = tmp_path / "dubs" / pid / "takes" / "es" / f"{ids[1]}.wav"
+    assert fitted.exists()
+    client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True}]})
+    assert _dub_generations() == 1 and not fitted.exists()
+
+
+def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path, fake_tts):
+    from backend.services.dub import export as dub_export
+
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
+    pid, _ = _library_project(tmp_path, rows, ["Hola."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    out = tmp_path / "race.wav"
+    first = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav", "output_path": str(out)})
+    second = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav", "output_path": str(out)})
+    jobs = [wait_job(client, r.json()["job"]["id"]) for r in (first, second)]
+    assert [j["status"] for j in jobs] == ["done", "failed"] and jobs[1]["error_code"] == "exists"
+
+    tmp = tmp_path / "new.partial.wav"
+    tmp.write_bytes(b"new")
+    out.write_bytes(b"old")
+    with pytest.raises(dub_export.ExportError):
+        dub_export.publish(tmp, out, overwrite=False)
+    assert out.read_bytes() == b"old"
+    dub_export.publish(tmp, out, overwrite=True)
+    assert out.read_bytes() == b"new" and not tmp.exists()
+
+
+def test_clone_from_target_subtitle_lines_hears_the_reference_text(client, tmp_path, fake_tts, monkeypatch):
+    from backend.services.dub import voice
+
+    heard = []
+
+    async def fake_transcribe(path, project):
+        heard.append(Path(path).name)
+        return "what the speaker said"
+
+    monkeypatch.setattr(voice, "transcribe_reference", fake_transcribe)
+    rows = [{"start": i * 4.0 + 0.5, "end": i * 4.0 + 3.5, "text": ""} for i in range(6)]
+    pid, _ = _library_project(tmp_path, rows, [f"Frase {i}." for i in range(6)], voice="clone")
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "done", job
+    speaker = client.get(f"/dub/projects/{pid}").json()["speakers"][0]
+    assert speaker["clone_profile_id"] and speaker["reference"]["text_from"] == "speech_recognition"
+    assert heard == ["reference_S1.wav"]
+
+
+def test_generation_never_downloads_an_engine(client, tmp_path, fake_tts, monkeypatch):
+    from backend.services.dub import voice
+
+    monkeypatch.setattr(voice, "engine_languages", lambda engine: {"es", "en"})
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
+    pid, _ = _library_project(tmp_path, rows, ["Hola."])
+    client.patch(f"/dub/projects/{pid}", json={"options": {"engine": "qwen", "model_size": "1.7B"}})
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "failed" and job["error_code"] == "model_missing", job
+    assert job["result"]["action"] == {"kind": "install_model", "model": "qwen-tts-1.7B"} and fake_tts == []

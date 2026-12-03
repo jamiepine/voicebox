@@ -98,7 +98,6 @@ def pick_reference(
         line for line in lines
         if line.end - line.start >= REFERENCE_LINE_MIN_SECONDS
         and "low_confidence" not in (line.flags or [])
-        and line.source_text.strip()
     ]
     main = main_speaker_lines(candidates, vocals, sr) if candidates else []
     scored = []
@@ -136,7 +135,8 @@ def build_reference_audio(chosen: list[DubLine], vocals: np.ndarray, sr: int) ->
         a = int(line.start * sr)
         b = int(min(line.end, line.start + REFERENCE_CLIP_MAX_SECONDS) * sr)
         parts.extend([vocals[a:b], gap])
-        texts.append(line.source_text.strip())
+        if line.source_text.strip():
+            texts.append(line.source_text.strip())
     audio = np.concatenate(parts[:-1]) if parts else np.zeros(0, dtype=np.float32)
     if sr != REFERENCE_RATE and len(audio):
         audio = librosa.resample(audio, orig_sr=sr, target_sr=REFERENCE_RATE)
@@ -169,6 +169,28 @@ def engine_languages(engine: str) -> set[str]:
         if cfg.engine == engine:
             langs.update(cfg.languages)
     return langs
+
+
+def model_name_for(engine: str, model_size: str | None) -> str:
+    from ...backends import get_tts_model_configs
+
+    configs = [cfg for cfg in get_tts_model_configs() if cfg.engine == engine]
+    for cfg in configs:
+        if cfg.model_size == (model_size or "default"):
+            return cfg.model_name
+    return configs[0].model_name if configs else engine
+
+
+def require_installed(engine: str, model_size: str | None) -> None:
+    """Generation never downloads weights: the model must be installed from Models first."""
+    if engine_ready(engine, model_size):
+        return
+    model = model_name_for(engine, model_size)
+    raise StageError(
+        f"The {model} voice model isn't downloaded. Download it in Models, then resume.",
+        code="model_missing",
+        action={"kind": "install_model", "model": model},
+    )
 
 
 def choose_engine(language: str, options) -> tuple[str, str | None]:
@@ -231,6 +253,10 @@ async def build_clone(db: Session, project: DubProject, speaker: DubSpeaker) -> 
     folder = store.project_dir(project.id)
     ref_path = folder / f"reference_{speaker.label}.wav"
     await asyncio.to_thread(sf.write, str(ref_path), audio, REFERENCE_RATE)
+    if any(not line.source_text.strip() for line in chosen):
+        # Lines from target-language subtitles carry no source text; hear it from the clip instead.
+        text = await transcribe_reference(ref_path, project)
+        summary["text_from"] = "speech_recognition" if text else "none"
 
     if speaker.clone_profile_id:
         await delete_clone(db, speaker.clone_profile_id)
@@ -254,6 +280,25 @@ async def build_clone(db: Session, project: DubProject, speaker: DubSpeaker) -> 
     speaker.reference = summary
     db.commit()
     return profile
+
+
+async def transcribe_reference(path: Path, project: DubProject) -> str:
+    """What the reference clip says, from Whisper when it's installed; empty otherwise."""
+    from ...backends import get_stt_backend, load_stt_model, unload_all_loaded_models
+    from .transcribe import pick_whisper_size
+
+    stt = await asyncio.to_thread(get_stt_backend)
+    size = await asyncio.to_thread(pick_whisper_size, stt, projects.options_of(project).whisper_model)
+    if size is None:
+        return ""
+    await asyncio.to_thread(unload_all_loaded_models)
+    try:
+        await load_stt_model(stt, size)
+        result = await stt.transcribe_timed(str(path), project.source_language or project.detected_language, size,
+                                            word_timestamps=False)
+        return " ".join(seg.text.strip() for seg in result.segments).strip()
+    finally:
+        await asyncio.to_thread(unload_all_loaded_models)
 
 
 async def delete_clone(db: Session, profile_id: str) -> None:

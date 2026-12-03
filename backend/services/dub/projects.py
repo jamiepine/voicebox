@@ -241,6 +241,8 @@ def replace_lines(db: Session, project: DubProject, rows: list[dict]) -> list[Du
     """
     speakers = speakers_of(db, project.id)
     speaker = speakers[0] if speakers else None
+    _delete_line_takes(db, project.id, db.query(DubLineTranslation)
+                       .filter(DubLineTranslation.project_id == project.id).all())
     db.query(DubLineTranslation).filter(DubLineTranslation.project_id == project.id).delete()
     db.query(DubLine).filter(DubLine.project_id == project.id).delete()
     created: list[DubLine] = []
@@ -543,6 +545,8 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
         if line is None:
             raise ProjectError(f"Line {edit.id} isn't in this project.", status=404, code="line_not_found")
         if edit.delete:
+            _delete_line_takes(db, project.id, db.query(DubLineTranslation)
+                               .filter(DubLineTranslation.line_id == line.id).all())
             db.query(DubLineTranslation).filter(DubLineTranslation.line_id == line.id).delete()
             db.delete(line)
             deleted.append(line.id)
@@ -652,9 +656,9 @@ def delete_project(db: Session, project: DubProject) -> None:
     store.remove_project_dir(project_id)
 
 
-def _delete_takes_and_clones(db: Session, project_id: str, take_ids: list[str]) -> None:
-    """Remove the dub's generations and its hidden clone profiles (a saved voice stays)."""
-    from ...database import Generation, VoiceProfile
+def _delete_generations(db: Session, take_ids: list[str]) -> None:
+    """Delete take generations and their audio, without committing."""
+    from ...database import Generation
     from ...services.history import _delete_generation_children
 
     for generation_id in take_ids:
@@ -666,6 +670,22 @@ def _delete_takes_and_clones(db: Session, project_id: str, take_ids: list[str]) 
         if path is not None and path.is_file():
             path.unlink(missing_ok=True)
         db.delete(gen)
+
+
+def _delete_line_takes(db: Session, project_id: str, rows: list[DubLineTranslation]) -> None:
+    """A removed line's takes: the generation, its audio and the fitted copies."""
+    _delete_generations(db, [row.generation_id for row in rows if row.generation_id])
+    root = store.dubs_root() / project_id / "takes"
+    for row in rows:
+        for suffix in (".wav", ".fp"):
+            (root / row.language / f"{row.line_id}{suffix}").unlink(missing_ok=True)
+
+
+def _delete_takes_and_clones(db: Session, project_id: str, take_ids: list[str]) -> None:
+    """Remove the dub's generations and its hidden clone profiles (a saved voice stays)."""
+    from ...database import Generation, VoiceProfile
+
+    _delete_generations(db, take_ids)
     db.commit()
     for profile in db.query(VoiceProfile).filter(VoiceProfile.dub_project_id == project_id).all():
         remaining = db.query(Generation).filter(Generation.profile_id == profile.id).count()
@@ -692,17 +712,24 @@ MEDIA_TYPES = {
 }
 
 
-def media_file(project: DubProject, kind: str, language: str | None = None, line_id: str | None = None) -> Path | None:
-    """Path for GET /dub/projects/{id}/media/{kind}."""
+def media_file(project: DubProject, kind: str, language: str | None = None, line_id: str | None = None,
+               db: Session | None = None) -> Path | None:
+    """Path for GET /dub/projects/{id}/media/{kind}. Read-only; takes resolve only inside the project."""
     if kind == "source":
         return store.source_path(project)
-    if kind == "mix" and language:
+    if kind in ("mix", "take") and language not in (project.target_languages or []):
+        return None
+    if kind == "mix":
         return store.artifact_path(project, f"mix_{language}")
-    if kind == "take" and language and line_id:
-        from .generate import fitted_path
-
-        path = fitted_path(project, language, line_id)
-        return path if path.exists() else None
+    if kind == "take":
+        if db is None or not line_id:
+            return None
+        line = db.get(DubLine, line_id)
+        if line is None or line.project_id != project.id:
+            return None
+        folder = (store.project_dir(project.id) / "takes" / language).resolve()
+        path = (folder / f"{line.id}.wav").resolve()
+        return path if path.parent == folder and path.is_file() else None
     if kind in ("proxy", "thumbnail", "analysis", "vocals", "background"):
         return store.artifact_path(project, kind)
     return None

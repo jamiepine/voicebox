@@ -9,6 +9,7 @@ Free space is checked first. A path that already exists is refused unless
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import threading
 from pathlib import Path
@@ -22,6 +23,7 @@ from ...utils import media
 from ...utils.transcript import TranscriptSegment, to_srt, to_vtt
 from . import projects, store
 from .jobs import JobContext, StageError, stage
+from .generate import usable_takes
 from .mix import ensure_mix
 
 TEXT_FORMATS = ("srt", "vtt", "txt")
@@ -71,6 +73,26 @@ def claim(dest: Path) -> None:
         if key in _in_progress:
             raise ExportError(f"Another export is already writing {dest}.", status=409, code="busy")
         _in_progress.add(key)
+
+
+def publish(tmp: Path, dest: Path, overwrite: bool) -> None:
+    """Move a finished temp file to ``dest``; without ``overwrite`` this never replaces a file,
+    including one that appeared while the export was rendering."""
+    if overwrite:
+        tmp.replace(dest)
+        return
+    try:
+        os.link(tmp, dest)
+    except FileExistsError:
+        raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409, code="exists") from None
+    except OSError:
+        # No hard links on this filesystem (FAT, some network shares): check, then rename.
+        if dest.exists():
+            raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409,
+                              code="exists") from None
+        tmp.replace(dest)
+        return
+    tmp.unlink(missing_ok=True)
 
 
 def release(dest: Path) -> None:
@@ -132,7 +154,7 @@ def export_text(db: Session, project: DubProject, *, language: str | None, fmt: 
         tmp = media.partial_path(dest)
         try:
             tmp.write_text(body, encoding="utf-8")
-            tmp.replace(dest)
+            publish(tmp, dest, overwrite)
         finally:
             tmp.unlink(missing_ok=True)
     finally:
@@ -141,10 +163,12 @@ def export_text(db: Session, project: DubProject, *, language: str | None, fmt: 
 
 
 def missing_takes(db: Session, project: DubProject, language: str) -> int:
+    """Lines with a translation but no take that matches it (none, failed or stale)."""
     translations = projects.translations_of(db, project.id, language)
+    usable = usable_takes(db, project, language)
     return sum(
         1 for line in projects.lines_of(db, project.id)
-        if (row := translations.get(line.id)) is not None and row.text.strip() and row.take_status != "ready"
+        if (row := translations.get(line.id)) is not None and row.text.strip() and line.id not in usable
     )
 
 
@@ -156,13 +180,16 @@ async def run_export(ctx: JobContext) -> None:
     language = ctx.language
     dest = Path(params["path"])
     original_only = bool(params.get("original_only"))
+    overwrite = bool(params.get("overwrite"))
     claim(dest)
     try:
+        if dest.exists() and not overwrite:
+            raise StageError(f"{dest} already exists. Export again with overwrite to replace it.", code="exists")
         if not original_only:
             missing = missing_takes(ctx.db, project, language)
             if missing and not params.get("skip_missing"):
                 raise StageError(
-                    f"{missing} line(s) have no dubbed audio yet. Generate them, or export with skip_missing.",
+                    f"{missing} line(s) have no dubbed audio, or audio that no longer matches the text. Generate them, or export with skip_missing.",
                     code="missing_takes",
                 )
             await ctx.progress(0.1, "Mixing")
@@ -174,7 +201,7 @@ async def run_export(ctx: JobContext) -> None:
             tmp = media.partial_path(dest)
             try:
                 await asyncio.to_thread(_write_wav24, mix_path, tmp)
-                tmp.replace(dest)
+                await asyncio.to_thread(publish, tmp, dest, overwrite)
             finally:
                 tmp.unlink(missing_ok=True)
         else:
@@ -194,15 +221,21 @@ async def run_export(ctx: JobContext) -> None:
                     language=project.source_language or project.detected_language,
                     title="Original", source_stream=info.audio[0], default=original_only,
                 ))
+            staged = media.partial_path(dest)
             try:
-                await asyncio.to_thread(media.mux_dub, src, tracks, dest)
+                await asyncio.to_thread(media.mux_dub, src, tracks, staged)
+                await asyncio.to_thread(publish, staged, dest, overwrite)
             except media.MediaError as exc:
                 raise StageError(str(exc), code=exc.code) from exc
+            finally:
+                staged.unlink(missing_ok=True)
         record = _record(ctx.db, project, fmt, [language] if language else [], dest, ctx.job_id)
         job = ctx.job()
         job.result = {**(job.result or {}), "export_id": record.id, "path": str(dest)}
         ctx.db.commit()
     except media.MediaError as exc:
+        raise StageError(str(exc), code=exc.code) from exc
+    except ExportError as exc:
         raise StageError(str(exc), code=exc.code) from exc
     finally:
         release(dest)

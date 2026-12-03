@@ -554,7 +554,7 @@ async def get_media(project_id: str, kind: str, lang: str | None = None, line: s
     """Project media for the player (source, proxy, thumbnail, vocals, background,
     mix?lang=, take?lang=&line=). Supports HTTP range requests."""
     project = _project_or_404(db, project_id)
-    path = projects.media_file(project, kind, lang, line)
+    path = projects.media_file(project, kind, lang, line, db=db)
     if path is None:
         raise HTTPException(status_code=404, detail=f"No {kind} media for this project")
     return FileResponse(
