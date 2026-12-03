@@ -82,3 +82,22 @@ async def test_describe_route_rejects_empty_text(client):
     assert resp.status_code == 400
     assert "empty" in resp.json()["detail"]
 
+
+
+def test_every_parsed_value_has_a_label_in_every_locale():
+    import json
+    from pathlib import Path
+
+    from backend.services import voice_design
+
+    def key(value: str) -> str:
+        return value.replace(" ", "_").replace("-", "_")
+
+    values = {key(label) for table in (voice_design._GENDER, voice_design._AGE, voice_design._PITCH, voice_design._PACE) for label, _ in table}
+    values |= {key(accent) for accent in voice_design._ACCENTS}
+    tones = {key(tone) for tone in voice_design._TONES}
+    locales = Path(__file__).resolve().parents[2] / "app" / "src" / "i18n" / "locales"
+    for path in sorted(locales.glob("*/translation.json")):
+        details = json.loads(path.read_text(encoding="utf-8"))["profileForm"]["design"]["details"]
+        assert values <= details["values"].keys(), (path.parent.name, values - details["values"].keys())
+        assert tones <= details["tones"].keys(), (path.parent.name, tones - details["tones"].keys())

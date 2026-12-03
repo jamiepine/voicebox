@@ -17,7 +17,7 @@
 
 ### Voice design
 
-- **Starting points and a live Details summary for designed voices.** "Describe a voice" now opens with 13 starting points (Narrator, Newsreader, Bedtime story, Whisper, Old sage, Hype, Kid, Villain, Helpdesk, Meditation, Late-night radio, Professor, Streamer). Each fills the description with a voice that differs from the others in at least two of gender, age, pitch, pace and accent. Under the box, a Details summary shows the gender, age, pitch, pace, accent and tone that Voicebox reads from the description. The server reads it from the exact text the form saves, so editing the text updates the summary and the two can't disagree. Editing a designed voice shows the same summary. Backed by `GET /profiles/design/starting-points` and `POST /profiles/design/describe`.
+- **Starting points and a live Details summary for designed voices.** "Describe a voice" now opens with 13 starting points (Narrator, Newsreader, Bedtime story, Whisper, Old sage, Hype, Kid, Villain, Helpdesk, Meditation, Late-night radio, Professor, Streamer). Each fills the description with a voice that differs from the others in at least two of gender, age, pitch, pace and accent. Under the box, a Details summary shows the gender, age, pitch, pace, accent and tone that Voicebox reads from the description. The server reads it from the exact text the form saves, so editing the text updates the summary and the two can't disagree. Editing a designed voice shows the same summary. Backed by `GET /profiles/design/starting-points` and `POST /profiles/design/describe`. ([#1372](https://github.com/jamiepine/voicebox/pull/1372))
 
 ### Fixes
 
