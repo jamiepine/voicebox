@@ -24,7 +24,13 @@ from ..database import DubJob, get_db
 from ..database import session as db_session
 from ..services.dub import events, jobs, pipeline, projects  # noqa: F401 - pipeline registers stages
 from ..services.dub.projects import ProjectError
-from ..services.dub.schemas import DubJobResponse, DubLinesPatch, DubProjectCreate, DubProjectPatch
+from ..services.dub.schemas import (
+    DubJobResponse,
+    DubLinesPatch,
+    DubProjectCreate,
+    DubProjectPatch,
+    SubtitleImport,
+)
 from ..utils import media
 
 router = APIRouter(prefix="/dub", tags=["dub"])
@@ -46,10 +52,71 @@ def _project_or_404(db: Session, project_id: str):
         _raise(exc)
 
 
+def _whisper_status() -> dict:
+    from ..backends import get_stt_backend
+    from ..services.dub.transcribe import WHISPER_PREFERENCE
+
+    try:
+        stt = get_stt_backend()
+        downloaded = [size for size in WHISPER_PREFERENCE if stt._is_model_cached(size)]
+    except Exception:  # noqa: BLE001 - readiness never fails the request
+        downloaded = []
+    return {"ready": bool(downloaded), "downloaded": downloaded, "default": downloaded[0] if downloaded else None}
+
+
 @router.get("/capabilities")
 async def capabilities():
     """What dubbing can do on this machine right now."""
-    return {"ffmpeg": media.available(), "stages": jobs.registered_stages()}
+    from ..services.dub import models as dub_models
+
+    return {
+        "ffmpeg": media.available(),
+        "speech_recognition": _whisper_status(),
+        "speaker_detection": {"ready": False, "available": False},
+        "separation": dub_models.status(dub_models.SEPARATOR_STANDARD),
+        "models": [dub_models.status(name) for name in dub_models.DUB_MODELS],
+        "stages": jobs.registered_stages(),
+    }
+
+
+@router.get("/models")
+async def list_dub_models():
+    from ..services.dub import models as dub_models
+
+    return {"models": [dub_models.status(name) for name in dub_models.DUB_MODELS]}
+
+
+@router.post("/models/{name}/install")
+async def install_dub_model(name: str):
+    """Start downloading a dubbing model; follow it on /tasks or /dub/models."""
+    from ..services.dub import models as dub_models
+    from ..services.task_queue import create_background_task
+
+    if name not in dub_models.DUB_MODELS:
+        raise HTTPException(status_code=404, detail=f"Unknown dubbing model '{name}'")
+    if dub_models.is_installed(name) or dub_models.is_installing(name):
+        return dub_models.status(name)
+
+    async def _install():
+        try:
+            await dub_models.install(name)
+        except Exception:  # noqa: BLE001 - reported through the download tracker
+            pass
+
+    create_background_task(_install())
+    status = dub_models.status(name)
+    status["installing"] = True
+    return status
+
+
+@router.delete("/models/{name}")
+async def remove_dub_model(name: str):
+    from ..services.dub import models as dub_models
+
+    if name not in dub_models.DUB_MODELS:
+        raise HTTPException(status_code=404, detail=f"Unknown dubbing model '{name}'")
+    dub_models.remove(name)
+    return dub_models.status(name)
 
 
 def _inline_refs(schema: dict) -> dict:
@@ -232,6 +299,20 @@ async def patch_lines(project_id: str, body: DubLinesPatch, db: Session = Depend
     project = _project_or_404(db, project_id)
     try:
         return projects.patch_lines(db, project, body)
+    except ProjectError as exc:
+        db.rollback()
+        _raise(exc)
+
+
+@router.post("/projects/{project_id}/subtitles")
+async def import_subtitles(project_id: str, body: SubtitleImport, db: Session = Depends(get_db)):
+    """Import an SRT or VTT. Source subtitles replace the lines (skipping transcription)."""
+    project = _project_or_404(db, project_id)
+    try:
+        if body.role == "source":
+            count = projects.import_source_subtitles(db, project, body.text, force=body.force)
+            return {"role": "source", "lines": count}
+        raise ProjectError("Target-language subtitles are imported with Paste translation.", code="unsupported")
     except ProjectError as exc:
         db.rollback()
         _raise(exc)
