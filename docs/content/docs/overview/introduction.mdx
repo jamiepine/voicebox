@@ -41,7 +41,7 @@ shared between input and output.
 - **Unlimited length** — auto-chunking with crossfade for long scripts
 - **Stories editor** — multi-track timeline for conversations and podcasts
 - **API-first** — REST + WebSocket API; MCP server for agent integrations
-- **Runs everywhere** — macOS (MLX/Metal), Windows (CUDA / DirectML), Linux
+- **Runs everywhere** — macOS (MLX/Metal), Windows (CUDA), Linux
   (ROCm / CPU), Intel Arc, Docker
 
 ## TTS Engines
@@ -79,8 +79,8 @@ No cloud fallback, no bring-your-own-API-key. Local is the product.
 | Windows (NVIDIA)         | PyTorch (CUDA) | Auto-downloads CUDA binary from within the app |
 | Linux (NVIDIA)           | PyTorch (CUDA) | Use a local/remote Python backend with CUDA PyTorch |
 | Linux (AMD) | PyTorch (ROCm) | Auto-configures HSA_OVERRIDE_GFX_VERSION |
-| Windows (any GPU) | DirectML | Universal Windows GPU support |
-| Intel Arc | IPEX/XPU | Intel discrete GPU acceleration |
+| Windows (any GPU) | DirectML | From source only; not in the installers |
+| Intel Arc | PyTorch (XPU) | From source only; not in the installers |
 | Any | CPU | Works everywhere, just slower |
 
 ## Use Cases
