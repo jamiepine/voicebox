@@ -12,7 +12,7 @@
     "dev:web": "cd web && bun run dev",
     "dev:server": "uvicorn backend.main:app --reload --port 17493",
     "setup:dev": "bun run scripts/setup-dev-sidecar.js",
-    "build": "./scripts/build-server.sh && cd tauri && bun run tauri build",
+    "build": "./scripts/build-server.sh && python3 scripts/fetch_ffmpeg.py \"$(rustc --print host-tuple)\" && cd tauri && bun run tauri build",
     "build:web": "cd web && bun run build",
     "build:release": "./scripts/prepare-release.sh",
     "generate:api": "./scripts/generate-api.sh",

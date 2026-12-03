@@ -303,8 +303,21 @@ kill:
 
 # ─── Build ────────────────────────────────────────────────────────────
 
-# Build everything (server binary + desktop app)
-build: build-server build-tauri
+# Build everything (server binary + LGPL ffmpeg sidecars + desktop app)
+build: build-server build-ffmpeg build-tauri
+
+# Build the LGPL ffmpeg/ffprobe sidecars the installer bundles (cached after the first run).
+# Windows needs an MSYS2 MINGW64 toolchain on PATH; see scripts/fetch_ffmpeg.py.
+[unix]
+build-ffmpeg:
+    {{ python }} scripts/fetch_ffmpeg.py "$(rustc --print host-tuple)"
+
+[windows]
+build-ffmpeg:
+    $ErrorActionPreference = "Stop"; \
+    $triple = (rustc --print host-tuple); \
+    & "{{ python }}" scripts/fetch_ffmpeg.py $triple; \
+    if ($LASTEXITCODE -ne 0) { throw "fetch_ffmpeg.py failed with exit code $LASTEXITCODE" }
 
 # Build Python server binary (CPU)
 [unix]
@@ -350,7 +363,7 @@ build-server-cuda: _ensure-venv
 
 # Build everything locally: CPU server + CUDA server + installable Tauri app
 [windows]
-build-local: build-server build-server-cuda build-tauri
+build-local: build-server build-server-cuda build-ffmpeg build-tauri
 
 # Build Tauri desktop app
 [unix]

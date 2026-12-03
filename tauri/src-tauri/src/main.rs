@@ -267,8 +267,12 @@ async fn probe_binary_version(exe: &std::path::Path, cwd: &std::path::Path) -> O
 /// Folder holding the ffmpeg/ffprobe sidecars bundled next to the app
 /// executable (Contents/MacOS on macOS). Passed to every server variant as
 /// VOICEBOX_FFMPEG_DIR; None when the folder has no real ffmpeg, e.g. the
-/// tiny dev placeholder from scripts/setup-dev-sidecar.js.
+/// tiny dev placeholder from scripts/setup-dev-sidecar.js, and when the user
+/// already set VOICEBOX_FFMPEG_DIR, which the server inherits and keeps first.
 fn bundled_ffmpeg_dir() -> Option<String> {
+    if std::env::var_os("VOICEBOX_FFMPEG_DIR").is_some_and(|value| !value.is_empty()) {
+        return None;
+    }
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
     let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
