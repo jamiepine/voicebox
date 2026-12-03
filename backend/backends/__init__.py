@@ -975,18 +975,15 @@ def unload_when_idle(backend, poll_seconds: float = 0.2) -> bool:
     event loop. Returns whether it unloaded anything.
     """
     key = id(backend)
+    # Close the gate only once the backend is idle: an admitted call may still
+    # make nested model calls (transcribe -> load_model_async) and must finish.
     while True:
         with _activity_lock:
-            if key not in _unloading:
+            if key not in _unloading and not _active_by_backend.get(key):
                 _unloading.add(key)
                 break
         time.sleep(poll_seconds)
     try:
-        while True:
-            with _activity_lock:
-                if not _active_by_backend.get(key):
-                    break
-            time.sleep(poll_seconds)
         if not backend.is_loaded():
             return False
         backend.unload_model()

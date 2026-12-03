@@ -207,6 +207,10 @@ def speaker_turns(project) -> list[tuple[float, float, str]] | None:
 @stage("lines", "Building lines")
 async def run_lines(ctx: JobContext) -> None:
     project = ctx.project()
+    if store.artifact_path(project, "lines_imported") is not None:
+        # The lines came from an imported subtitle file after this job started; keep them.
+        await ctx.progress(1.0)
+        return
     transcript_path = store.artifact_path(project, "transcript")
     if transcript_path is None:
         raise StageError("The transcript is missing; resume to transcribe again.", code="artifact_missing")
