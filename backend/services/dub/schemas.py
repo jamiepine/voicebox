@@ -155,3 +155,35 @@ class PasteRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=5_000_000)
     preview: bool = True
 
+
+class GenerateRequest(BaseModel):
+    language: str
+    # "stale" (default) re-renders only lines whose take is missing or out of date.
+    scope: Literal["stale", "all"] = "stale"
+    line_ids: list[str] | None = None
+
+
+class ExportRequest(BaseModel):
+    language: str | None = None
+    format: Literal["mp4", "wav", "srt", "vtt", "txt"]
+    # Absolute path or folder; default is the project's exports folder.
+    output_path: str | None = None
+    overwrite: bool = False
+    include_original: bool = False
+    # MP4 with only the original audio, before any dub exists.
+    original_only: bool = False
+    skip_missing: bool = False
+    # Subtitles and TXT: the translation, the source transcript, or both.
+    text: Literal["target", "source", "both"] = "target"
+    speaker_prefix: bool = False
+
+
+class SpeakerPatch(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=80)
+    voice_mode: VoiceMode | None = None
+    profile_id: str | None = None
+    gain_db: float | None = Field(None, ge=-24, le=24)
+
+
+class SaveVoiceRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)

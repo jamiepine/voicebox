@@ -94,6 +94,9 @@ pedalboard>=0.9.0,<0.9.21
 # Dubbing: ONNX runtime for background separation (UVR-MDX-NET, MIT) and
 # later the speaker-detection models. MIT licensed.
 onnxruntime>=1.20
+# Dubbing: pitch-preserving time compression to fit dubbed lines (Signalsmith
+# Stretch bindings, MIT). Never Rubber Band or pedalboard's time_stretch (GPL).
+python-stretch>=0.3.1
 
 # HTTP client (for CUDA backend download)
 httpx>=0.27.0

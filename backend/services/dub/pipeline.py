@@ -5,7 +5,7 @@ from __future__ import annotations
 from ...database import DubProject
 
 # Importing the stage modules registers their stages with the job runner.
-from . import prepare, separate, transcribe, translate  # noqa: F401
+from . import export, generate, mix, prepare, separate, transcribe, translate, voice  # noqa: F401
 
 
 def analyze_steps(project: DubProject, has_subtitles: bool = False) -> list[str]:
@@ -19,3 +19,17 @@ def analyze_steps(project: DubProject, has_subtitles: bool = False) -> list[str]
         return ["prepare", "separate", "subtitles"]
     return ["prepare", "separate", "transcribe", "lines"]
 
+
+def generate_steps() -> list[str]:
+    """Voice the lines in the job's language: clone, synthesize, fit, auto-fit, mix."""
+    return ["clone", "generate", "fit", "autofit", "mix"]
+
+
+def dub_steps(languages: list[str], translate_first: bool = True) -> list[str]:
+    """Everything after analysis, for an end-to-end dub of each language."""
+    steps = ["clone"]
+    for language in languages:
+        if translate_first:
+            steps.append(f"translate@{language}")
+        steps += [f"generate@{language}", f"fit@{language}", f"autofit@{language}", f"mix@{language}"]
+    return steps
