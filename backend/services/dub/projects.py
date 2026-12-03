@@ -538,9 +538,10 @@ def relink(db: Session, project: DubProject, path: str) -> None:
 def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
     """Apply a batch of row edits. Returns the edited lines."""
     language = body.language
-    if any(e.translation is not None or e.allow_overlap is not None or e.accept_suggestion for e in body.edits):
-        if not language:
-            raise ProjectError("Say which language the translation edits are for.", code="language_required")
+    if not language and any(
+        e.translation is not None or e.allow_overlap is not None or e.accept_suggestion for e in body.edits
+    ):
+        raise ProjectError("Say which language the translation edits are for.", code="language_required")
     if language is not None and language not in (project.target_languages or []):
         raise ProjectError("Pick one of the project's target languages.", code="language_required")
     by_id = {line.id: line for line in lines_of(db, project.id)}
@@ -711,7 +712,7 @@ def _purge_doomed_takes(session: Session) -> None:
     try:
         _delete_generations(other, doomed["generations"])
         other.commit()
-    except Exception as exc:  # noqa: BLE001 - leftover takes are harmless; the edit already committed
+    except Exception as exc:
         other.rollback()
         logger.warning("Couldn't delete removed dub takes: %s", exc)
     finally:

@@ -613,8 +613,10 @@ def test_generation_never_downloads_an_engine(client, tmp_path, fake_tts, monkey
     pid, _ = _library_project(tmp_path, rows, ["Hola."])
     client.patch(f"/dub/projects/{pid}", json={"options": {"engine": "qwen", "model_size": "1.7B"}})
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "failed" and job["error_code"] == "model_missing", job
-    assert job["result"]["action"] == {"kind": "install_model", "model": "qwen-tts-1.7B"} and fake_tts == []
+    assert job["status"] == "failed", job
+    assert job["error_code"] == "model_missing", job
+    assert job["result"]["action"] == {"kind": "install_model", "model": "qwen-tts-1.7B"}
+    assert fake_tts == []
 
 
 def test_a_rejected_edit_batch_keeps_the_deleted_lines_take(client, tmp_path, fake_tts):

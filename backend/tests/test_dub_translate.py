@@ -463,12 +463,12 @@ def test_unload_when_idle_waits_for_a_running_call():
         assert await call == "ok"
         return unloaded
 
-    assert asyncio.run(main()) is True and backend.loaded is False
+    assert asyncio.run(main()) is True
+    assert backend.loaded is False
 
 
 def test_paste_keeps_a_line_locked_after_planning(client, monkeypatch):
-    from backend.database import DubLine
-    from backend.database import session as db_session
+    from backend.database import DubLine, session as db_session
 
     pid, ids = _project(_rows(2))
     real_plan = translate.plan_paste

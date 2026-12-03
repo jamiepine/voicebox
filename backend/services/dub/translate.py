@@ -388,7 +388,7 @@ async def translate_lines(
     for number, batch in enumerate(batches):
         if ctx is not None:
             await ctx.progress(number / max(len(batches), 1), f"{'Shortening' if shorten else 'Translating'} "
-                               f"{number * BATCH_SIZE + 1}–{number * BATCH_SIZE + len(batch)} of {len(ordered)}")
+                               f"{number * BATCH_SIZE + 1}–{number * BATCH_SIZE + len(batch)} of {len(ordered)}")  # noqa: RUF001
         ids = {line.id: f"L{index_of[line.id] + 1}" for line in batch}
         back = {v: k for k, v in ids.items()}
         if shorten:
@@ -425,7 +425,7 @@ async def translate_lines(
                 answers.update(got)
                 for key in wanted:  # the provider answered; any earlier exception no longer applies
                     line_errors.pop(key, None)
-            except Exception as exc:  # noqa: BLE001 - recorded per line
+            except Exception as exc:
                 error = redact_secrets(str(exc) or exc.__class__.__name__)
                 logger.warning("Translation batch failed: %s", error)
                 for key in wanted:
