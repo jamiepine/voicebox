@@ -5,6 +5,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 import soundfile as sf
 from fastmcp import Client
@@ -76,8 +77,12 @@ async def test_dub_tools_are_listed_with_schemas():
     assert listed["voicebox_dub_get_lines"].inputSchema["properties"]["format"]["enum"] == ["json", "srt"]
 
 
-def test_start_refuses_without_consent_or_file(client, talk, tmp_path, monkeypatch):  # noqa: F811
+def test_start_refuses_without_consent_or_file(client, tmp_path, monkeypatch):
     from backend.mcp_server import dub_tools
+
+    monkeypatch.setattr(dub_tools, "request_is_loopback", lambda: True)
+    talk = tmp_path / "talk.wav"
+    sf.write(talk, np.zeros(16000, dtype=np.float32), 16000)
 
     err = _error(client, "voicebox_dub_start", {"path": str(talk), "target_languages": ["es"], "consent": False})
     assert err["code"] == "consent_required"
@@ -136,15 +141,33 @@ def test_mcp_flow_returns_a_playable_mp4(client, talk, tmp_path):  # noqa: F811
                      {"project_id": pid, "format": "mp4", "output_path": str(out)})
     if exported["status"] != "done":
         deadline = time.monotonic() + 120
-        while str(out) not in _call(client, "voicebox_dub_status", {"project_id": pid})["exports"]:
+        while (job := _call(client, "voicebox_dub_status", {"project_id": pid, "job_id": exported["job_id"]})[
+                "requested_job"])["status"] != "done":
+            assert job["status"] in ("queued", "running"), job
             assert time.monotonic() < deadline
             time.sleep(0.1)
     assert exported["path"] == str(out)
     assert out.is_file()
     assert media.video_stream_hash(out) == media.video_stream_hash(talk)
-    assert str(out) in _call(client, "voicebox_dub_status", {"project_id": pid})["exports"]
+    assert str(out) in [e["path"] for e in _call(client, "voicebox_dub_status", {"project_id": pid})["exports"]]
 
     err = _error(client, "voicebox_dub_export", {"project_id": pid, "format": "mp4", "output_path": str(out)})
     assert err["code"] == "exists"
-    srt_out = _call(client, "voicebox_dub_export", {"project_id": pid, "format": "srt"})
+    srt_out = _call(client, "voicebox_dub_export", {"project_id": pid, "format": "srt", "language": "ES"})
     assert Path(srt_out["path"]).read_text(encoding="utf-8").startswith("1\n")
+    assert srt_out["path"] in [e["path"] for e in _call(client, "voicebox_dub_status", {"project_id": pid})["exports"]]
+    err = _error(client, "voicebox_dub_get_lines", {"project_id": pid, "language": "es", "format": "srt",
+                                                    "only_issues": True})
+    assert err["code"] == "invalid_request"
+
+
+def test_language_matches_regional_tags_and_returns_the_stored_spelling():
+    from types import SimpleNamespace
+
+    from backend.mcp_server.dub_tools import _language
+
+    project = SimpleNamespace(target_languages=["pt-BR", "es"])
+    assert _language(project, "pt-br") == "pt-BR"
+    assert _language(project, "PT_BR") == "pt-BR"
+    with pytest.raises(ToolError):
+        _language(project, "pt")

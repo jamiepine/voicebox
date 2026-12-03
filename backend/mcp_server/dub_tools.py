@@ -15,8 +15,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastmcp import FastMCP
+from sqlalchemy.orm import Session
 
-from ..database import DubJob, get_db
+from ..database import DubExport, DubJob, DubProject, get_db
+from ..database import session as db_session
 from .agent_tools import tool_error
 from .context import request_is_loopback
 from .resolve import resolve_profile
@@ -32,7 +34,7 @@ def _err(exc) -> Exception:
     return tool_error(str(exc), code=getattr(exc, "code", "dub_error"))
 
 
-def _project(db, project_id: str):
+def _project(db: Session, project_id: str) -> DubProject:
     from ..services.dub import projects
     from ..services.dub.projects import ProjectError
 
@@ -42,7 +44,8 @@ def _project(db, project_id: str):
         raise tool_error(str(exc), code=exc.code, param="project_id") from exc
 
 
-def _language(project, language: str | None) -> str:
+def _language(project: DubProject, language: str | None) -> str:
+    """The project's own spelling of ``language`` (tags match case-insensitively, so pt-br finds pt-BR)."""
     targets = list(project.target_languages or [])
     if language is None:
         if len(targets) == 1:
@@ -52,18 +55,19 @@ def _language(project, language: str | None) -> str:
             code="language_required",
             param="language",
         )
-    language = language.strip().lower()
-    if language not in targets:
-        raise tool_error(
-            f"'{language}' isn't a target of this project. Targets: {', '.join(targets)}.",
-            code="unknown_language",
-            param="language",
-        )
-    return language
+    wanted = language.strip().lower().replace("_", "-")
+    for target in targets:
+        if target.lower() == wanted:
+            return target
+    raise tool_error(
+        f"'{language}' isn't a target of this project. Targets: {', '.join(targets)}.",
+        code="unknown_language",
+        param="language",
+    )
 
 
-def _readiness(project=None) -> list[dict[str, str]]:
-    """Problems that stop or degrade a dub, each with a fix hint."""
+def _readiness(project: DubProject | None = None) -> list[dict[str, str]]:
+    """Problems that stop or degrade a dub, each with a fix hint. Touches disk: call it in a thread."""
     from ..routes.dub import _whisper_status
     from ..services.dub import models as dub_models, translate
     from ..utils import media
@@ -115,8 +119,9 @@ def _duration(path: Path) -> float | None:
         return None
 
 
-def _status_payload(db, project) -> dict[str, Any]:
-    from ..services.dub import projects
+def _status_payload(db: Session, project: DubProject, job_id: str | None = None) -> dict[str, Any]:
+    """Blocking (readiness scans model caches): run it in a thread with its own session."""
+    from ..services.dub import jobs, projects
 
     payload = projects.project_payload(db, project, detail=True)
     job = payload["active_job"] or payload["last_job"]
@@ -129,8 +134,16 @@ def _status_payload(db, project) -> dict[str, Any]:
             "issue_count": summary["issue_count"],
             "mixed": summary["mixed"],
         }
-    exports = [j["result"]["path"] for j in payload["jobs"]
-               if j["kind"] == "export" and j["status"] == "done" and (j.get("result") or {}).get("path")]
+    records = (db.query(DubExport).filter(DubExport.project_id == project.id)
+               .order_by(DubExport.created_at.desc()).all())
+    exports = [{"path": r.path, "format": r.format, "languages": r.languages, "job_id": r.job_id} for r in records]
+    asked = None
+    if job_id is not None:
+        found = db.get(DubJob, job_id)
+        if found is None or found.project_id != project.id:
+            raise tool_error(f"No job {job_id} in this project.", code="not_found", param="job_id")
+        asked = {k: v for k, v in jobs.job_payload(found).items()
+                 if k in ("id", "kind", "status", "language", "message", "error", "error_code", "result")}
     return {
         "project_id": project.id,
         "name": project.name,
@@ -145,7 +158,16 @@ def _status_payload(db, project) -> dict[str, Any]:
         "warnings": payload["warnings"],
         "readiness": _readiness(project),
         "exports": exports,
+        **({"requested_job": asked} if asked is not None else {}),
     }
+
+
+def _status_in_worker(project_id: str, job_id: str | None) -> dict[str, Any]:
+    db = db_session.SessionLocal()
+    try:
+        return _status_payload(db, _project(db, project_id), job_id)
+    finally:
+        db.close()
 
 
 def register_dub_tools(mcp: FastMCP) -> None:
@@ -173,7 +195,7 @@ def register_dub_tools(mcp: FastMCP) -> None:
         voice: str = "clone",
         auto_generate: bool = False,
     ) -> dict[str, Any]:
-        from ..services.dub import projects
+        from ..routes.dub import create_and_enqueue
         from ..services.dub.projects import ProjectError
         from ..services.dub.schemas import DubOptions, DubProjectCreate
 
@@ -205,52 +227,62 @@ def register_dub_tools(mcp: FastMCP) -> None:
                         param="voice",
                     )
                 options.update(voice="library", voice_profile_id=profile.id)
-            try:
-                body = DubProjectCreate(
-                    path=str(source),
-                    source_language=source_language,
-                    target_languages=target_languages,
-                    options=DubOptions(**options),
-                    consent=True,
-                    auto_generate=auto_generate,
-                )
-                project, job = projects.create_project(db, body)
-            except ProjectError as exc:
-                raise _err(exc) from exc
-            except ValueError as exc:
-                raise tool_error(str(exc), code="invalid_request") from exc
-            duration = (project.media_info or {}).get("duration") or await asyncio.to_thread(_duration, source)
-            return {
-                "project_id": project.id,
-                "job_id": job.id,
-                "expected_stages": list(job.steps or []),
-                "estimate_seconds": _estimate_seconds(duration, len(project.target_languages or []), auto_generate),
-                "duration": duration,
-                "readiness": _readiness(project),
-            }
         finally:
             db.close()
+        try:
+            body = DubProjectCreate(
+                path=str(source),
+                source_language=source_language,
+                target_languages=target_languages,
+                options=DubOptions(**options),
+                consent=True,
+                auto_generate=auto_generate,
+            )
+            # The same path as POST /dub/projects: created off the event loop, then queued.
+            payload, job = await create_and_enqueue(body)
+        except ProjectError as exc:
+            raise _err(exc) from exc
+        except ValueError as exc:
+            raise tool_error(str(exc), code="invalid_request") from exc
+        targets = payload.get("target_languages") or target_languages
+        duration = (payload.get("media_info") or {}).get("duration") or await asyncio.to_thread(_duration, source)
+        estimate = await asyncio.to_thread(_estimate_seconds, duration, len(targets), auto_generate)
+        project_id = payload["id"]
+
+        def readiness() -> list[dict[str, str]]:
+            db = db_session.SessionLocal()
+            try:
+                return _readiness(db.get(DubProject, project_id))
+            finally:
+                db.close()
+
+        return {
+            "project_id": project_id,
+            "job_id": job.id,
+            "expected_stages": list(job.steps or []),
+            "estimate_seconds": estimate,
+            "duration": duration,
+            "readiness": await asyncio.to_thread(readiness),
+        }
 
     @mcp.tool(
         name="voicebox_dub_status",
         description=(
             "State of a dub project: the stage running now and its progress, each language's "
-            "translation, takes and issues, readiness problems with a fix hint, and exported file paths."
+            "translation, takes and issues, readiness problems with a fix hint, and every exported file. "
+            "Pass the `job_id` voicebox_dub_export returned to get that job as `requested_job`; its file is "
+            "ready when that job's status is \"done\"."
         ),
     )
-    async def voicebox_dub_status(project_id: str) -> dict[str, Any]:
-        db = next(get_db())
-        try:
-            return _status_payload(db, _project(db, project_id))
-        finally:
-            db.close()
+    async def voicebox_dub_status(project_id: str, job_id: str | None = None) -> dict[str, Any]:
+        return await asyncio.to_thread(_status_in_worker, project_id, job_id)
 
     @mcp.tool(
         name="voicebox_dub_get_lines",
         description=(
             "The project's lines: timing, source text and, for `language`, the translation, take and fit "
             "state with any issues. `format` \"srt\" returns subtitles instead. "
-            "`only_issues` keeps the lines that need attention."
+            "`only_issues` keeps the lines that need attention (JSON only)."
         ),
     )
     async def voicebox_dub_get_lines(
@@ -263,6 +295,9 @@ def register_dub_tools(mcp: FastMCP) -> None:
         from ..services.dub.export import render_text
         from ..services.dub.projects import ProjectError
 
+        if format == "srt" and only_issues:
+            raise tool_error("`only_issues` works with format \"json\"; SRT always covers every line.",
+                             code="invalid_request", param="only_issues")
         db = next(get_db())
         try:
             project = _project(db, project_id)
@@ -308,13 +343,28 @@ def register_dub_tools(mcp: FastMCP) -> None:
         try:
             project = _project(db, project_id)
             lang = _language(project, language)
-            try:
-                if format in dub_export.TEXT_FORMATS:
-                    record = dub_export.export_text(
-                        db, project, language=lang, fmt=format, text="target", speaker_prefix=False,
-                        output_path=output_path, overwrite=overwrite,
+        finally:
+            db.close()
+        if format in dub_export.TEXT_FORMATS:
+            def write_text() -> DubExport:
+                worker_db = db_session.SessionLocal()
+                try:
+                    return dub_export.export_text(
+                        worker_db, worker_db.get(DubProject, project_id), language=lang, fmt=format, text="target",
+                        speaker_prefix=False, output_path=output_path, overwrite=overwrite,
                     )
-                    return {"status": "done", "path": record.path, "size": record.size}
+                finally:
+                    worker_db.close()
+
+            try:
+                record = await asyncio.to_thread(write_text)
+            except ProjectError as exc:
+                raise _err(exc) from exc
+            return {"status": "done", "path": record.path, "size": record.size}
+        db = next(get_db())
+        try:
+            project = _project(db, project_id)
+            try:
                 if format == "mp4" and not (project.media_info or {}).get("video"):
                     raise ProjectError("This project has no video; export WAV instead.", code="no_video")
                 dest = dub_export.resolve_destination(project, lang, format, output_path, overwrite)
@@ -332,14 +382,18 @@ def register_dub_tools(mcp: FastMCP) -> None:
         while True:
             db = next(get_db())
             try:
-                job = jobs.job_payload(db.get(DubJob, job_id))
+                row = db.get(DubJob, job_id)
+                job = jobs.job_payload(row) if row is not None else None
             finally:
                 db.close()
+            if job is None:
+                raise tool_error("The export was cancelled: its project was deleted.", code="export_cancelled")
             if job["status"] == "done":
                 return {"status": "done", "path": (job["result"] or {}).get("path", str(dest)), "job_id": job_id}
             if job["status"] in ("failed", "cancelled", "interrupted"):
                 raise tool_error(job["error"] or f"Export {job['status']}.", code=job["error_code"] or "export_failed")
             if loop.time() >= deadline:
                 return {"status": job["status"], "path": str(dest), "job_id": job_id,
-                        "hint": "Still rendering; poll voicebox_dub_status until its exports list this path."}
+                        "hint": "Still rendering. Call voicebox_dub_status with this job_id until requested_job.status "
+                                "is \"done\" (the file is ready) or \"failed\"."}
             await asyncio.sleep(0.5)
