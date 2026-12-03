@@ -24,8 +24,12 @@ from ..services.dub.schemas import (
     DubLinesPatch,
     DubProjectCreate,
     DubProjectPatch,
+    ExportRequest,
+    GenerateRequest,
     PasteRequest,
+    SaveVoiceRequest,
     ShortenRequest,
+    SpeakerPatch,
     SubtitleImport,
     TranslateRequest,
 )
@@ -190,9 +194,22 @@ async def delete_project(project_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/projects/{project_id}/lines")
-async def get_lines(project_id: str, lang: str | None = None, db: Session = Depends(get_db)):
+async def get_lines(project_id: str, lang: str | None = None, only_issues: bool = False,
+                    format: str = "json", db: Session = Depends(get_db)):  # noqa: A002
+    """Lines with their translation, take and fit state. ``format=srt`` or ``vtt`` renders subtitles."""
     project = _project_or_404(db, project_id)
-    return {"language": lang, "lines": projects.lines_payload(db, project, lang)}
+    if format in ("srt", "vtt"):
+        from fastapi.responses import Response
+
+        from ..services.dub.export import render_text
+        from ..utils.transcript import SUBTITLE_MEDIA_TYPES
+
+        try:
+            body = render_text(db, project, lang, format, "target" if lang else "source")
+        except ProjectError as exc:
+            _raise(exc)
+        return Response(body, media_type=SUBTITLE_MEDIA_TYPES[format])
+    return {"language": lang, "lines": projects.lines_payload(db, project, lang, only_issues=only_issues)}
 
 
 @router.patch("/projects/{project_id}/lines")
@@ -268,11 +285,162 @@ async def paste_translation(project_id: str, body: PasteRequest, db: Session = D
     return translate.apply_paste(db, project, language, body.text)
 
 
-@router.get("/projects/{project_id}/media/{kind}")
-async def get_media(project_id: str, kind: str, db: Session = Depends(get_db)):
-    """Project media for the player. Supports HTTP range requests."""
+@router.post("/projects/{project_id}/generate", response_model=DubJobResponse)
+async def generate_dub(project_id: str, body: GenerateRequest, db: Session = Depends(get_db)):
+    """Voice stale lines (or ``line_ids``), fit them and refresh the mix. Returns the job."""
+    from ..services.dub import pipeline
+
     project = _project_or_404(db, project_id)
-    path = projects.media_file(project, kind)
+    try:
+        language = _target_language(project, body.language)
+    except ProjectError as exc:
+        _raise(exc)
+    params = {"scope": body.scope, "line_ids": body.line_ids}
+    return jobs.job_payload(jobs.submit(db, project.id, "generate", pipeline.generate_steps(), language=language,
+                                        params=params))
+
+
+@router.get("/projects/{project_id}/plan")
+async def plan_dub(project_id: str, lang: str, db: Session = Depends(get_db)):
+    """Dry run of Generate: which lines would be voiced, which reused, and open issues."""
+    from ..services.dub import generate
+
+    project = _project_or_404(db, project_id)
+    try:
+        language = _target_language(project, lang)
+    except ProjectError as exc:
+        _raise(exc)
+    to_make = generate.lines_to_generate(db, project, language, "stale")
+    summary = projects.language_summary(db, project, language)
+    return {
+        "language": language,
+        "generate": len(to_make),
+        "line_ids": [line.id for line in to_make],
+        "reuse": summary["takes"]["ready"],
+        "issues": summary["issues"],
+    }
+
+
+@router.post("/projects/{project_id}/export")
+async def export_dub(project_id: str, body: ExportRequest, db: Session = Depends(get_db)):
+    """Export MP4/WAV (as a job) or SRT/VTT/TXT (written at once)."""
+    from ..services.dub import export as dub_export
+
+    project = _project_or_404(db, project_id)
+    try:
+        language = body.language
+        if body.text != "source" or body.format in dub_export.MEDIA_FORMATS:
+            if not (body.original_only and body.format == "mp4"):
+                language = _target_language(project, body.language)
+        if body.format in dub_export.TEXT_FORMATS:
+            record = dub_export.export_text(
+                db, project, language=language, fmt=body.format, text=body.text,
+                speaker_prefix=body.speaker_prefix, output_path=body.output_path, overwrite=body.overwrite,
+            )
+            return {"export": _export_payload(record), "job": None}
+        if body.original_only and body.format != "mp4":
+            raise ProjectError("Only MP4 can be exported with the original audio alone.", code="bad_option")
+        if body.format == "mp4" and not (project.media_info or {}).get("video"):
+            raise ProjectError("This project has no video; export WAV instead.", code="no_video")
+        dest = dub_export.resolve_destination(project, language, body.format, body.output_path, body.overwrite)
+    except ProjectError as exc:
+        _raise(exc)
+    steps = ["export"] if body.original_only else ["fit", "export"]
+    params = {**body.model_dump(), "path": str(dest)}
+    job = jobs.submit(db, project.id, "export", steps, language=language, params=params)
+    return {"export": None, "job": jobs.job_payload(job)}
+
+
+def _export_payload(record) -> dict:
+    return {
+        "id": record.id,
+        "project_id": record.project_id,
+        "format": record.format,
+        "languages": record.languages,
+        "path": record.path,
+        "size": record.size,
+        "created_at": record.created_at,
+        "url": f"/dub/exports/{record.id}/file",
+    }
+
+
+@router.get("/exports/{export_id}")
+async def get_export(export_id: str, db: Session = Depends(get_db)):
+    from ..database import DubExport
+
+    record = db.get(DubExport, export_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Export not found")
+    return _export_payload(record)
+
+
+@router.get("/exports/{export_id}/file")
+async def download_export(export_id: str, db: Session = Depends(get_db)):
+    """The exported file, always as an attachment."""
+    from ..services.dub import export as dub_export
+
+    path = dub_export.export_file(db, export_id)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Export file not found")
+    return FileResponse(path, filename=path.name, media_type="application/octet-stream",
+                        headers={"X-Content-Type-Options": "nosniff"},
+                        content_disposition_type="attachment")
+
+
+@router.get("/projects/{project_id}/speakers")
+async def list_speakers(project_id: str, db: Session = Depends(get_db)):
+    _project_or_404(db, project_id)
+    return {"speakers": [projects.speaker_payload(s) for s in projects.speakers_of(db, project_id)]}
+
+
+@router.patch("/projects/{project_id}/speakers/{speaker_id}")
+async def update_speaker(project_id: str, speaker_id: str, body: SpeakerPatch, db: Session = Depends(get_db)):
+    from ..database import DubSpeaker, VoiceProfile
+
+    _project_or_404(db, project_id)
+    speaker = db.get(DubSpeaker, speaker_id)
+    if speaker is None or speaker.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Speaker not found")
+    if body.name is not None:
+        speaker.name = body.name.strip()
+    if body.profile_id is not None:
+        if db.get(VoiceProfile, body.profile_id) is None:
+            raise HTTPException(status_code=404, detail="Voice not found")
+        speaker.profile_id = body.profile_id
+    if body.voice_mode is not None:
+        if body.voice_mode == "library" and not speaker.profile_id:
+            raise HTTPException(status_code=400, detail="Pick a voice from your library first.")
+        speaker.voice_mode = body.voice_mode
+    if body.gain_db is not None:
+        speaker.gain_db = body.gain_db
+    db.commit()
+    return projects.speaker_payload(speaker)
+
+
+@router.post("/projects/{project_id}/speakers/{speaker_id}/save-voice")
+async def save_speaker_voice(project_id: str, speaker_id: str, body: SaveVoiceRequest, db: Session = Depends(get_db)):
+    """Promote the speaker's clone to a normal profile in the Voices list."""
+    from ..database import DubSpeaker
+    from ..services.dub import voice
+
+    project = _project_or_404(db, project_id)
+    speaker = db.get(DubSpeaker, speaker_id)
+    if speaker is None or speaker.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Speaker not found")
+    try:
+        profile = await voice.save_as_voice(db, project, speaker, body.name.strip())
+    except ProjectError as exc:
+        _raise(exc)
+    return {"profile_id": profile.id, "name": profile.name, "speaker": projects.speaker_payload(speaker)}
+
+
+@router.get("/projects/{project_id}/media/{kind}")
+async def get_media(project_id: str, kind: str, lang: str | None = None, line: str | None = None,
+                    db: Session = Depends(get_db)):
+    """Project media for the player (source, proxy, thumbnail, vocals, background,
+    mix?lang=, take?lang=&line=). Supports HTTP range requests."""
+    project = _project_or_404(db, project_id)
+    path = projects.media_file(project, kind, lang, line)
     if path is None:
         raise HTTPException(status_code=404, detail=f"No {kind} media for this project")
     return FileResponse(

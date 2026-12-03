@@ -12,7 +12,7 @@ from .utils.capture_chords import (
     default_toggle_to_talk_chord,
 )
 
-GenerationSource = Literal["mcp", "rest", "manual", "import", "personality_speak"]
+GenerationSource = Literal["mcp", "rest", "manual", "import", "personality_speak", "dub"]
 
 
 class VoiceProfileCreate(BaseModel):

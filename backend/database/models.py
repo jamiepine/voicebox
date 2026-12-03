@@ -43,6 +43,9 @@ class VoiceProfile(Base):
     # says and how, orthogonal to how it sounds (handled by the preset /
     # cloning metadata above).
     personality = Column(Text, nullable=True)
+    # Set on a voice cloned by a dub project; such profiles stay out of the
+    # Voices list until the user saves them as a voice.
+    dub_project_id = Column(String, nullable=True, index=True)
 
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))

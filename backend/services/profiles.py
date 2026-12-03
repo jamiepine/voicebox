@@ -365,7 +365,12 @@ async def list_profiles(db: Session) -> list[VoiceProfileResponse]:
     Returns:
         List of profiles
     """
-    profiles = db.query(DBVoiceProfile).order_by(DBVoiceProfile.created_at.desc()).all()
+    profiles = (
+        db.query(DBVoiceProfile)
+        .filter(DBVoiceProfile.dub_project_id.is_(None))
+        .order_by(DBVoiceProfile.created_at.desc())
+        .all()
+    )
 
     if not profiles:
         return []

@@ -75,7 +75,13 @@ def list_voices(db: Session) -> list[dict[str, Any]]:
     from . import profiles as profiles_service
 
     entries: list[dict[str, Any]] = []
-    for profile in db.query(DBVoiceProfile).order_by(DBVoiceProfile.created_at.desc()).all():
+    rows = (
+        db.query(DBVoiceProfile)
+        .filter(DBVoiceProfile.dub_project_id.is_(None))
+        .order_by(DBVoiceProfile.created_at.desc())
+        .all()
+    )
+    for profile in rows:
         entries.append(
             {
                 "id": profile.id,

@@ -162,6 +162,9 @@ def _migrate_profiles(engine, inspector, tables: set[str]) -> None:
         _add_column(engine, "profiles", "default_engine VARCHAR", "default_engine")
     if "personality" not in columns:
         _add_column(engine, "profiles", "personality TEXT", "personality")
+    # Dubbing clones are hidden from the Voices list until saved — v0.8.1
+    if "dub_project_id" not in columns:
+        _add_column(engine, "profiles", "dub_project_id VARCHAR", "dub_project_id")
 
 
 def _migrate_generations(engine, inspector, tables: set[str]) -> None:

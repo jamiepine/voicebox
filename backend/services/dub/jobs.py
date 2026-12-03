@@ -71,11 +71,19 @@ def stage(name: str, label: str):
     return decorator
 
 
-def stage_label(name: str | None) -> str | None:
-    if name is None:
+def split_step(step: str) -> tuple[str, str | None]:
+    """``"generate@es"`` -> ``("generate", "es")``: a step can carry its own language."""
+    name, _, language = step.partition("@")
+    return name, language or None
+
+
+def stage_label(step: str | None) -> str | None:
+    if step is None:
         return None
+    name, language = split_step(step)
     registered = _STAGES.get(name)
-    return registered.label if registered else name
+    label = registered.label if registered else name
+    return f"{label} ({language})" if language else label
 
 
 def registered_stages() -> list[str]:
@@ -89,7 +97,7 @@ class JobContext:
         self.job_id = job.id
         self.project_id = job.project_id
         self.kind = job.kind
-        self.language = job.language
+        self.language = split_step(job.steps[step_index])[1] or job.language
         self.params = dict(job.params or {})
         self.steps = list(job.steps or [])
         self.step_index = step_index
@@ -193,7 +201,7 @@ def submit(
     params: dict | None = None,
 ) -> DubJob:
     """Create a queued job and hand it to the worker."""
-    unknown = [s for s in steps if s not in _STAGES]
+    unknown = [s for s in steps if split_step(s)[0] not in _STAGES]
     if unknown:
         raise ValueError(f"Unknown dub stage(s): {', '.join(unknown)}")
     job = DubJob(
@@ -301,7 +309,7 @@ async def _run_job(job_id: str) -> None:
             job.message = stage_label(name)
             db.commit()
             await ctx.progress(0.0, stage_label(name), force=True)
-            await _STAGES[name].fn(ctx)
+            await _STAGES[split_step(name)[0]].fn(ctx)
             db.expire_all()
             job = db.get(DubJob, job_id)
             job.done_steps = [*(job.done_steps or []), name]
