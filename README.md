@@ -116,7 +116,7 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 - **Voice personalities** — attach a free-form persona to any voice profile, then Compose, Rewrite, or Respond via a bundled local LLM — agents can invoke the same modes over MCP
 - **API-first** — REST API plus a built-in MCP server for integrating voice I/O into your own apps and agents
 - **Native performance** — built with Tauri (Rust), not Electron
-- **Runs everywhere** — macOS (MLX/Metal), Windows (CUDA), Linux, AMD ROCm, Intel Arc, Docker
+- **Runs everywhere** — macOS (MLX/Metal), Windows (CUDA), Linux (CUDA or ROCm), Docker. Installers ship CPU, CUDA and Linux ROCm; Intel Arc works only from source with an XPU build of PyTorch
 
 ---
 
@@ -311,7 +311,7 @@ Use cases: agent dev loops (dictate a question, hear the answer in a cloned voic
 | Linux (NVIDIA)           | PyTorch (CUDA) | Auto-downloads native Linux CUDA binary from within the app |
 | Linux (AMD)              | PyTorch (ROCm) | Downloads native Linux ROCm binary in-app; auto-configures HSA_OVERRIDE_GFX_VERSION |
 | Windows (any GPU)        | DirectML       | Universal Windows GPU support                  |
-| Intel Arc                | IPEX/XPU       | Intel discrete GPU acceleration                |
+| Intel Arc                | PyTorch (XPU)  | From source only, with an XPU build of PyTorch; the installers do not include it |
 | Any                      | CPU            | Works everywhere, just slower                  |
 
 ---

@@ -166,13 +166,10 @@ def get_torch_device(
         return "cuda"
 
     if allow_xpu and wanted("xpu"):
-        try:
-            import intel_extension_for_pytorch  # noqa: F401
+        from ..utils.platform_detect import xpu_available
 
-            if hasattr(torch, "xpu") and torch.xpu.is_available() and usable("xpu"):
-                return "xpu"
-        except ImportError:
-            pass
+        if xpu_available() and usable("xpu"):
+            return "xpu"
 
     if allow_directml and wanted("directml"):
         try:
