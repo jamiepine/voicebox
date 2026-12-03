@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: f0000719dd8317c696d56c2199975cc5ca616cda7ad4079c2cca1b74f8b25726 -->
+<!-- inputs-sha256: 3d2846d779535317c6f0857500fe6659044778370354b85f73e949705f0fb107 -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -39,7 +39,7 @@ The exact source of these components is attached to each GitHub release as
 
 **Rust:** cssparser 0.29.6 (MPL-2.0), cssparser-macros 0.6.1 (MPL-2.0), dtoa-short 0.3.5 (MPL-2.0), option-ext 0.2.0 (MPL-2.0), r-efi 5.3.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), r-efi 6.0.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), selectors 0.24.0 (MPL-2.0), symphonia 0.5.5 (MPL-2.0), symphonia-bundle-flac 0.5.5 (MPL-2.0), symphonia-bundle-mp3 0.5.5 (MPL-2.0), symphonia-codec-aac 0.5.5 (MPL-2.0), symphonia-codec-adpcm 0.5.5 (MPL-2.0), symphonia-codec-alac 0.5.5 (MPL-2.0), symphonia-codec-pcm 0.5.5 (MPL-2.0), symphonia-codec-vorbis 0.5.5 (MPL-2.0), symphonia-core 0.5.5 (MPL-2.0), symphonia-format-caf 0.5.5 (MPL-2.0), symphonia-format-isomp4 0.5.5 (MPL-2.0), symphonia-format-mkv 0.5.5 (MPL-2.0), symphonia-format-ogg 0.5.5 (MPL-2.0), symphonia-format-riff 0.5.5 (MPL-2.0), symphonia-metadata 0.5.5 (MPL-2.0), symphonia-utils-xiph 0.5.5 (MPL-2.0)
 
-## Python sidecar (234 packages)
+## Python sidecar (235 packages)
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
@@ -205,6 +205,7 @@ The exact source of these components is attached to each GitHub release as
 | python-discovery | 1.9.9 | MIT | https://github.com/tox-dev/python-discovery |
 | python-dotenv | 1.2.4 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
 | python-multipart | 0.0.34 | Apache-2.0 | https://github.com/Kludex/python-multipart |
+| python-stretch | 0.3.1 | MIT License | https://github.com/gregogiudici/python-stretch |
 | pytz | 2026.6 | MIT; MIT License | http://pythonhosted.org/pytz |
 | PyYAML | 6.0.4 | MIT; MIT License | https://pyyaml.org/ |
 | qwen-tts | 0.1.1 | Apache-2.0 | https://github.com/Qwen/Qwen3-TTS |
