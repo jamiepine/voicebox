@@ -100,7 +100,7 @@ def _self_test_runtimes():
     def check(name, fn):
         try:
             report[name] = fn()
-        except Exception as e:  # noqa: BLE001 - every failure is reported
+        except Exception as e:  # every failure is reported
             report[name] = {"error": f"{type(e).__name__}: {e}"}
             report["ok"] = False
 

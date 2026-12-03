@@ -32,7 +32,7 @@ def _calls(hook_name):
 
 
 @pytest.mark.parametrize(
-    "hook_name, package",
+    ("hook_name", "package"),
     [("hook-onnxruntime.py", "onnxruntime"), ("hook-python_stretch.py", "python_stretch")],
 )
 def test_hook_collects_native_libs_and_delvewheel_dir(hook_name, package):
