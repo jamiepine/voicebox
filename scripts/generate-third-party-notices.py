@@ -18,6 +18,7 @@ Usage:
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import shutil
@@ -76,12 +77,26 @@ APPLE_SILICON_PACKAGES = [
 ]
 
 
+def ffmpeg_components():
+    """The desktop app's FFmpeg sidecars, from the pins in scripts/fetch_ffmpeg.py."""
+    spec = importlib.util.spec_from_file_location("fetch_ffmpeg", ROOT / "scripts" / "fetch_ffmpeg.py")
+    pins = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pins)
+    return [
+        ("FFmpeg (ffmpeg, ffprobe)", pins.FFMPEG_SOURCE_VERSION, "LGPL-2.1-or-later", pins.FFMPEG_SOURCE_URL),
+        ("LAME (MP3 export)", pins.LAME_VERSION, "LGPL-2.0-or-later", pins.LAME_SOURCE_URL),
+        ("zlib (Windows build only)", pins.ZLIB_VERSION, "Zlib", pins.ZLIB_SOURCE_URL),
+        ("libvpx (Linux build only)", pins.LIBVPX_VERSION, "BSD-3-Clause", pins.LIBVPX_SOURCE_URL),
+    ]
+
+
 def inputs_hash() -> str:
     digest = hashlib.sha256()
     for name in INPUT_FILES:
         path = ROOT / name
         digest.update(name.encode())
         digest.update(path.read_bytes().replace(b"\r\n", b"\n") if path.exists() else b"-")
+    digest.update(repr(ffmpeg_components()).encode())
     return digest.hexdigest()
 
 
@@ -175,6 +190,19 @@ def copyleft_list(rows):
     return [r for r in rows if COPYLEFT.search(r[2])]
 
 
+def ffmpeg_section() -> list[str]:
+    return [
+        "## FFmpeg sidecars in the desktop app",
+        "",
+        "The desktop installers ship `ffmpeg` and `ffprobe` as separate executables, built",
+        "from source with an LGPL configuration (no `--enable-gpl`, no `--enable-nonfree`).",
+        "`FFMPEG-NOTICE.txt`, installed next to them, records the exact configure line.",
+        "",
+        table(ffmpeg_components()),
+        "",
+    ]
+
+
 def render() -> str:
     py, js, rs = python_packages(), js_packages(), rust_packages()
     out = [
@@ -217,6 +245,9 @@ def render() -> str:
         "The exact source of these components is attached to each GitHub release as",
         "`gpl-sources-<version>.tar.gz`.",
         "",
+    ]
+    out += ffmpeg_section()
+    out += [
         "## Other copyleft and weak-copyleft packages",
         "",
     ]

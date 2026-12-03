@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: 3d2846d779535317c6f0857500fe6659044778370354b85f73e949705f0fb107 -->
+<!-- inputs-sha256: 15d48716001d025dad12bc346b35716ddd502d23427e93772a29ac9b3774f63f -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -30,6 +30,19 @@ wheel; follow the link in the Source column to read them.
 
 The exact source of these components is attached to each GitHub release as
 `gpl-sources-<version>.tar.gz`.
+
+## FFmpeg sidecars in the desktop app
+
+The desktop installers ship `ffmpeg` and `ffprobe` as separate executables, built
+from source with an LGPL configuration (no `--enable-gpl`, no `--enable-nonfree`).
+`FFMPEG-NOTICE.txt`, installed next to them, records the exact configure line.
+
+| Package | Version | Licence | Source |
+| --- | --- | --- | --- |
+| FFmpeg (ffmpeg, ffprobe) | 8.1.4 | LGPL-2.1-or-later | https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz |
+| LAME (MP3 export) | 3.100 | LGPL-2.0-or-later | https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz |
+| zlib (Windows build only) | 1.3.1 | Zlib | https://zlib.net/fossils/zlib-1.3.1.tar.gz |
+| libvpx (Linux build only) | 1.17.0 | BSD-3-Clause | https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.tar.gz |
 
 ## Other copyleft and weak-copyleft packages
 
