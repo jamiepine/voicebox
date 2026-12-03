@@ -247,7 +247,8 @@ def build_zlib(triple, work, cache_dir, prefix, jobs):
     return (src_dir / "LICENSE").read_text(errors="replace")
 
 
-def build_libvpx(triple, work, cache_dir, prefix, jobs):
+def build_libvpx(triple: str, work: Path, cache_dir: Path, prefix: Path, jobs: int) -> str:
+    """Build static libvpx into ``prefix``; returns its LICENSE and PATENTS text."""
     tarball = download(LIBVPX_SOURCE_URL, cache_dir / f"libvpx-{LIBVPX_VERSION}.tar.gz", sha256=LIBVPX_SOURCE_SHA256)
     with tarfile.open(tarball) as tf:
         tf.extractall(work, filter="data")
@@ -549,7 +550,8 @@ def main():
     if method == "source":
         build_key = hashlib.sha256(
             json.dumps(
-                [FFMPEG_SOURCE_VERSION, LAME_VERSION, ZLIB_VERSION, triple, source_configure_flags(triple)]
+                [FFMPEG_SOURCE_VERSION, LAME_VERSION, ZLIB_VERSION, LIBVPX_VERSION, LIBVPX_SOURCE_SHA256, triple,
+                 source_configure_flags(triple)]
             ).encode()
         ).hexdigest()[:16]
         built_cache = cache_dir / "built" / f"{triple}-{build_key}"
