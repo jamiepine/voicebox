@@ -154,7 +154,7 @@ async def synthesize(ctx: JobContext, db: Session, project: DubProject, line: Du
             return
         audio_path = config.resolve_storage_path(gen.audio_path)
         audio, sr = await asyncio.to_thread(sf.read, str(audio_path), dtype="float32", always_2d=True)
-        trimmed = fit.trim_silence(audio.mean(axis=1), sr)
+        trimmed = fit.tidy(audio.mean(axis=1), sr)
         duration = len(trimmed) / sr
         if attempt == 0 and slot > 0 and duration > RUNAWAY_FACTOR * slot and duration > 3.0:
             logger.info("Take for line %s ran %.1fs for a %.1fs slot; retrying once", line.id, duration, slot)
