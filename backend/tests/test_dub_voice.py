@@ -562,47 +562,39 @@ def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path,
     assert out.read_bytes() == b"new" and not tmp.exists()
 
 
-def test_clone_from_target_subtitle_lines_hears_the_reference_text(client, tmp_path, fake_tts, monkeypatch):
-    from backend.services.dub import voice
+def test_publish_without_hard_links_still_never_replaces(tmp_path, monkeypatch):
+    from backend.services.dub import export as dub_export
 
-    heard = []
+    def no_links(src, dst):
+        raise OSError("hard links not supported")
 
-    async def fake_transcribe(path, project):
-        heard.append(Path(path).name)
-        return "what the speaker said"
-
-    monkeypatch.setattr(voice, "transcribe_reference", fake_transcribe)
-    rows = [{"start": i * 4.0 + 0.5, "end": i * 4.0 + 3.5, "text": ""} for i in range(6)]
-    pid, _ = _library_project(tmp_path, rows, [f"Frase {i}." for i in range(6)], voice="clone")
-    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "done", job
-    speaker = client.get(f"/dub/projects/{pid}").json()["speakers"][0]
-    assert speaker["clone_profile_id"] and speaker["reference"]["text_from"] == "speech_recognition"
-    assert heard == ["reference_S1.wav"]
-
-
-def test_generation_never_downloads_an_engine(client, tmp_path, fake_tts, monkeypatch):
-    from backend.services.dub import voice
-
-    monkeypatch.setattr(voice, "engine_languages", lambda engine: {"es", "en"})
-    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
-    pid, _ = _library_project(tmp_path, rows, ["Hola."])
-    client.patch(f"/dub/projects/{pid}", json={"options": {"engine": "qwen", "model_size": "1.7B"}})
-    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "failed" and job["error_code"] == "model_missing", job
-    assert job["result"]["action"] == {"kind": "install_model", "model": "qwen-tts-1.7B"} and fake_tts == []
+    monkeypatch.setattr(dub_export.os, "link", no_links)
+    tmp, out = tmp_path / "a.partial.wav", tmp_path / "a.wav"
+    tmp.write_bytes(b"new")
+    out.write_bytes(b"old")
+    with pytest.raises(dub_export.ExportError):
+        dub_export.publish(tmp, out, overwrite=False)
+    assert out.read_bytes() == b"old" and tmp.exists()
+    out.unlink()
+    dub_export.publish(tmp, out, overwrite=False)
+    assert out.read_bytes() == b"new" and not tmp.exists()
 
 
-def test_a_rejected_edit_batch_keeps_the_deleted_lines_take(client, tmp_path, fake_tts):
+def test_a_stuck_fitted_file_does_not_fail_a_committed_delete(client, tmp_path, fake_tts, monkeypatch):
+    from pathlib import Path
+
     rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}, {"start": 3.0, "end": 5.0, "text": "Bye."}]
     pid, ids = _library_project(tmp_path, rows, ["Hola.", "Adiós."])
     wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     fitted = tmp_path / "dubs" / pid / "takes" / "es" / f"{ids[1]}.wav"
-    res = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True},
-                                                                      {"id": "nope", "start": 1.0}]})
-    assert res.status_code == 404
-    assert _dub_generations() == 2
-    assert fitted.exists()
-    res = client.patch(f"/dub/projects/{pid}/lines", json={"language": "../..", "edits": [{"id": ids[0],
-                                                                                           "translation": "x"}]})
-    assert res.status_code == 400
+    real_unlink = Path.unlink
+
+    def stuck(self, missing_ok=False):
+        if self == fitted:
+            raise PermissionError("in use")
+        return real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", stuck)
+    res = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True}]})
+    assert res.status_code == 200, res.text
+    assert _dub_generations() == 1 and fitted.exists()

@@ -717,7 +717,10 @@ def _purge_doomed_takes(session: Session) -> None:
     finally:
         other.close()
     for path in doomed["files"]:
-        path.unlink(missing_ok=True)
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as exc:  # e.g. a take preview still has it open on Windows
+            logger.warning("Couldn't delete fitted take %s: %s", path, exc)
 
 
 def _delete_takes_and_clones(db: Session, project_id: str, take_ids: list[str]) -> None:
