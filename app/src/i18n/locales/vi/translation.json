@@ -1230,6 +1230,13 @@
       "builtWith": "Xây dựng bằng",
       "buyCoffee": "Mời tôi ly cà phê",
       "license": "Phát hành theo giấy phép <link>MIT</link>"
+    },
+    "search": {
+      "placeholder": "Tìm cài đặt",
+      "label": "Tìm cài đặt",
+      "clear": "Xóa tìm kiếm",
+      "noMatches": "Không có cài đặt nào trên trang này khớp với “{{query}}”.",
+      "otherSections": "Thử mục khác"
     }
   },
   "models": {
@@ -1445,6 +1452,55 @@
       "sttAction": "Phát lại một mẫu",
       "sttRunning": "Đang chép lời…",
       "sttResult": "Đã nghe: “{{text}}”"
+    }
+  },
+  "palette": {
+    "title": "Bảng lệnh",
+    "placeholder": "Tìm hành động, trang, giọng nói và bản thu gần đây…",
+    "empty": "Không có kết quả cho “{{query}}”",
+    "groups": {
+      "actions": "Hành động",
+      "goTo": "Đi tới",
+      "voices": "Giọng nói",
+      "takes": "Bản thu gần đây"
+    },
+    "actions": {
+      "generate": "Tạo giọng nói",
+      "newVoice": "Giọng mới",
+      "describeVoice": "Mô tả một giọng nói",
+      "dictate": "Bắt đầu đọc chính tả",
+      "downloadModel": "Tải xuống một mô hình…",
+      "switchTheme": "Đổi giao diện",
+      "openSettings": "Mở cài đặt",
+      "openLogs": "Mở nhật ký",
+      "shortcuts": "Phím tắt"
+    },
+    "hints": {
+      "themeTo": "Chuyển sang {{theme}}"
+    },
+    "footer": {
+      "navigate": "Di chuyển",
+      "select": "Chọn"
+    }
+  },
+  "shortcuts": {
+    "title": "Phím tắt",
+    "description": "Các phím tắt đang hoạt động trong Voicebox.",
+    "scopes": {
+      "global": "Mọi nơi",
+      "generate": "Tạo",
+      "stories": "Câu chuyện"
+    },
+    "items": {
+      "palette": "Mở bảng lệnh",
+      "settings": "Mở cài đặt",
+      "cheatsheet": "Hiện danh sách này",
+      "close": "Đóng hộp thoại hoặc menu",
+      "playPause": "Phát hoặc tạm dừng bản thu hiện tại",
+      "generate": "Tạo giọng nói từ kịch bản",
+      "splitClip": "Tách đoạn đã chọn",
+      "duplicateClip": "Nhân đôi đoạn đã chọn",
+      "deleteClip": "Xóa đoạn đã chọn"
     }
   }
 }

@@ -1240,6 +1240,13 @@
       "createdBy": "作者",
       "buyCoffee": "コーヒーをおごる",
       "license": "<link>MIT</link> ライセンス"
+    },
+    "search": {
+      "placeholder": "設定を検索",
+      "label": "設定を検索",
+      "clear": "検索をクリア",
+      "noMatches": "このページに「{{query}}」に一致する設定はありません。",
+      "otherSections": "ほかのセクションを試す"
     }
   },
   "models": {
@@ -1450,6 +1457,55 @@
       "sttAction": "サンプルを再生",
       "sttRunning": "文字起こし中…",
       "sttResult": "認識結果: 「{{text}}」"
+    }
+  },
+  "palette": {
+    "title": "コマンドパレット",
+    "placeholder": "操作、ページ、ボイス、最近の音声を検索…",
+    "empty": "「{{query}}」に一致する項目はありません",
+    "groups": {
+      "actions": "操作",
+      "goTo": "移動",
+      "voices": "ボイス",
+      "takes": "最近の音声"
+    },
+    "actions": {
+      "generate": "音声を生成",
+      "newVoice": "新しいボイス",
+      "describeVoice": "ボイスを説明して作成",
+      "dictate": "音声入力を開始",
+      "downloadModel": "モデルをダウンロード…",
+      "switchTheme": "テーマを切り替え",
+      "openSettings": "設定を開く",
+      "openLogs": "ログを開く",
+      "shortcuts": "キーボードショートカット"
+    },
+    "hints": {
+      "themeTo": "{{theme}}に切り替え"
+    },
+    "footer": {
+      "navigate": "移動",
+      "select": "選択"
+    }
+  },
+  "shortcuts": {
+    "title": "キーボードショートカット",
+    "description": "現在 Voicebox で使えるショートカットです。",
+    "scopes": {
+      "global": "どこでも",
+      "generate": "生成",
+      "stories": "ストーリー"
+    },
+    "items": {
+      "palette": "コマンドパレットを開く",
+      "settings": "設定を開く",
+      "cheatsheet": "この一覧を表示",
+      "close": "ダイアログやメニューを閉じる",
+      "playPause": "現在の音声を再生／一時停止",
+      "generate": "スクリプトから音声を生成",
+      "splitClip": "選択中のクリップを分割",
+      "duplicateClip": "選択中のクリップを複製",
+      "deleteClip": "選択中のクリップを削除"
     }
   }
 }

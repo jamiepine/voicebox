@@ -1221,6 +1221,13 @@
       "createdBy": "Criado por",
       "buyCoffee": "Me pague um café",
       "license": "Licenciado sob a <link>MIT</link>"
+    },
+    "search": {
+      "placeholder": "Buscar configurações",
+      "label": "Buscar configurações",
+      "clear": "Limpar busca",
+      "noMatches": "Nenhuma configuração desta página corresponde a “{{query}}”.",
+      "otherSections": "Tente outra seção"
     }
   },
   "models": {
@@ -1431,6 +1438,55 @@
       "sttAction": "Reproduzir uma amostra",
       "sttRunning": "Transcrevendo…",
       "sttResult": "Ouvido: “{{text}}”"
+    }
+  },
+  "palette": {
+    "title": "Paleta de comandos",
+    "placeholder": "Busque ações, páginas, vozes e takes…",
+    "empty": "Nenhum resultado para “{{query}}”",
+    "groups": {
+      "actions": "Ações",
+      "goTo": "Ir para",
+      "voices": "Vozes",
+      "takes": "Takes recentes"
+    },
+    "actions": {
+      "generate": "Gerar fala",
+      "newVoice": "Nova voz",
+      "describeVoice": "Descrever uma voz",
+      "dictate": "Iniciar ditado",
+      "downloadModel": "Baixar um modelo…",
+      "switchTheme": "Alternar tema",
+      "openSettings": "Abrir configurações",
+      "openLogs": "Abrir logs",
+      "shortcuts": "Atalhos de teclado"
+    },
+    "hints": {
+      "themeTo": "Mudar para {{theme}}"
+    },
+    "footer": {
+      "navigate": "Navegar",
+      "select": "Selecionar"
+    }
+  },
+  "shortcuts": {
+    "title": "Atalhos de teclado",
+    "description": "Os atalhos que funcionam agora no Voicebox.",
+    "scopes": {
+      "global": "Em qualquer lugar",
+      "generate": "Gerar",
+      "stories": "Histórias"
+    },
+    "items": {
+      "palette": "Abrir a paleta de comandos",
+      "settings": "Abrir configurações",
+      "cheatsheet": "Mostrar esta lista",
+      "close": "Fechar uma caixa de diálogo ou menu",
+      "playPause": "Reproduzir ou pausar o take atual",
+      "generate": "Gerar fala a partir do roteiro",
+      "splitClip": "Dividir o clipe selecionado",
+      "duplicateClip": "Duplicar o clipe selecionado",
+      "deleteClip": "Excluir o clipe selecionado"
     }
   }
 }

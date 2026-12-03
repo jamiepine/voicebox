@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 
 export type Theme = 'light' | 'dark' | 'system';
 
-function resolveTheme(theme: Theme): 'light' | 'dark' {
+export function resolveTheme(theme: Theme): 'light' | 'dark' {
   if (theme !== 'system') return theme;
   if (typeof window === 'undefined') return 'dark';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -70,6 +70,23 @@ interface UIStore {
   profileFormDraft: ProfileFormDraft | null;
   setProfileFormDraft: (draft: ProfileFormDraft | null) => void;
 
+  // Command palette and keyboard shortcut cheatsheet
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (open: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
+
+  // One-shot requests the palette makes of the screen it navigates to
+  /** Create-voice mode the profile dialog should open in. */
+  profileFormInitialSource: 'clone' | 'design' | null;
+  setProfileFormInitialSource: (source: 'clone' | 'design' | null) => void;
+  /** Start recording as soon as the Captures screen can. */
+  dictationRequested: boolean;
+  setDictationRequested: (requested: boolean) => void;
+  /** Put the cursor in the script box once the Generate screen is up. */
+  composerFocusRequested: boolean;
+  setComposerFocusRequested: (requested: boolean) => void;
+
   // Theme
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -106,6 +123,18 @@ export const useUIStore = create<UIStore>()(
 
       profileFormDraft: null,
       setProfileFormDraft: (draft) => set({ profileFormDraft: draft }),
+
+      commandPaletteOpen: false,
+      setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
+      shortcutsOpen: false,
+      setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
+
+      profileFormInitialSource: null,
+      setProfileFormInitialSource: (source) => set({ profileFormInitialSource: source }),
+      dictationRequested: false,
+      setDictationRequested: (requested) => set({ dictationRequested: requested }),
+      composerFocusRequested: false,
+      setComposerFocusRequested: (requested) => set({ composerFocusRequested: requested }),
 
       theme: 'system',
       setTheme: (theme) => {

@@ -1221,6 +1221,13 @@
       "createdBy": "创建者",
       "buyCoffee": "请我喝杯咖啡",
       "license": "采用 <link>MIT</link> 协议"
+    },
+    "search": {
+      "placeholder": "搜索设置",
+      "label": "搜索设置",
+      "clear": "清除搜索",
+      "noMatches": "此页面中没有与“{{query}}”匹配的设置。",
+      "otherSections": "试试其他分区"
     }
   },
   "models": {
@@ -1431,6 +1438,55 @@
       "sttAction": "重放示例",
       "sttRunning": "正在转录…",
       "sttResult": "识别结果：“{{text}}”"
+    }
+  },
+  "palette": {
+    "title": "命令面板",
+    "placeholder": "搜索操作、页面、声音和最近的语音…",
+    "empty": "没有与“{{query}}”匹配的内容",
+    "groups": {
+      "actions": "操作",
+      "goTo": "前往",
+      "voices": "声音",
+      "takes": "最近的语音"
+    },
+    "actions": {
+      "generate": "生成语音",
+      "newVoice": "新建声音",
+      "describeVoice": "描述一个声音",
+      "dictate": "开始听写",
+      "downloadModel": "下载模型…",
+      "switchTheme": "切换主题",
+      "openSettings": "打开设置",
+      "openLogs": "打开日志",
+      "shortcuts": "键盘快捷键"
+    },
+    "hints": {
+      "themeTo": "切换到{{theme}}"
+    },
+    "footer": {
+      "navigate": "导航",
+      "select": "选择"
+    }
+  },
+  "shortcuts": {
+    "title": "键盘快捷键",
+    "description": "当前在 Voicebox 中可用的快捷键。",
+    "scopes": {
+      "global": "全局",
+      "generate": "生成",
+      "stories": "故事"
+    },
+    "items": {
+      "palette": "打开命令面板",
+      "settings": "打开设置",
+      "cheatsheet": "显示此列表",
+      "close": "关闭对话框或菜单",
+      "playPause": "播放或暂停当前语音",
+      "generate": "根据脚本生成语音",
+      "splitClip": "拆分所选片段",
+      "duplicateClip": "复制所选片段",
+      "deleteClip": "删除所选片段"
     }
   }
 }

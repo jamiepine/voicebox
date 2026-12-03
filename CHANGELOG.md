@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Navigation and shortcuts
+
+- **A command palette, keyboard shortcuts and a settings search box.** Press Ctrl+K (⌘K on macOS) anywhere to open the palette. It lists Actions (generate speech, new voice, describe a voice, start dictation, download a model, switch theme, open settings, open logs, keyboard shortcuts), Go to (every page and settings section, taken from the router so a new page shows up on its own), Voices (pick one and Generate opens with it ready to type) and Recent takes (Enter plays one). Matching is fuzzy and knows synonyms, so "gen", "tts" and "speak" all find Generate. Ctrl+Enter (⌘↵) generates from any field in the Generate box and the hint shows on the button, Ctrl+, (⌘,) opens Settings, and `?` opens a cheatsheet of the shortcuts that are bound, except while you're typing in a text field. Settings has a search box that filters its sections and rows and, when the current section has no match, points to the sections that do. The palette strings are in all eleven languages; the non-English wording is a first draft.
+
 ### Fixes
 
 - **The dictate pill paints fully on Linux again.** With WebKitGTK 2.54 and the shared-memory renderer that Voicebox uses by default on Linux, the transparent pill showed only its animated bars and, now and then, the timer. The capsule, status dot and "Speaking" or "Recording" label never appeared. WebKit was repainting only the parts of the window that changed each frame and clearing the rest. The pill now runs an invisible animation that makes WebKit repaint the whole window each frame. The renderer defaults stay as they are, so the 0.7.0 fixes for NVIDIA and Fedora still apply. Thanks to @MAST1999 for the report and the diagnosis. ([#1365](https://github.com/jamiepine/voicebox/issues/1365), [#1368](https://github.com/jamiepine/voicebox/pull/1368))

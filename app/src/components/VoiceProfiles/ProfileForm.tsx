@@ -403,6 +403,15 @@ export function ProfileForm() {
     }
   }, [editingProfile, profileFormDraft, open, form]);
 
+  // The command palette opens this dialog straight into describe-a-voice.
+  const initialSource = useUIStore((state) => state.profileFormInitialSource);
+  const setInitialSource = useUIStore((state) => state.setProfileFormInitialSource);
+  useEffect(() => {
+    if (!open || !initialSource) return;
+    if (!editingProfileId) setVoiceSource(initialSource);
+    setInitialSource(null);
+  }, [open, initialSource, editingProfileId, setInitialSource]);
+
   useEffect(() => {
     if (
       defaultEngine &&

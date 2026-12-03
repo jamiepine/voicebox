@@ -23,6 +23,7 @@ import { useProfile, useProfiles } from '@/lib/hooks/useProfiles';
 import { isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useStory } from '@/lib/hooks/useStories';
 import { cn } from '@/lib/utils/cn';
+import { isMacPlatform, matchesShortcut, SHORTCUTS, shortcutHint } from '@/lib/utils/shortcuts';
 import { useGenerationStore } from '@/stores/generationStore';
 import { useStoryStore } from '@/stores/storyStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -289,6 +290,37 @@ export function FloatingGenerateBox({
     await handleSubmit(data, selectedProfileId);
   }
 
+  const submitEnabled = !isPending && !!selectedProfileId && !profileUnsupported && !speechBlocked;
+  const showGenerateHint = submitEnabled && isExpanded;
+  const generateHint = shortcutHint(SHORTCUTS.generate);
+  const generateKeyShortcut = isMacPlatform() ? 'Meta+Enter' : 'Control+Enter';
+
+  // Mod+Enter generates from any field in the box: script, instruct, or the
+  // tag editor. Fields that already consumed the key (an open tag menu) win.
+  function handleFormKeyDown(event: React.KeyboardEvent<HTMLFormElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!matchesShortcut(event.nativeEvent, SHORTCUTS.generate)) return;
+    event.preventDefault();
+    if (event.repeat || isPending) return;
+    void form.handleSubmit(onSubmit)();
+  }
+
+  // The command palette asks for the script box to be focused once this screen is up.
+  const composerFocusRequested = useUIStore((state) => state.composerFocusRequested);
+  const setComposerFocusRequested = useUIStore((state) => state.setComposerFocusRequested);
+  useEffect(() => {
+    if (!composerFocusRequested || profiles === undefined) return;
+    setComposerFocusRequested(false);
+    if (!selectedProfileId) return;
+    // The field is disabled until a voice is picked; wait a frame for it to enable.
+    const frame = requestAnimationFrame(() => {
+      containerRef.current
+        ?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')
+        ?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [composerFocusRequested, profiles, selectedProfileId, setComposerFocusRequested]);
+
   return (
     <motion.div
       ref={containerRef}
@@ -314,7 +346,7 @@ export function FloatingGenerateBox({
         transition={{ duration: 0.6, ease: 'easeInOut' }}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form.handleSubmit(onSubmit)} onKeyDown={handleFormKeyDown}>
             <div className="flex gap-2">
               <motion.div className="flex-1" transition={{ duration: 0.3, ease: 'easeOut' }}>
                 <FormField
@@ -516,18 +548,30 @@ export function FloatingGenerateBox({
                   <Button
                     type="submit"
                     disabled={isPending || !selectedProfileId || profileUnsupported || speechBlocked}
-                    className="h-10 w-10 rounded-full bg-accent hover:bg-accent/90 hover:scale-105 text-accent-foreground shadow-lg hover:shadow-accent/50 transition-all duration-200"
-                    size="icon"
+                    className={cn(
+                      'h-10 rounded-full bg-accent hover:bg-accent/90 hover:scale-105 text-accent-foreground shadow-lg hover:shadow-accent/50 transition-all duration-200',
+                      showGenerateHint ? 'gap-2 px-3.5' : 'w-10',
+                    )}
+                    size={showGenerateHint ? 'default' : 'icon'}
                     aria-label={submitLabel}
+                    aria-keyshortcuts={generateKeyShortcut}
                   >
                     {isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Sparkles className="h-4 w-4" />
                     )}
+                    {showGenerateHint && (
+                      <span className="text-[11px] font-medium opacity-80" aria-hidden>
+                        {generateHint}
+                      </span>
+                    )}
                   </Button>
                   <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-xs text-center rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
                     {submitLabel}
+                    {submitEnabled && (
+                      <span className="ml-2 text-muted-foreground">{generateHint}</span>
+                    )}
                   </span>
                 </div>
               </div>
