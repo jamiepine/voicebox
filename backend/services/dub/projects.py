@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ... import config
 from ...database import DubExport, DubJob, DubLine, DubLineTranslation, DubProject, DubSpeaker
 from ...utils import media
-from . import jobs, pipeline, store
+from . import jobs, store
 from .schemas import CONSENT_TEXT, DubLinesPatch, DubOptions, DubProjectCreate, DubProjectPatch
 
 SPEAKER_COLORS = ["#6366f1", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"]
@@ -178,7 +178,12 @@ def create_project(
     elif body.subtitles is not None:
         sub = body.subtitles
         params["subtitles"] = {"role": sub.role, "language": sub.language if sub.role == "target" else source_language}
+    from . import pipeline
+
     steps = pipeline.analyze_steps(project, has_subtitles=body.subtitles is not None)
+    if body.auto_generate:
+        target_srt = params.get("subtitles", {}).get("role") == "target"
+        steps += pipeline.dub_steps(targets, translate_first=not target_srt)
     try:
         db.add(project)
         db.add(DubSpeaker(project_id=project_id, label="S1", name="Speaker 1", color=SPEAKER_COLORS[0]))
@@ -282,6 +287,8 @@ def project_status(db: Session, project: DubProject, latest: list[DubJob]) -> st
     if line_count == 0:
         analyzed = any(j.kind == "analyze" and j.status == "done" for j in latest)
         return "empty" if analyzed else "new"
+    if any(j.kind == "export" and j.status == "done" for j in latest):
+        return "done"
     return "ready"
 
 
@@ -327,6 +334,7 @@ def project_payload(db: Session, project: DubProject, *, detail: bool = False) -
         "last_job": jobs.job_payload(latest[0]) if latest else None,
     }
     if detail:
+        payload["languages"] = {lang: language_summary(db, project, lang) for lang in project.target_languages or []}
         payload["glossary"] = list(project.glossary or [])
         payload["speakers"] = [speaker_payload(s) for s in speakers_of(db, project.id)]
         payload["jobs"] = [jobs.job_payload(j) for j in latest]
@@ -363,10 +371,11 @@ def speaker_payload(speaker: DubSpeaker) -> dict:
     }
 
 
-def translation_payload(row: DubLineTranslation | None) -> dict | None:
+def translation_payload(row: DubLineTranslation | None, take_state: str = "none") -> dict | None:
     if row is None:
         return None
     return {
+        "take_state": take_state,
         "language": row.language,
         "text": row.text,
         "origin": row.origin,
@@ -387,7 +396,35 @@ def translation_payload(row: DubLineTranslation | None) -> dict | None:
     }
 
 
-def line_payload(line: DubLine, translation: DubLineTranslation | None) -> dict:
+LINE_ISSUES = ("overflow", "tight", "translation_failed", "synthesis_failed", "missing_voice",
+               "empty_translation", "wrong_language", "check_translation", "low_confidence")
+
+
+def line_issues(line: DubLine, row: DubLineTranslation | None, take_state: str, language: str | None) -> list[str]:
+    issues = []
+    if "low_confidence" in (line.flags or []):
+        issues.append("low_confidence")
+    if not language:
+        return issues
+    if row is None or not row.text.strip():
+        if line.source_text.strip():
+            issues.append("translation_failed" if row is not None and row.status == "failed" else "empty_translation")
+        return issues
+    if "wrong_language" in (row.flags or []):
+        issues.append("wrong_language")
+    if "length_mismatch" in (row.flags or []):
+        issues.append("check_translation")
+    if take_state == "failed":
+        issues.append("missing_voice" if row.take_error and "no voice" in row.take_error else "synthesis_failed")
+    if row.fit_status == "overflow" and not row.allow_overlap and take_state == "ready":
+        issues.append("overflow")
+    elif row.fit_status == "tight" and take_state == "ready":
+        issues.append("tight")
+    return issues
+
+
+def line_payload(line: DubLine, translation: DubLineTranslation | None, take_state: str = "none",
+                 language: str | None = None) -> dict:
     return {
         "id": line.id,
         "position": line.position,
@@ -400,14 +437,51 @@ def line_payload(line: DubLine, translation: DubLineTranslation | None) -> dict:
         "direction": line.direction,
         "voice_profile_id": line.voice_profile_id,
         "flags": list(line.flags or []),
-        "translation": translation_payload(translation),
+        "translation": translation_payload(translation, take_state),
+        "issues": line_issues(line, translation, take_state, language),
     }
 
 
-def lines_payload(db: Session, project: DubProject, language: str | None) -> list[dict]:
+def _take_states(db: Session, project: DubProject, language: str | None, lines, translations) -> dict[str, str]:
+    if not language:
+        return {}
+    from .generate import current_fingerprints, take_state
+
+    current = current_fingerprints(db, project, language)
+    return {line.id: take_state(translations.get(line.id), current.get(line.id)) for line in lines}
+
+
+def lines_payload(db: Session, project: DubProject, language: str | None, only_issues: bool = False) -> list[dict]:
     lines = lines_of(db, project.id)
     translations = translations_of(db, project.id, language) if language else {}
-    return [line_payload(line, translations.get(line.id)) for line in lines]
+    states = _take_states(db, project, language, lines, translations)
+    rows = [
+        line_payload(line, translations.get(line.id), states.get(line.id, "none"), language) for line in lines
+    ]
+    return [row for row in rows if row["issues"]] if only_issues else rows
+
+
+def language_summary(db: Session, project: DubProject, language: str) -> dict:
+    lines = lines_of(db, project.id)
+    translations = translations_of(db, project.id, language)
+    states = _take_states(db, project, language, lines, translations)
+    issues: dict[str, int] = {}
+    for line in lines:
+        for issue in line_issues(line, translations.get(line.id), states.get(line.id, "none"), language):
+            issues[issue] = issues.get(issue, 0) + 1
+    counted = [s for s in states.values()]
+    translated = sum(1 for row in translations.values() if row.text.strip())
+    blocking = sum(n for key, n in issues.items() if key != "tight")
+    mix_ready = (project.artifacts or {}).get(f"mix_{language}") is not None
+    return {
+        "language": language,
+        "lines": len(lines),
+        "translated": translated,
+        "takes": {state: counted.count(state) for state in ("ready", "stale", "failed", "queued", "none")},
+        "issues": issues,
+        "issue_count": blocking,
+        "mixed": mix_ready,
+    }
 
 
 # -- edits ----------------------------------------------------------------------
@@ -509,7 +583,13 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
             line.position = position
     db.commit()
     translations = translations_of(db, project.id, language) if language else {}
-    return {"lines": [line_payload(line, translations.get(line.id)) for line in touched], "deleted": deleted}
+    states = _take_states(db, project, language, touched, translations)
+    return {
+        "lines": [line_payload(line, translations.get(line.id), states.get(line.id, "none"), language)
+                  for line in touched],
+        "deleted": deleted,
+        "stale": sum(1 for state in states.values() if state == "stale"),
+    }
 
 
 def import_source_subtitles(db: Session, project: DubProject, text: str, force: bool = False,
@@ -556,6 +636,10 @@ def delete_project(db: Session, project: DubProject) -> None:
         jobs.cancel(db, job.id)
     if jobs.running_job_id() in {j.id for j in jobs.active_jobs(db, project.id)}:
         raise ProjectError("A job is still stopping; try again in a moment.", status=409, code="busy")
+    take_ids = [
+        row.generation_id for row in db.query(DubLineTranslation)
+        .filter(DubLineTranslation.project_id == project.id, DubLineTranslation.generation_id.isnot(None))
+    ]
     db.query(DubExport).filter(DubExport.project_id == project.id).delete()
     db.query(DubLineTranslation).filter(DubLineTranslation.project_id == project.id).delete()
     db.query(DubLine).filter(DubLine.project_id == project.id).delete()
@@ -564,7 +648,38 @@ def delete_project(db: Session, project: DubProject) -> None:
     project_id = project.id
     db.delete(project)
     db.commit()
+    _delete_takes_and_clones(db, project_id, take_ids)
     store.remove_project_dir(project_id)
+
+
+def _delete_takes_and_clones(db: Session, project_id: str, take_ids: list[str]) -> None:
+    """Remove the dub's generations and its hidden clone profiles (a saved voice stays)."""
+    from ...database import Generation, VoiceProfile
+    from ...services.history import _delete_generation_children
+
+    for generation_id in take_ids:
+        gen = db.get(Generation, generation_id)
+        if gen is None:
+            continue
+        _delete_generation_children(generation_id, db, commit=False)
+        path = config.resolve_storage_path(gen.audio_path) if gen.audio_path else None
+        if path is not None and path.is_file():
+            path.unlink(missing_ok=True)
+        db.delete(gen)
+    db.commit()
+    for profile in db.query(VoiceProfile).filter(VoiceProfile.dub_project_id == project_id).all():
+        remaining = db.query(Generation).filter(Generation.profile_id == profile.id).count()
+        if remaining:
+            continue
+        from ...database import ProfileSample
+
+        for sample in db.query(ProfileSample).filter(ProfileSample.profile_id == profile.id).all():
+            path = config.resolve_storage_path(sample.audio_path)
+            if path is not None and path.is_file():
+                path.unlink(missing_ok=True)
+            db.delete(sample)
+        db.delete(profile)
+    db.commit()
 
 
 # -- media ----------------------------------------------------------------------
@@ -577,10 +692,17 @@ MEDIA_TYPES = {
 }
 
 
-def media_file(project: DubProject, kind: str) -> Path | None:
+def media_file(project: DubProject, kind: str, language: str | None = None, line_id: str | None = None) -> Path | None:
     """Path for GET /dub/projects/{id}/media/{kind}."""
     if kind == "source":
         return store.source_path(project)
+    if kind == "mix" and language:
+        return store.artifact_path(project, f"mix_{language}")
+    if kind == "take" and language and line_id:
+        from .generate import fitted_path
+
+        path = fitted_path(project, language, line_id)
+        return path if path.exists() else None
     if kind in ("proxy", "thumbnail", "analysis", "vocals", "background"):
         return store.artifact_path(project, kind)
     return None
