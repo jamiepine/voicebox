@@ -121,6 +121,12 @@ curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 | `GET` | `/profiles/design/starting-points` | none | `{"starting_points": [{"id", "description", "attributes", "tips"}]}`, the starting points the Describe a voice form offers |
 | `POST` | `/profiles/design/describe` | `{"description": string}` (at most 2000 characters) | `{"description", "attributes": {"gender", "age", "pitch", "pace", "accent", "tone"}, "tips": [...]}`, what Voicebox reads from the description. Unset attributes are `null`; `tone` is a list. Empty or whitespace-only text returns 400 |
 
+### Engine capabilities
+
+`GET /engines` returns `{"engines": [...]}` with one entry per TTS engine: `engine`, `display_name`, `models` (each with `model_name`, `display_name`, `model_size` and its `languages`), `instruct` (whether it follows delivery instructions), `instruct_style`, `paralinguistic_tags` (tags it performs rather than reads aloud), `voice_types` (`cloned`, `preset`, `designed`) and `unavailable_reason`. The app uses it to show only the controls the selected model supports.
+
+`POST /generate` rejects controls the selected model would ignore with a 400 that names the fix: `instruct` on a model that doesn't follow instructions, a `language` the model size doesn't list, or `personality` on a profile without one. Generation history entries include `sample_rate` (Hz) for takes rendered after this column was added.
+
 ## Data directory
 
 ```
