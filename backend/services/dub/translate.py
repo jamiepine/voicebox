@@ -26,7 +26,7 @@ import unicodedata
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from ...database import DubLine, DubProject
+from ...database import DubLine, DubLineTranslation, DubProject
 from ...utils.redact import redact_secrets
 from . import projects, timing
 from .jobs import JobContext, StageError, stage
