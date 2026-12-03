@@ -20,9 +20,8 @@ from sqlalchemy.orm import Session
 from sse_starlette.sse import EventSourceResponse
 
 from .. import config
-from ..database import DubJob, DubProject, get_db
-from ..database import session as db_session
-from ..services.dub import events, jobs, pipeline, projects, translate  # noqa: F401 - pipeline registers stages
+from ..database import DubJob, DubProject, get_db, session as db_session
+from ..services.dub import events, jobs, pipeline, projects, translate
 from ..services.dub.projects import ProjectError
 from ..services.dub.schemas import (
     MAX_SUBTITLE_BYTES,

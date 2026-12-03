@@ -163,7 +163,8 @@ def test_missing_source_fails_with_locate_action(client, tmp_path):
     assert job["error_code"] == "source_missing"
     assert job["result"]["action"] == {"kind": "locate_source"}
     detail = client.get(f"/dub/projects/{project_id}").json()
-    assert detail["status"] == "needs_attention" and detail["source_missing"]
+    assert detail["status"] == "needs_attention"
+    assert detail["source_missing"]
     resumed = client.post(f"/dub/jobs/{job_id}/resume").json()
     assert "action" not in (resumed["result"] or {})
 

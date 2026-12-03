@@ -17,8 +17,7 @@ from typing import Any, Literal
 from fastmcp import FastMCP
 from sqlalchemy.orm import Session
 
-from ..database import DubExport, DubJob, DubProject, get_db
-from ..database import session as db_session
+from ..database import DubExport, DubJob, DubProject, get_db, session as db_session
 from .agent_tools import tool_error
 from .context import request_is_loopback
 from .resolve import resolve_profile

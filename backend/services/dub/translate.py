@@ -27,8 +27,8 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from ...database import DubLine, DubProject
-from . import projects, timing
 from ...utils.redact import redact_secrets
+from . import projects, timing
 from .jobs import JobContext, StageError, stage
 
 logger = logging.getLogger(__name__)
