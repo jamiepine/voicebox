@@ -174,6 +174,15 @@ def build_server(cuda=False, rocm=False):
             "backend.services.versions",
             "--hidden-import",
             "pedalboard",
+            # Dubbing runtimes: onnxruntime (MIT) and python-stretch (MIT).
+            # Their native libraries are collected by pyi_hooks/hook-onnxruntime.py
+            # and pyi_hooks/hook-python_stretch.py.
+            "--hidden-import",
+            "onnxruntime",
+            "--copy-metadata",
+            "onnxruntime",
+            "--hidden-import",
+            "python_stretch",
             "--hidden-import",
             "chatterbox",
             "--hidden-import",
