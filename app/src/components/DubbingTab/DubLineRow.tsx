@@ -15,8 +15,9 @@ interface DubLineRowProps {
   selected: boolean;
   playing: boolean;
   busy: boolean;
+  canGenerate: boolean;
   onSelect: (line: DubLine) => void;
-  onSave: (line: DubLine, translation: string) => void;
+  onSave: (line: DubLine, translation: string) => Promise<boolean>;
   onGenerate: (line: DubLine, translation?: string) => void;
   onToggleLock: (line: DubLine) => void;
   onAcceptSuggestion: (line: DubLine) => void;
@@ -29,6 +30,7 @@ export const DubLineRow = memo(function DubLineRow({
   selected,
   playing,
   busy,
+  canGenerate,
   onSelect,
   onSave,
   onGenerate,
@@ -51,8 +53,33 @@ export const DubLineRow = memo(function DubLineRow({
     if (selected) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
 
+  // The row owns its draft's save: blur, Escape and Generate all go through these refs.
+  const pendingSave = useRef<Promise<boolean> | null>(null);
+  const handedOff = useRef<string | null>(null);
+  const discarding = useRef(false);
+  const dirty = draft.trim() !== saved.trim();
+
   const commit = () => {
-    if (draft.trim() !== saved.trim()) onSave(line, draft);
+    if (discarding.current) {
+      discarding.current = false;
+      return;
+    }
+    if (!dirty || handedOff.current === draft) return;
+    const save = onSave(line, draft);
+    pendingSave.current = save;
+    save.finally(() => {
+      if (pendingSave.current === save) pendingSave.current = null;
+    });
+  };
+
+  const generate = async () => {
+    if (dirty) {
+      handedOff.current = draft;
+      onGenerate(line, draft);
+      return;
+    }
+    if (pendingSave.current && !(await pendingSave.current)) return;
+    onGenerate(line);
   };
 
   const translation = line.translation;
@@ -105,6 +132,7 @@ export const DubLineRow = memo(function DubLineRow({
             rows={Math.max(2, Math.ceil(draft.length / 48))}
             placeholder={t('dubbing.editor.translationPlaceholder')}
             onFocus={() => {
+              handedOff.current = null;
               setFocused(true);
               onSelect(line);
             }}
@@ -116,8 +144,9 @@ export const DubLineRow = memo(function DubLineRow({
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
-                onGenerate(line, draft.trim() !== saved.trim() ? draft : undefined);
+                generate();
               } else if (event.key === 'Escape') {
+                discarding.current = true;
                 setDraft(saved);
                 textRef.current?.blur();
               }
@@ -180,10 +209,11 @@ export const DubLineRow = memo(function DubLineRow({
               className="h-7 w-7"
               title={t('dubbing.line.generate')}
               aria-label={t('dubbing.line.generate')}
-              disabled={busy || !saved.trim()}
+              disabled={busy || !canGenerate || !(dirty ? draft : saved).trim()}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 event.stopPropagation();
-                onGenerate(line);
+                generate();
               }}
             >
               <RefreshCw className="!size-3.5" />

@@ -31,8 +31,10 @@ import {
   formatBytes,
   useDubCapabilities,
 } from '@/lib/hooks/useDub';
+import { useEngineCapabilities } from '@/lib/hooks/useEngineCapabilities';
 import { useProfiles } from '@/lib/hooks/useProfiles';
 import { cn } from '@/lib/utils/cn';
+import { languagesVoiceCannotSpeak } from '@/lib/utils/engineCapabilities';
 import { formatDuration } from '@/lib/utils/format';
 import { usePlatform } from '@/platform/PlatformContext';
 import { type DubSource, isDubMedia, isVideoName } from './dubSource';
@@ -63,6 +65,7 @@ export function DubImportDialog({
   const isTauri = platform.metadata.isTauri;
   const { data: caps } = useDubCapabilities();
   const { data: profiles } = useProfiles();
+  const engines = useEngineCapabilities();
 
   const [spoken, setSpoken] = useState<string>(AUTO);
   const [targets, setTargets] = useState<string[]>([]);
@@ -109,6 +112,28 @@ export function DubImportDialog({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dub', 'capabilities'] }),
   });
 
+  const subtitleLanguageValid = targets.includes(subtitleLanguage)
+    ? subtitleLanguage
+    : targets.length === 1
+      ? targets[0]
+      : '';
+
+  useEffect(() => {
+    if (subtitleLanguage && !targets.includes(subtitleLanguage)) setSubtitleLanguage('');
+  }, [targets, subtitleLanguage]);
+
+  const voiceGaps = useMemo(
+    () =>
+      new Map(
+        (profiles ?? []).map((profile) => [
+          profile.id,
+          languagesVoiceCannotSpeak(profile, engines, targets),
+        ]),
+      ),
+    [profiles, engines, targets],
+  );
+  const profileGaps = voiceMode === 'library' && profileId ? (voiceGaps.get(profileId) ?? []) : [];
+
   const create = useMutation({
     mutationFn: () => {
       if (!source) throw new Error(t('dubbing.import.unsupported'));
@@ -126,7 +151,7 @@ export function DubImportDialog({
           ? {
               text: subtitles.text,
               role: subtitleRole,
-              language: subtitleRole === 'target' ? subtitleLanguage || targets[0] : null,
+              language: subtitleRole === 'target' ? subtitleLanguageValid : null,
             }
           : null,
         consent,
@@ -155,15 +180,19 @@ export function DubImportDialog({
       ? t('dubbing.import.needsTarget')
       : voiceMode === 'library' && !profileId
         ? t('dubbing.import.needsVoice')
-        : null;
+        : profileGaps.length > 0
+          ? t('dubbing.import.voiceCantSpeak', {
+              languages: profileGaps.map((code) => dubLanguageName(code, i18n.language)).join(', '),
+            })
+          : subtitles && subtitleRole === 'target' && !subtitleLanguageValid
+            ? t('dubbing.import.needsSubtitleLanguage')
+            : null;
 
   const canStart = !!source && !blocker && consent && !create.isPending;
 
   const readSubtitles = async (file: File) => {
     setSubtitles({ name: file.name, text: await file.text() });
   };
-
-  const sourceRole = subtitleRole === 'target' ? subtitleLanguage || targets[0] : undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -349,7 +378,7 @@ export function DubImportDialog({
               {subtitleRole === 'target' && (
                 <Field label={t('dubbing.import.subtitlesLanguage')}>
                   <Select
-                    value={sourceRole ?? ''}
+                    value={subtitleLanguageValid}
                     onValueChange={setSubtitleLanguage}
                     disabled={targets.length === 0}
                   >
@@ -397,11 +426,27 @@ export function DubImportDialog({
                 <SelectValue placeholder={t('dubbing.import.pickVoice')} />
               </SelectTrigger>
               <SelectContent>
-                {(profiles ?? []).map((profile) => (
-                  <SelectItem key={profile.id} value={profile.id}>
-                    {profile.name}
-                  </SelectItem>
-                ))}
+                {(profiles ?? []).map((profile) => {
+                  const gaps = voiceGaps.get(profile.id) ?? [];
+                  return (
+                    <SelectItem
+                      key={profile.id}
+                      value={profile.id}
+                      disabled={gaps.length > 0 && profile.id !== profileId}
+                    >
+                      {profile.name}
+                      {gaps.length > 0 && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {t('dubbing.import.voiceLanguages', {
+                            languages: gaps
+                              .map((code) => dubLanguageName(code, i18n.language))
+                              .join(', '),
+                          })}
+                        </span>
+                      )}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           )}

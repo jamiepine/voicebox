@@ -48,22 +48,22 @@ export const DubPreview = forwardRef<DubPreviewHandle, DubPreviewProps>(function
   const sync = useCallback(() => {
     const main = mainRef.current;
     const dub = dubRef.current;
-    if (!main || !dub) return;
-    if (!dubActive) {
-      main.muted = false;
+    if (main) main.muted = dubActive;
+    if (!dub) return;
+    if (!dubActive || !main) {
       dub.pause();
       return;
     }
-    main.muted = true;
     if (Math.abs(dub.currentTime - main.currentTime) > DRIFT_SECONDS)
       dub.currentTime = main.currentTime;
     if (main.paused) dub.pause();
     else dub.play().catch(() => {});
   }, [dubActive]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new dub URL reloads the dub element, which needs resyncing
   useEffect(() => {
     sync();
-  }, [sync]);
+  }, [sync, dubUrl]);
 
   useImperativeHandle(
     ref,
@@ -139,7 +139,13 @@ export const DubPreview = forwardRef<DubPreviewHandle, DubPreviewProps>(function
         )}
         {dubUrl && (
           // biome-ignore lint/a11y/useMediaCaption: the dub track plays under the video, which carries the controls
-          <audio ref={dubRef} src={dubUrl} preload="auto" className="hidden" />
+          <audio
+            ref={dubRef}
+            src={dubUrl}
+            preload="auto"
+            className="hidden"
+            onLoadedMetadata={sync}
+          />
         )}
       </div>
       <div className="flex items-center gap-3">
