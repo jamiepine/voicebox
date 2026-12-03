@@ -57,6 +57,8 @@
       "exportAudio": "অডিও (WAV)",
       "exportTranscript": "ট্রান্সক্রিপ্ট (TXT)",
       "exportMarkdown": "মার্কডাউন (MD)",
+      "exportSrt": "সাবটাইটেল (SRT)",
+      "exportVtt": "সাবটাইটেল (VTT)",
       "delete": "মুছুন",
       "playAs": "{{name}} হিসেবে চালান",
       "playAsFallback": "হিসেবে চালান…",

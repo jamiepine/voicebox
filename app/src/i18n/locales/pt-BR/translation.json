@@ -93,6 +93,8 @@
       "exportAudio": "Áudio (WAV)",
       "exportTranscript": "Transcrição (TXT)",
       "exportMarkdown": "Markdown (MD)",
+      "exportSrt": "Legendas (SRT)",
+      "exportVtt": "Legendas (VTT)",
       "delete": "Excluir",
       "playAs": "Reproduzir como {{name}}",
       "playAsFallback": "Reproduzir como…",

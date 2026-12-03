@@ -115,7 +115,10 @@ async def test_original_tool_schemas_are_unchanged(mcp):
         "model_size",
     }
     assert schemas["voicebox_speak"]["required"] == ["text"]
-    assert set(schemas["voicebox_transcribe"]["properties"]) == {"audio_base64", "audio_path", "language", "model"}
+    # D0 added the optional `format`; nothing new is required, so old calls still validate.
+    assert set(schemas["voicebox_transcribe"]["properties"]) == {"audio_base64", "audio_path", "language", "model", "format"}
+    assert not schemas["voicebox_transcribe"].get("required")
+    assert schemas["voicebox_transcribe"]["properties"]["format"]["enum"] == ["text", "json", "srt", "vtt"]
     assert set(schemas["voicebox_list_captures"]["properties"]) == {"limit", "offset"}
     assert schemas["voicebox_list_profiles"].get("properties", {}) == {}
 

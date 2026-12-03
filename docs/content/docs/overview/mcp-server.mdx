@@ -156,10 +156,13 @@ voicebox_transcribe({
   audio_path?: "/absolute/path/to/file.wav",
   language?: "en",
   model?: "turbo",              // base | small | medium | large | turbo
+  format?: "text",              // text | json | srt | vtt
 })
 ```
 
-Returns `{ text, duration, language, model }`. 200 MB ceiling on either path.
+Returns `{ text, duration, language, model }`. `format: "json"` adds timed
+`segments` (`id`, `start`, `end`, `text`); `srt` and `vtt` add the subtitle
+file as `subtitles`. 200 MB ceiling on either path.
 
 ### `voicebox_list_captures`
 

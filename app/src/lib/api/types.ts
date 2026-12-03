@@ -178,6 +178,7 @@ export interface CaptureResponse {
   stt_model?: string | null;
   llm_model?: string | null;
   refinement_flags?: RefinementFlags | null;
+  has_timestamps?: boolean;
   created_at: string;
 }
 
@@ -287,10 +288,29 @@ export interface TranscriptionRequest {
   model?: WhisperModelSize;
 }
 
+export interface TranscriptWord {
+  word: string;
+  start: number;
+  end: number;
+  probability?: number | null;
+}
+
+export interface TranscriptSegment {
+  id: number;
+  start: number;
+  end: number;
+  text: string;
+  words?: TranscriptWord[] | null;
+}
+
 export interface TranscriptionResponse {
   text: string;
   duration: number;
+  language?: string | null;
+  segments?: TranscriptSegment[] | null;
 }
+
+export type TranscriptFileFormat = 'srt' | 'vtt' | 'txt';
 
 export interface HealthResponse {
   status: string;

@@ -5,11 +5,19 @@ import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import JSONResponse, Response
 
 from .. import models
 from ..services import transcribe
 from ..services.task_queue import create_background_task
 from ..utils.tasks import get_task_manager
+from ..utils.transcript import (
+    SUBTITLE_MEDIA_TYPES,
+    TIMESTAMP_GRANULARITIES,
+    TRANSCRIPT_FORMATS,
+    TimedTranscript,
+    render,
+)
 
 router = APIRouter()
 
@@ -20,13 +28,45 @@ UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1MB
 ALLOWED_AUDIO_EXTS = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".webm", ".opus"}
 
 
-@router.post("/transcribe", response_model=models.TranscriptionResponse)
+def transcript_response(transcript: TimedTranscript, fmt: str, filename: str | None = None) -> Response:
+    """JSON (text, duration, language, segments) or a rendered SRT/VTT/TXT file."""
+    if fmt == "json":
+        body = models.TranscriptionResponse(
+            text=transcript.text,
+            duration=transcript.duration or 0.0,
+            language=transcript.language,
+            segments=transcript.segments,
+        )
+        return JSONResponse(body.model_dump(mode="json", exclude_none=True))
+    headers = {"Content-Disposition": f'inline; filename="{filename}.{fmt}"'} if filename else None
+    return Response(render(transcript, fmt), media_type=SUBTITLE_MEDIA_TYPES[fmt], headers=headers)
+
+
+@router.post("/transcribe", response_model=models.TranscriptionResponse, response_model_exclude_none=True)
 async def transcribe_audio(
     file: UploadFile = File(...),
     language: str | None = Form(None),
     model: str | None = Form(None),
+    timestamps: str = Form("none"),
+    format: str = Form("json"),  # noqa: A002
 ):
-    """Transcribe audio file to text."""
+    """Transcribe an audio file.
+
+    ``timestamps`` is ``none`` (text only, the default), ``segments`` or ``words``.
+    ``format`` is ``json`` (default), ``srt``, ``vtt`` or ``txt``; subtitle formats
+    always use segment times.
+    """
+    if timestamps not in TIMESTAMP_GRANULARITIES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid timestamps '{timestamps}'. Must be one of: {', '.join(TIMESTAMP_GRANULARITIES)}",
+        )
+    if format not in TRANSCRIPT_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid format '{format}'. Must be one of: {', '.join(TRANSCRIPT_FORMATS)}",
+        )
+    timed = timestamps != "none" or format in ("srt", "vtt")
     uploaded_ext = Path(file.filename or "").suffix.lower()
     file_suffix = uploaded_ext if uploaded_ext in ALLOWED_AUDIO_EXTS else ".wav"
 
@@ -37,8 +77,8 @@ async def transcribe_audio(
 
     stt_path = tmp_path
     try:
-        from ..utils.audio import load_audio, save_audio
         from ..backends import WHISPER_HF_REPOS, load_stt_model
+        from ..utils.audio import load_audio, save_audio
 
         audio, sr = await asyncio.to_thread(load_audio, tmp_path)
         duration = len(audio) / sr
@@ -89,12 +129,20 @@ async def transcribe_audio(
             )
 
         await load_stt_model(whisper_model, model_size)
-        text = await whisper_model.transcribe(stt_path, language, model_size)
+        if not timed:
+            text = await whisper_model.transcribe(stt_path, language, model_size)
+            if format == "txt":
+                return transcript_response(TimedTranscript(text=text, duration=duration), "txt")
+            return models.TranscriptionResponse(text=text, duration=duration)
 
-        return models.TranscriptionResponse(
-            text=text,
-            duration=duration,
+        transcript = await whisper_model.transcribe_timed(
+            stt_path,
+            language,
+            model_size,
+            word_timestamps=timestamps == "words",
         )
+        transcript.duration = round(duration, 3)
+        return transcript_response(transcript, format)
 
     except HTTPException:
         raise

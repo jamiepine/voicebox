@@ -28,6 +28,7 @@ from .base import (  # noqa: E402
     empty_mlx_cache,
 )
 from ..utils.cache import get_cache_key, get_cached_voice_prompt, cache_voice_prompt  # noqa: E402
+from ..utils.transcript import TimedTranscript, normalize_segments  # noqa: E402
 
 
 class MLXTTSBackend:
@@ -469,3 +470,101 @@ class MLXSTTBackend:
 
         async with self._op_lock:
             return await _run_on_mlx_thread(_reload_and_transcribe_sync)
+
+    async def transcribe_timed(
+        self,
+        audio_path: str,
+        language: Optional[str] = None,
+        model_size: Optional[str] = None,
+        word_timestamps: bool = False,
+    ) -> TimedTranscript:
+        """Transcribe with segment times, and word times when ``word_timestamps`` is set.
+
+        mlx_audio's Whisper always returns timed segments. Its word timing reads
+        ``model.alignment_heads``, but 0.4.1 only stores ``_alignment_heads``, so
+        word timestamps raise AttributeError on every checkpoint (turbo included).
+        We alias the attribute before asking for words, and fall back to segment
+        times if word alignment still fails.
+        """
+        resolved_size = model_size if model_size is not None else self.model_size
+
+        def _generate(model, words: bool):
+            # Feeding the previous window's text back in makes Whisper loop on the
+            # short, silence-padded final window of long audio.
+            decode_options = {"condition_on_previous_text": False}
+            if language:
+                decode_options["language"] = language
+            if words:
+                decode_options["word_timestamps"] = True
+            return model.generate(str(audio_path), **decode_options)
+
+        def _transcribe_sync() -> TimedTranscript:
+            model = self.model
+            try:
+                want_words = word_timestamps and _ensure_alignment_heads(model)
+                try:
+                    result = _generate(model, want_words)
+                except AttributeError as exc:
+                    if not want_words:
+                        raise
+                    logger.warning("MLX Whisper word alignment failed (%s); returning segment times only", exc)
+                    result = _generate(model, False)
+                return _timed_from_mlx_result(result, language, _audio_duration(audio_path))
+            finally:
+                del model
+
+        def _reload_and_transcribe_sync():
+            if self.model is None or self.model_size != resolved_size:
+                self._load_model_sync(resolved_size)
+            try:
+                return _transcribe_sync()
+            finally:
+                if self.model is None:
+                    empty_mlx_cache()
+
+        async with self._op_lock:
+            return await _run_on_mlx_thread(_reload_and_transcribe_sync)
+
+
+def _ensure_alignment_heads(model) -> bool:
+    """Make ``model.alignment_heads`` readable for mlx_audio's word timing."""
+    if getattr(model, "alignment_heads", None) is not None:
+        return True
+    heads = getattr(model, "_alignment_heads", None)
+    if heads is None:
+        return False
+    try:
+        model.alignment_heads = heads
+    except AttributeError:
+        return False
+    return True
+
+
+def _audio_duration(audio_path: str) -> Optional[float]:
+    try:
+        import soundfile as sf
+
+        return float(sf.info(str(audio_path)).duration)
+    except Exception:
+        return None
+
+
+def _timed_from_mlx_result(result, language: Optional[str], duration: Optional[float]) -> TimedTranscript:
+    if isinstance(result, str):
+        text, segments, detected = result, [], None
+    elif isinstance(result, dict):
+        text, segments, detected = result.get("text", ""), result.get("segments") or [], result.get("language")
+    else:
+        text = getattr(result, "text", "") or ""
+        segments = getattr(result, "segments", None) or []
+        detected = getattr(result, "language", None)
+    text = str(text).strip()
+    raw_segments = [dict(seg) for seg in segments if isinstance(seg, dict)]
+    if not raw_segments and text:
+        raw_segments = [{"start": 0.0, "end": duration or 0.0, "text": text}]
+    return TimedTranscript(
+        text=text,
+        segments=normalize_segments(raw_segments, duration),
+        language=language or detected,
+        duration=round(duration, 3) if duration is not None else None,
+    )

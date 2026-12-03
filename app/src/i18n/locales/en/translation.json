@@ -93,6 +93,8 @@
       "exportAudio": "Audio (WAV)",
       "exportTranscript": "Transcript (TXT)",
       "exportMarkdown": "Markdown (MD)",
+      "exportSrt": "Subtitles (SRT)",
+      "exportVtt": "Subtitles (VTT)",
       "delete": "Delete",
       "playAs": "Play as {{name}}",
       "playAsFallback": "Play as…",

@@ -57,6 +57,8 @@
       "exportAudio": "Âm thanh (WAV)",
       "exportTranscript": "Văn bản (TXT)",
       "exportMarkdown": "Markdown (MD)",
+      "exportSrt": "Phụ đề (SRT)",
+      "exportVtt": "Phụ đề (VTT)",
       "delete": "Xóa",
       "playAs": "Đọc bằng giọng {{name}}",
       "playAsFallback": "Đọc bằng giọng…",

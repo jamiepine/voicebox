@@ -40,6 +40,7 @@ import type {
   StoryItemVersionUpdate,
   StoryItemVolumeUpdate,
   StoryResponse,
+  TranscriptFileFormat,
   TranscriptionResponse,
   VoiceProfileCreate,
   VoiceProfileResponse,
@@ -522,6 +523,18 @@ class ApiClient {
 
   getCaptureAudioUrl(captureId: string): string {
     return `${this.getBaseUrl()}/captures/${captureId}/audio`;
+  }
+
+  async getCaptureTranscriptFile(captureId: string, format: TranscriptFileFormat): Promise<string> {
+    const url = `${this.getBaseUrl()}/captures/${captureId}/transcript?format=${format}`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({
+        detail: response.statusText,
+      }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+    return response.text();
   }
 
   // Settings

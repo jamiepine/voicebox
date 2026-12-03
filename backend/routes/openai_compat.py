@@ -37,10 +37,12 @@ Transcription request fields
 ``file`` (multipart, required), ``model`` (``whisper-1``, ``gpt-4o-transcribe`` and
 ``gpt-4o-mini-transcribe`` use the configured Whisper size; ``base`` ... ``turbo`` or
 ``whisper-<size>`` pick one), ``language`` (ISO-639-1, optional) and
-``response_format`` (``json``, ``text``, ``srt``, ``vtt``, ``verbose_json``). Our
-Whisper returns text without timestamps, so subtitle formats carry one cue
-that spans the clip. ``prompt``, ``temperature`` and
-``timestamp_granularities[]`` are accepted and ignored.
+``response_format`` (``json``, ``text``, ``srt``, ``vtt``, ``verbose_json``) and
+``timestamp_granularities[]`` (``segment``, ``word``; read only with
+``verbose_json``, as OpenAI does). ``srt``, ``vtt`` and ``verbose_json`` carry
+Whisper's own segment times; ``word`` adds per-word times from its
+cross-attention alignment. ``prompt`` and ``temperature`` are accepted and
+ignored.
 
 Errors
 ------
@@ -74,6 +76,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ..database import get_db
 from ..services import voices as voices_service
 from ..utils.speakable import to_speakable
+from ..utils.transcript import TimedTranscript, single_segment, to_srt, to_vtt
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +88,7 @@ OPENAI_MODEL_ALIASES = ("tts-1", "tts-1-hd", "gpt-4o-mini-tts")
 # OpenAI's transcription model ids; they use the Whisper size set in Voicebox.
 OPENAI_STT_ALIASES = ("whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe")
 TRANSCRIPTION_FORMATS = ("json", "text", "srt", "vtt", "verbose_json")
+TIMESTAMP_GRANULARITIES = ("segment", "word")
 # Same set /transcribe accepts. librosa picks its decoder from the extension.
 TRANSCRIPTION_INPUT_EXTS = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".webm", ".opus", ".mp4", ".mpeg", ".mpga")
 MAX_TRANSCRIPTION_BYTES = 200 * 1024 * 1024
@@ -634,6 +638,26 @@ async def _create_transcription(request: Request) -> Response:
             code="unsupported_format",
         )
 
+    granularities = [
+        str(value).strip()
+        for key in ("timestamp_granularities[]", "timestamp_granularities")
+        for value in form.getlist(key)
+        if isinstance(value, str) and value.strip()
+    ]
+    unknown = [g for g in granularities if g not in TIMESTAMP_GRANULARITIES]
+    if unknown:
+        raise OpenAIError(
+            400,
+            f"Invalid timestamp_granularities '{unknown[0]}'. Supported: {', '.join(TIMESTAMP_GRANULARITIES)}.",
+            param="timestamp_granularities",
+            code="invalid_value",
+        )
+    # OpenAI only honours granularities with verbose_json; segments are the default.
+    if response_format != "verbose_json":
+        granularities = []
+    elif not granularities:
+        granularities = ["segment"]
+
     language = _form_str(form, "language")
     if language is not None:
         language = language.lower()
@@ -705,7 +729,12 @@ async def _create_transcription(request: Request) -> Response:
 
         await load_stt_model(whisper, model_size)
         started = time.monotonic()
-        text = (await whisper.transcribe(str(stt_path), language, model_size)).strip()
+        if response_format in ("json", "text"):
+            text = (await whisper.transcribe(str(stt_path), language, model_size)).strip()
+            transcript = TimedTranscript(text=text, language=language, duration=duration)
+        else:
+            transcript = await _transcribe_timed(whisper, str(stt_path), language, model_size, "word" in granularities)
+            transcript.duration = duration
         logger.info(
             "OpenAI-compat transcription: model=%s format=%s %.1fs audio in %.1fs",
             model_size,
@@ -718,49 +747,63 @@ async def _create_transcription(request: Request) -> Response:
         if stt_path != tmp_path:
             stt_path.unlink(missing_ok=True)
 
-    return format_transcription(text, duration, language, response_format)
+    return format_transcription(transcript, response_format, granularities)
 
 
-def _timestamp(seconds: float, separator: str) -> str:
-    millis = round(max(seconds, 0.0) * 1000)
-    hours, millis = divmod(millis, 3_600_000)
-    minutes, millis = divmod(millis, 60_000)
-    secs, millis = divmod(millis, 1000)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}{separator}{millis:03d}"
+async def _transcribe_timed(whisper, path: str, language: str | None, model_size: str, words: bool) -> TimedTranscript:
+    """Timed transcript, or one clip-long segment from a backend that only returns text."""
+    transcribe_timed = getattr(whisper, "transcribe_timed", None)
+    if transcribe_timed is not None:
+        return await transcribe_timed(path, language, model_size, word_timestamps=words)
+    text = (await whisper.transcribe(path, language, model_size)).strip()
+    return TimedTranscript(text=text, language=language)
 
 
-def format_transcription(text: str, duration: float, language: str | None, response_format: str) -> Response:
-    """Render a transcript in an OpenAI ``response_format``. Subtitles get one cue for the whole clip."""
+def format_transcription(
+    transcript: TimedTranscript,
+    response_format: str,
+    granularities: list[str] | tuple[str, ...] = ("segment",),
+) -> Response:
+    """Render a transcript in an OpenAI ``response_format``."""
+    text = transcript.text.strip()
+    duration = transcript.duration or 0.0
+    segments = transcript.segments or single_segment(text, duration)
     if response_format == "text":
         return PlainTextResponse(text)
     if response_format == "srt":
-        return PlainTextResponse(f"1\n{_timestamp(0, ',')} --> {_timestamp(duration, ',')}\n{text}\n")
+        return PlainTextResponse(to_srt(segments), media_type="application/x-subrip")
     if response_format == "vtt":
-        return PlainTextResponse(f"WEBVTT\n\n{_timestamp(0, '.')} --> {_timestamp(duration, '.')}\n{text}\n")
+        return PlainTextResponse(to_vtt(segments), media_type="text/vtt")
     if response_format == "verbose_json":
-        language_name = _whisper_languages().get(language or "", "unknown")
-        return JSONResponse(
-            {
-                "task": "transcribe",
-                "language": language_name,
-                "duration": round(duration, 3),
-                "text": text,
-                "segments": [
-                    {
-                        "id": 0,
-                        "seek": 0,
-                        "start": 0.0,
-                        "end": round(duration, 3),
-                        "text": text,
-                        "tokens": [],
-                        "temperature": 0.0,
-                        "avg_logprob": 0.0,
-                        "compression_ratio": 0.0,
-                        "no_speech_prob": 0.0,
-                    }
-                ],
-            }
-        )
+        body: dict[str, Any] = {
+            "task": "transcribe",
+            "language": _whisper_languages().get(transcript.language or "", "unknown"),
+            "duration": round(duration, 3),
+            "text": text,
+        }
+        if "word" in granularities:
+            body["words"] = [
+                {"word": word.word.strip(), "start": word.start, "end": word.end}
+                for seg in segments
+                for word in seg.words or []
+            ]
+        if "segment" in granularities:
+            body["segments"] = [
+                {
+                    "id": seg.id,
+                    "seek": seg.seek or 0,
+                    "start": seg.start,
+                    "end": seg.end,
+                    "text": seg.text,
+                    "tokens": [],
+                    "temperature": seg.temperature or 0.0,
+                    "avg_logprob": seg.avg_logprob or 0.0,
+                    "compression_ratio": seg.compression_ratio or 0.0,
+                    "no_speech_prob": seg.no_speech_prob or 0.0,
+                }
+                for seg in segments
+            ]
+        return JSONResponse(body)
     return JSONResponse({"text": text})
 
 
