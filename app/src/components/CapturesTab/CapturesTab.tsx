@@ -406,9 +406,10 @@ export function CapturesTab() {
           return new Blob([text], { type: `${type};charset=utf-8` });
         },
         [
-          format === 'srt'
-            ? { name: 'SubRip subtitles', extensions: ['srt'] }
-            : { name: 'WebVTT subtitles', extensions: ['vtt'] },
+          {
+            name: t(format === 'srt' ? 'captures.actions.exportSrt' : 'captures.actions.exportVtt'),
+            extensions: [format],
+          },
         ],
       );
       if (dest) exportToastSuccess(dest);
