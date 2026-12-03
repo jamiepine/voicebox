@@ -219,7 +219,7 @@ def test_cover_art_is_never_taken_for_the_video(tmp_path, monkeypatch):
     # FFmpeg's lowercase "v" would also match a cover placed first; every video map uses "V".
     seen = []
 
-    def stop(cmd, *args, **kwargs):
+    def stop(cmd: list[str], timeout: float, what: str) -> subprocess.CompletedProcess:
         seen.append(cmd)
         raise media.MediaError("stop")
 
