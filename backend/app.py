@@ -266,6 +266,10 @@ async def _run_startup(application: FastAPI) -> None:
 
     init_queue()
 
+    from .services.dub import jobs as dub_jobs, pipeline as dub_pipeline  # noqa: F401
+
+    dub_jobs.init()
+
     # Mark stale "generating" records as failed -- leftovers from a killed process
     from sqlalchemy import text as sa_text
 
