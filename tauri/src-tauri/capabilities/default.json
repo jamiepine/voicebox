@@ -18,6 +18,8 @@
     "dialog:allow-open",
     "fs:default",
     "fs:allow-write-file",
-    "fs:allow-write-text-file"
+    "fs:allow-write-text-file",
+    "fs:allow-open",
+    "fs:allow-write"
   ]
 }

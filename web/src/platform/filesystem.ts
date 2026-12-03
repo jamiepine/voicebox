@@ -3,7 +3,8 @@ import type { AppFolder, FileDropEvent, FileFilter, PlatformFilesystem } from '@
 export const webFilesystem: PlatformFilesystem = {
   async saveFile(filename, contents, _filters?: FileFilter[]) {
     // Browser: trigger download
-    const blob = typeof contents === 'function' ? await contents() : contents;
+    const data = typeof contents === 'function' ? await contents() : contents;
+    const blob = data instanceof Response ? await data.blob() : data;
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

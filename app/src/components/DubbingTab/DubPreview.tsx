@@ -45,10 +45,23 @@ export const DubPreview = forwardRef<DubPreviewHandle, DubPreviewProps>(function
       : null;
   const dubActive = mode === 'dub' && !!dubUrl;
 
+  // Whether the dub muted the source, and the user's own mute to restore when the dub stops.
+  const dubMuted = useRef(false);
+  const userMuted = useRef(false);
+
   const sync = useCallback(() => {
     const main = mainRef.current;
     const dub = dubRef.current;
-    if (main) main.muted = dubActive;
+    if (main) {
+      if (dubActive && !dubMuted.current) {
+        userMuted.current = main.muted;
+        main.muted = true;
+        dubMuted.current = true;
+      } else if (!dubActive && dubMuted.current) {
+        main.muted = userMuted.current;
+        dubMuted.current = false;
+      }
+    }
     if (!dub) return;
     if (!dubActive || !main) {
       dub.pause();

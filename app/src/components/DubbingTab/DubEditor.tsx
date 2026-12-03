@@ -289,16 +289,17 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
   );
 
   const onGenerateLine = useCallback(
-    async (line: DubLine, translation?: string) => {
-      if (!language) return;
+    async (line: DubLine, translation?: string): Promise<boolean> => {
+      if (!language) return false;
       try {
         if (translation !== undefined) {
           await patch.mutateAsync([{ id: line.id, translation }]);
         }
-        generate.mutate([line.id]);
       } catch {
-        return;
+        return false;
       }
+      generate.mutate([line.id]);
+      return true;
     },
     [language, patch.mutateAsync, generate.mutate],
   );
