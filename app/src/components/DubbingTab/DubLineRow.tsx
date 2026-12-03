@@ -45,7 +45,7 @@ export const DubLineRow = memo(function DubLineRow({
   const [draft, setDraft] = useState(saved);
   const [focused, setFocused] = useState(false);
   // A draft whose save failed stays on screen (and dirty) until it is saved or discarded.
-  const [unsaved, setUnsaved] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState<{ text: string; revision: number } | null>(null);
 
   useEffect(() => {
     if (!focused && unsaved === null) setDraft(saved);
@@ -75,8 +75,8 @@ export const DubLineRow = memo(function DubLineRow({
     pendingSave.current = save;
     save
       .then((ok) => {
-        if (ok) setUnsaved((current) => (current === text ? null : current));
-        else if (revision.current === sent) setUnsaved(text);
+        if (ok) setUnsaved((current) => (current && current.revision <= sent ? null : current));
+        else if (revision.current === sent) setUnsaved({ text, revision: sent });
       })
       .finally(() => {
         if (pendingSave.current === save) pendingSave.current = null;
@@ -92,11 +92,11 @@ export const DubLineRow = memo(function DubLineRow({
       handedOff.current = handed;
       const ok = await onGenerate(line, handed);
       if (ok) {
-        setUnsaved((current) => (current === handed ? null : current));
+        setUnsaved((current) => (current && current.revision <= sent ? null : current));
       } else {
         if (handedOff.current === handed) handedOff.current = null;
         if (revision.current === sent) {
-          setUnsaved(handed);
+          setUnsaved({ text: handed, revision: sent });
           setDraft(handed);
         }
       }
