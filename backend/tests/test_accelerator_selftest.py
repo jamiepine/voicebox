@@ -435,6 +435,22 @@ def test_device_env_forces_specific_device(monkeypatch):
     assert accelerator.get_report()["selected"] == "mps"
 
 
+def test_native_xpu_is_detected_without_ipex(monkeypatch):
+    """torch 2.5+ ships torch.xpu natively; IPEX (absent here) is not required."""
+    torch = use_torch(monkeypatch, cuda_available=False, built_cuda=None)
+    torch.xpu = types.SimpleNamespace(
+        is_available=lambda: True,
+        get_device_name=lambda _i=0: "Intel(R) Arc(TM) A770 Graphics",
+        get_device_properties=lambda _i=0: types.SimpleNamespace(total_memory=16 * 1024 * 1024 * 1024),
+    )
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "passed"
+    assert report["selected"] == "xpu"
+    assert torch.probe_calls == ["xpu"]
+    assert get_torch_device(allow_xpu=True) == "xpu"
+
+
 def test_forced_device_missing_reports_preference_unavailable(monkeypatch):
     monkeypatch.setenv("VOICEBOX_DEVICE", "xpu")
     use_torch(monkeypatch)

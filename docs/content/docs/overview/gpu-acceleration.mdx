@@ -21,11 +21,11 @@ This page is for the cases where it doesn't:
 | **macOS Apple Silicon**     | MLX (Metal)               | 4-5x faster than PyTorch via Apple Neural Engine     |
 | **macOS Intel**             | PyTorch CPU               | No GPU acceleration available; PyTorch ≥ 2.2 only    |
 | **Windows + NVIDIA**        | PyTorch CUDA (cu128)      | Auto-downloads the CUDA backend binary on first use  |
-| **Windows + Intel Arc**     | PyTorch XPU (IPEX)        | New in 0.4 — works with Arc A-series and B-series    |
+| **Windows + Intel Arc**     | PyTorch XPU               | From source only; not in the installers (see below)  |
 | **Windows generic GPU**     | DirectML                  | Universal Windows GPU support; slower than CUDA      |
 | **Linux + NVIDIA**          | PyTorch CUDA (cu128)      | Download the CUDA backend from Settings → GPU        |
 | **Linux + AMD**             | PyTorch ROCm              | Download the ROCm backend from Settings → GPU        |
-| **Linux + Intel Arc**       | PyTorch XPU (IPEX)        |                                                      |
+| **Linux + Intel Arc**       | PyTorch XPU               | From source only; not in the installers (see below)  |
 | **Any (no GPU)**            | PyTorch CPU               | Works everywhere; expect 5-50x slower than GPU       |
 
 The detected backend is shown in Settings → GPU. Logs at startup also print the chosen backend and the device name.
@@ -87,11 +87,11 @@ If you're on an RTX 5070 / 5080 / 5090 and you see "no kernel image is available
 
 ## Intel Arc (XPU)
 
-New in 0.4. Works with both Arc A-series (Alchemist: A380, A580, A750, A770) and B-series (Battlemage).
+Arc A-series (Alchemist: A380, A580, A750, A770) and B-series (Battlemage) work only when you [run Voicebox from source](/docs/developer/setup) with an XPU build of PyTorch. The downloadable installers ship CPU, CUDA and (on Linux) ROCm builds only, so an installed Voicebox runs on the CPU on an Arc machine.
 
 ### Setup
 
-Voicebox auto-detects Arc GPUs and routes through Intel's PyTorch XPU backend (powered by IPEX — Intel Extension for PyTorch). No extra installation step beyond the standard Voicebox install.
+From a source checkout, install PyTorch from Intel's XPU index (`pip install torch torchaudio --index-url https://download.pytorch.org/whl/xpu`) in the backend's virtual environment. PyTorch 2.5 and newer includes XPU support natively; Intel Extension for PyTorch is only needed on older builds. Voicebox then detects the GPU and routes engines through it.
 
 Verify it's working:
 - Settings → GPU should show **XPU** followed by your Arc model name (e.g. `XPU (Intel Arc A770)`)
@@ -197,7 +197,7 @@ Three places to check that the right backend is being used:
 <AccordionGroup>
   <Accordion title="Settings shows CPU instead of my GPU">
     - On NVIDIA: install the CUDA backend (Settings → GPU)
-    - On Intel Arc: confirm IPEX detection in startup logs; restart the app after a driver update
+    - On Intel Arc: the installers have no XPU support, so run from source with an XPU build of PyTorch and check the startup logs for `GPU: XPU (...)`; restart after a driver update
     - On AMD Linux: check `HSA_OVERRIDE_GFX_VERSION` is set
   </Accordion>
 

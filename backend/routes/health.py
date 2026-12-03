@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from .. import config, models
 from ..database import get_db
-from ..utils.platform_detect import get_backend_type, is_amd_rocm_capable
+from ..utils.platform_detect import get_backend_type, is_amd_rocm_capable, xpu_available
 
 router = APIRouter()
 
@@ -100,17 +100,12 @@ def _collect_health() -> models.HealthResponse:
 
     has_xpu = False
     xpu_name = None
-    try:
-        import intel_extension_for_pytorch as ipex  # noqa: F401 -- side-effect import enables XPU
-
-        if not probing and hasattr(torch, "xpu") and torch.xpu.is_available():
-            has_xpu = True
-            try:
-                xpu_name = torch.xpu.get_device_name(0)
-            except Exception:
-                xpu_name = "Intel GPU"
-    except ImportError:
-        pass
+    if not probing and xpu_available():
+        has_xpu = True
+        try:
+            xpu_name = torch.xpu.get_device_name(0)
+        except Exception:
+            xpu_name = "Intel GPU"
 
     has_directml = False
     directml_name = None

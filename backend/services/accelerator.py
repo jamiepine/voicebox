@@ -195,17 +195,14 @@ def _detect_torch_candidates() -> list[SelfTestResult]:
         # that is the "driver missing" case the self-test must surface.
         found.append(SelfTestResult(kind=kind, device="cuda"))
 
-    try:
-        import intel_extension_for_pytorch  # noqa: F401
+    from ..utils.platform_detect import xpu_available
 
-        if hasattr(torch, "xpu") and torch.xpu.is_available():
-            try:
-                name = torch.xpu.get_device_name(0)
-            except Exception:
-                name = "Intel GPU"
-            found.append(SelfTestResult(kind="xpu", device="xpu", name=name))
-    except Exception:
-        pass
+    if xpu_available():
+        try:
+            name = torch.xpu.get_device_name(0)
+        except Exception:
+            name = "Intel GPU"
+        found.append(SelfTestResult(kind="xpu", device="xpu", name=name))
 
     try:
         import torch_directml
