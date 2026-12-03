@@ -406,6 +406,10 @@ LINE_ISSUES = ("overflow", "tight", "translation_failed", "synthesis_failed", "m
                "empty_translation", "wrong_language", "check_translation", "low_confidence")
 
 
+# Shown on the row but not counted as something to fix.
+WARNING_ISSUES = frozenset({"tight"})
+
+
 def line_issues(line: DubLine, row: DubLineTranslation | None, take_state: str, language: str | None) -> list[str]:
     issues = []
     if "low_confidence" in (line.flags or []):
@@ -464,7 +468,9 @@ def lines_payload(db: Session, project: DubProject, language: str | None, only_i
     rows = [
         line_payload(line, translations.get(line.id), states.get(line.id, "none"), language) for line in lines
     ]
-    return [row for row in rows if row["issues"]] if only_issues else rows
+    if not only_issues:
+        return rows
+    return [row for row in rows if any(issue not in WARNING_ISSUES for issue in row["issues"])]
 
 
 def language_summary(db: Session, project: DubProject, language: str) -> dict:
@@ -472,12 +478,14 @@ def language_summary(db: Session, project: DubProject, language: str) -> dict:
     translations = translations_of(db, project.id, language)
     states = _take_states(db, project, language, lines, translations)
     issues: dict[str, int] = {}
+    blocking = 0
     for line in lines:
-        for issue in line_issues(line, translations.get(line.id), states.get(line.id, "none"), language):
+        found = line_issues(line, translations.get(line.id), states.get(line.id, "none"), language)
+        for issue in found:
             issues[issue] = issues.get(issue, 0) + 1
+        blocking += any(issue not in WARNING_ISSUES for issue in found)
     counted = [s for s in states.values()]
     translated = sum(1 for row in translations.values() if row.text.strip())
-    blocking = sum(n for key, n in issues.items() if key != "tight")
     mix_ready = (project.artifacts or {}).get(f"mix_{language}") is not None
     return {
         "language": language,
