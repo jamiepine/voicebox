@@ -130,7 +130,7 @@ curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 
 ### Dubbing
 
-A dub project holds one source file, its lines, and a translation and take per target language. Long work runs as a job: create and edit calls return at once with the job, and the client follows `GET /dub/jobs/{id}` or the `GET /dub/events` SSE stream (event `job`, data is the job). Jobs run one at a time and survive a restart as `interrupted`; `POST /dub/jobs/{id}/resume` continues from the step they stopped in.
+A dub project holds one source file, its lines, and a translation and take per target language. Long work runs as a job: creating a project and every call that starts work return at once with the job, and the client follows `GET /dub/jobs/{id}` or the `GET /dub/events` SSE stream (event `job`, data is the job). Edits (PATCH on a project or its lines) are synchronous and return the updated project or lines. Jobs run one at a time and survive a restart as `interrupted`; `POST /dub/jobs/{id}/resume` continues from the step they stopped in.
 
 | Method | Path | Body | Returns |
 |--------|------|------|---------|

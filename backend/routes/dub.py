@@ -6,8 +6,11 @@ Independent implementation; mirrors VoiceStudio behaviour only.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
+import os
 import tempfile
+import threading
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -49,11 +52,28 @@ async def capabilities():
     return {"ffmpeg": media.available(), "stages": jobs.registered_stages()}
 
 
+def _inline_refs(schema: dict) -> dict:
+    """The schema with every ``$defs`` reference inlined, so it resolves inside the OpenAPI document."""
+    defs = schema.pop("$defs", {})
+
+    def expand(node):
+        if isinstance(node, dict):
+            ref = node.get("$ref", "")
+            if ref.startswith("#/$defs/"):
+                return expand({**defs[ref.split("/")[-1]], **{k: v for k, v in node.items() if k != "$ref"}})
+            return {key: expand(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [expand(item) for item in node]
+        return node
+
+    return expand(schema)
+
+
 _CREATE_OPENAPI = {
     "requestBody": {
         "required": True,
         "content": {
-            "application/json": {"schema": DubProjectCreate.model_json_schema(ref_template="#/components/schemas/{model}")},
+            "application/json": {"schema": _inline_refs(DubProjectCreate.model_json_schema())},
             "multipart/form-data": {
                 "schema": {
                     "type": "object",
@@ -86,24 +106,38 @@ async def _save_upload(request: Request) -> tuple[DubProjectCreate, str, Path]:
         raise HTTPException(status_code=400, detail={"message": f"Voicebox can't dub {suffix or 'this'} files.",
                                                      "code": "unsupported"})
     limit = MAX_SUBTITLE_BYTES if suffix in media.SUBTITLE_EXTS else MAX_UPLOAD_BYTES
+    # The handler owns the temp path from the start, so a cancelled request can always remove it.
+    fd, tmp_name = tempfile.mkstemp(suffix=suffix, dir=config.get_data_dir())
+    os.close(fd)
+    path = Path(tmp_name)
+    stop = threading.Event()
 
-    def copy() -> Path:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, dir=config.get_data_dir()) as tmp:
-            path = Path(tmp.name)
-            total = 0
-            try:
+    def copy() -> None:
+        total = 0
+        try:
+            with open(path, "wb") as out:
                 while chunk := upload.file.read(UPLOAD_CHUNK_SIZE):
+                    if stop.is_set():
+                        raise asyncio.CancelledError
                     total += len(chunk)
                     if total > limit:
                         raise HTTPException(status_code=413, detail=f"This file is larger than {limit // 1024**2} MB.")
-                    tmp.write(chunk)
-            except BaseException:
-                tmp.close()
-                path.unlink(missing_ok=True)
-                raise
-        return path
+                    out.write(chunk)
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        if stop.is_set():
+            path.unlink(missing_ok=True)
 
-    return body, name, await asyncio.to_thread(copy)
+    try:
+        await asyncio.to_thread(copy)
+    except BaseException:
+        # On cancellation the copy thread may still hold the file; it removes it when it sees ``stop``.
+        stop.set()
+        with contextlib.suppress(OSError):
+            path.unlink(missing_ok=True)
+        raise
+    return body, name, path
 
 
 def _create_in_worker(body: DubProjectCreate, upload_name: str | None, upload_path: Path | None) -> tuple[dict, DubJob]:
