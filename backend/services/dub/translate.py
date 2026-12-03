@@ -385,7 +385,7 @@ async def translate_lines(
     for number, batch in enumerate(batches):
         if ctx is not None:
             await ctx.progress(number / max(len(batches), 1), f"{'Shortening' if shorten else 'Translating'} "
-                               f"{done + failed + 1}–{done + failed + len(batch)} of {len(ordered)}")
+                               f"{number * BATCH_SIZE + 1}–{number * BATCH_SIZE + len(batch)} of {len(ordered)}")
         ids = {line.id: f"L{index_of[line.id] + 1}" for line in batch}
         back = {v: k for k, v in ids.items()}
         if shorten:
@@ -409,7 +409,7 @@ async def translate_lines(
         sources = None if shorten else {ids[line.id]: line.source_text for line in batch}
         asked = {line.id: (line.source_text, rows[line.id].text) for line in batch}
         answers: dict[str, str] = {}
-        error: str | None = None
+        line_errors: dict[str, str] = {}
         # The whole batch (retried once if the call itself fails), then every line still
         # missing on its own, where a reply can't be shifted onto a neighbour.
         requests = [(payload, expected, batch)]
@@ -419,10 +419,14 @@ async def translate_lines(
             try:
                 got = await _ask(backend, size, system, request, wanted, _max_tokens(request_lines, budgets), sources)
                 answers.update(got)
-                error = None
+                for key in got:
+                    line_errors.pop(key, None)
             except Exception as exc:  # noqa: BLE001 - recorded per line
                 error = redact_secrets(str(exc) or exc.__class__.__name__)
                 logger.warning("Translation batch failed: %s", error)
+                errors.append(error)
+                for key in wanted:
+                    line_errors[key] = error
                 if not split:
                     if retried:
                         break
@@ -467,11 +471,9 @@ async def translate_lines(
             else:
                 if not shorten:
                     row.status = "failed"
-                row.error = error or ("The model didn't return a shorter version of this line." if shorten
+                row.error = line_errors.get(ids[line.id]) or ("The model didn't return a shorter version of this line." if shorten
                                       else "The model's reply didn't include this line, or didn't line up with it.")
                 failed += 1
-        if error:
-            errors.append(error)
         db.commit()
         if ctx is not None:
             ctx.check_cancel()
@@ -630,14 +632,21 @@ def plan_paste(db: Session, project: DubProject, language: str, text: str) -> di
 
 
 def apply_paste(db: Session, project: DubProject, language: str, text: str, origin: str = "paste") -> dict:
+    """Write a paste plan. A line locked or edited since the plan was made keeps its text."""
     plan = plan_paste(db, project, language, text)
     by_id = {line.id: line for line in projects.lines_of(db, project.id)}
-    applied = 0
+    applied = skipped = 0
     for row in plan["rows"]:
         if not row["applies"]:
             continue
         line = by_id[row["line_id"]]
         translation = projects.translation_for(db, line, language)
+        db.refresh(line)
+        if translation.id is not None:
+            db.refresh(translation)
+        if line.locked or (translation.text or "") != (row["before"] or ""):
+            skipped += 1
+            continue
         translation.text = row["after"]
         translation.origin = origin
         translation.status = "ready" if row["after"] else "none"
@@ -647,4 +656,5 @@ def apply_paste(db: Session, project: DubProject, language: str, text: str, orig
         applied += 1
     db.commit()
     plan["applied"] = applied
+    plan["skipped"] = skipped
     return plan
