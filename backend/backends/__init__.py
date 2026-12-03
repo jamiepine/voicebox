@@ -968,13 +968,15 @@ def unload_all_loaded_models(poll_seconds: float = 0.2) -> list[str]:
         return _sweep_when_idle(poll_seconds)
 
 
-def unload_when_idle(backend, poll_seconds: float = 0.2) -> bool:
+def unload_when_idle(backend, poll_seconds: float = 0.2, timeout: float = 10.0) -> bool:
     """Unload one backend once its own calls finish; new calls to it wait meanwhile.
 
     Other backends keep running and stay loaded. Blocks, so call it off the
-    event loop. Returns whether it unloaded anything.
+    event loop. A backend still busy after ``timeout`` seconds is in use by
+    someone else and stays loaded. Returns whether it unloaded anything.
     """
     key = id(backend)
+    deadline = time.monotonic() + timeout
     # Close the gate only once the backend is idle: an admitted call may still
     # make nested model calls (transcribe -> load_model_async) and must finish.
     while True:
@@ -982,6 +984,8 @@ def unload_when_idle(backend, poll_seconds: float = 0.2) -> bool:
             if key not in _unloading and not _active_by_backend.get(key):
                 _unloading.add(key)
                 break
+        if time.monotonic() >= deadline:
+            return False
         time.sleep(poll_seconds)
     try:
         if not backend.is_loaded():
