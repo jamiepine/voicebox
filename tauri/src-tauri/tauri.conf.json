@@ -13,7 +13,12 @@
     "active": true,
     "targets": "all",
     "createUpdaterArtifacts": "v1Compatible",
-    "externalBin": ["binaries/voicebox-server", "binaries/voicebox-mcp"],
+    "externalBin": [
+      "binaries/voicebox-server",
+      "binaries/voicebox-mcp",
+      "binaries/ffmpeg",
+      "binaries/ffprobe"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -41,7 +46,8 @@
       "gen/partial.plist": "./",
       "../../legal/GPL-3.0.txt": "legal/GPL-3.0.txt",
       "../../legal/SOURCE_OFFER.md": "legal/SOURCE_OFFER.md",
-      "../../THIRD_PARTY_NOTICES.md": "legal/THIRD_PARTY_NOTICES.md"
+      "../../THIRD_PARTY_NOTICES.md": "legal/THIRD_PARTY_NOTICES.md",
+      "binaries/FFMPEG-NOTICE.txt": "./"
     }
   },
   "app": {

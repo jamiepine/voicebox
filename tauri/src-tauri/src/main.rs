@@ -264,6 +264,21 @@ async fn probe_binary_version(exe: &std::path::Path, cwd: &std::path::Path) -> O
     }
 }
 
+/// Folder holding the ffmpeg/ffprobe sidecars bundled next to the app
+/// executable (Contents/MacOS on macOS). Passed to every server variant as
+/// VOICEBOX_FFMPEG_DIR; None when the folder has no real ffmpeg, e.g. the
+/// tiny dev placeholder from scripts/setup-dev-sidecar.js.
+fn bundled_ffmpeg_dir() -> Option<String> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
+    let meta = std::fs::metadata(dir.join(name)).ok()?;
+    if !meta.is_file() || meta.len() < 64 * 1024 {
+        return None;
+    }
+    dir.to_str().map(String::from)
+}
+
 #[command]
 async fn start_server(
     app: tauri::AppHandle,
@@ -554,6 +569,8 @@ async fn start_server(
     if let Some(ref dir) = effective_models_dir {
         println!("Custom models directory: {}", dir);
     }
+    let ffmpeg_dir = bundled_ffmpeg_dir();
+    println!("Bundled ffmpeg directory: {:?}", ffmpeg_dir);
 
     // Respect backend override (e.g., user wants CPU even though a GPU binary
     // exists, or pinned a specific GPU variant). The in-memory value resets to
@@ -588,6 +605,7 @@ async fn start_server(
             cmd = cmd.args(["--data-dir", &data_dir_str, "--port", &port_str, "--parent-pid", &parent_pid_str]);
             if is_remote { cmd = cmd.args(["--host", "0.0.0.0"]); }
             if let Some(ref dir) = effective_models_dir { cmd = cmd.env("VOICEBOX_MODELS_DIR", dir); }
+            if let Some(ref dir) = ffmpeg_dir { cmd = cmd.env("VOICEBOX_FFMPEG_DIR", dir); }
             match cmd.spawn() {
                 Ok(r) => { gpu_spawn = Some(Ok(r)); }
                 Err(e) => { println!("ROCm spawn failed ({}), trying CUDA/CPU fallback", e); }
@@ -603,6 +621,7 @@ async fn start_server(
                 cmd = cmd.args(["--data-dir", &data_dir_str, "--port", &port_str, "--parent-pid", &parent_pid_str]);
                 if is_remote { cmd = cmd.args(["--host", "0.0.0.0"]); }
                 if let Some(ref dir) = effective_models_dir { cmd = cmd.env("VOICEBOX_MODELS_DIR", dir); }
+                if let Some(ref dir) = ffmpeg_dir { cmd = cmd.env("VOICEBOX_FFMPEG_DIR", dir); }
                 match cmd.spawn() {
                     Ok(r) => { gpu_spawn = Some(Ok(r)); }
                     Err(e) => { println!("CUDA spawn failed ({}), falling back to CPU", e); }
@@ -617,6 +636,7 @@ async fn start_server(
             sidecar = sidecar.args(["--data-dir", &data_dir_str, "--port", &port_str, "--parent-pid", &parent_pid_str]);
             if is_remote { sidecar = sidecar.args(["--host", "0.0.0.0"]); }
             if let Some(ref dir) = effective_models_dir { sidecar = sidecar.env("VOICEBOX_MODELS_DIR", dir); }
+            if let Some(ref dir) = ffmpeg_dir { sidecar = sidecar.env("VOICEBOX_FFMPEG_DIR", dir); }
             println!("Spawning bundled CPU server process...");
             sidecar.spawn()
         }
@@ -629,6 +649,9 @@ async fn start_server(
         }
         if let Some(ref dir) = effective_models_dir {
             sidecar = sidecar.env("VOICEBOX_MODELS_DIR", dir);
+        }
+        if let Some(ref dir) = ffmpeg_dir {
+            sidecar = sidecar.env("VOICEBOX_FFMPEG_DIR", dir);
         }
         sidecar.spawn()
     };
