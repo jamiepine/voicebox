@@ -43,6 +43,22 @@ class TestAmdGpuWindows:
         assert is_amd_gpu_windows() is True
 
     @patch("backend.utils.platform_detect.platform.system", return_value="Windows")
+    @patch("backend.utils.platform_detect.subprocess.run")
+    def test_detects_amd_via_full_manufacturer_name(self, _mock_run, _mock_system):
+        """WMI's full AMD manufacturer name should also enable ROCm detection."""
+
+        def run_powershell(command, **_kwargs):
+            # PowerShell is unavailable on macOS; model its count for the
+            # reported AdapterCompatibility value using the query predicate.
+            matches_manufacturer = "*Advanced Micro Devices*" in command[-1]
+            count = "1\n" if matches_manufacturer else "0\n"
+            return MagicMock(stdout=count, returncode=0)
+
+        _mock_run.side_effect = run_powershell
+        with patch.dict("sys.modules", {"torch": None}):
+            assert is_amd_gpu_windows() is True
+
+    @patch("backend.utils.platform_detect.platform.system", return_value="Windows")
     @patch(
         "backend.utils.platform_detect.subprocess.run",
         return_value=MagicMock(stdout="0\n", returncode=0),
