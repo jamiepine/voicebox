@@ -1,5 +1,6 @@
 """Dub analysis: subtitles parsing, line shaping, transcription windows, separation."""
 
+import itertools
 import shutil
 import sys
 from pathlib import Path
@@ -9,10 +10,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.services.dub import lines as shaping  # noqa: E402
-from backend.services.dub import subtitles  # noqa: E402
-from backend.services.dub.transcribe import window_bounds  # noqa: E402
-from backend.tests.dub_helpers import FakeSTT, make_client, make_video, wait_job  # noqa: E402
+from backend.services.dub import (
+    lines as shaping,
+    subtitles,
+)
+from backend.services.dub.transcribe import window_bounds
+from backend.tests.dub_helpers import FakeSTT, make_client, make_video, wait_job
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
@@ -62,7 +65,8 @@ def test_parse_srt():
 def test_parse_vtt():
     cues = subtitles.parse(VTT)
     assert [(c.start, c.text, c.speaker) for c in cues] == [(1.0, "Hi & welcome", "Anna"), (3.0, "Karaoke words", None)]
-    assert subtitles.looks_like_subtitles(VTT) and not subtitles.looks_like_subtitles("just text\nmore")
+    assert subtitles.looks_like_subtitles(VTT)
+    assert not subtitles.looks_like_subtitles("just text\nmore")
 
 
 def _seg(start, end, words, **extra):
@@ -94,7 +98,8 @@ def test_shape_merges_short_fragments_with_small_gaps():
     ]
     lines = shaping.shape(segs)
     assert [line.text for line in lines] == ["Yes I agree", "Fine."]
-    assert lines[0].start == 0.0 and lines[0].end == 2.4
+    assert lines[0].start == 0.0
+    assert lines[0].end == 2.4
 
 
 def test_shape_splits_at_speaker_change_and_ignores_lone_words():
@@ -120,9 +125,10 @@ def test_window_bounds_cut_in_silence():
     audio = np.ones(sr * 1300, dtype=np.float32)
     audio[sr * 605: sr * 606] = 0.0
     bounds = window_bounds(audio, sr)
-    assert bounds[0][0] == 0 and bounds[-1][1] == len(audio)
+    assert bounds[0][0] == 0
+    assert bounds[-1][1] == len(audio)
     assert 605 * sr <= bounds[0][1] <= 606 * sr
-    assert all(b[1] == n[0] for b, n in zip(bounds, bounds[1:]))
+    assert all(b[1] == n[0] for b, n in itertools.pairwise(bounds))
     assert window_bounds(np.ones(sr * 30, dtype=np.float32), sr) == [(0, sr * 30)]
 
 
@@ -168,7 +174,8 @@ def test_analyze_without_separator_falls_back_to_voice_over(client, tmp_path):
     lines = client.get(f"/dub/projects/{project['id']}/lines").json()["lines"]
     assert [(line["start"], line["end"], line["source_text"]) for line in lines] == [(0.1, 1.2, "Hello world.")]
     assert lines[0]["speaker_id"] == project["speakers"][0]["id"]
-    assert FakeSTT.calls[0][3] is False and FakeSTT.calls[0][2] == "base"
+    assert FakeSTT.calls[0][3] is False
+    assert FakeSTT.calls[0][2] == "base"
     assert FakeSTT.unloaded
 
 
@@ -178,7 +185,8 @@ def test_missing_whisper_fails_with_install_action(client, tmp_path, monkeypatch
     src = make_video(tmp_path / "clip.mp4", seconds=1.0)
     res = client.post("/dub/projects", json={"path": str(src), "target_languages": ["es"], "consent": True})
     job = wait_job(client, res.json()["job"]["id"])
-    assert job["status"] == "failed" and job["error_code"] == "model_missing"
+    assert job["status"] == "failed"
+    assert job["error_code"] == "model_missing"
     assert job["result"]["action"] == {"kind": "install_model", "model": "whisper-turbo"}
     assert job["done_steps"] == ["prepare", "separate"]
 
@@ -190,7 +198,8 @@ def test_target_subtitles_skip_transcription_and_translation(client, tmp_path):
             "subtitles": {"text": SRT, "role": "target", "language": "es"}}
     res = client.post("/dub/projects", json=body)
     job = wait_job(client, res.json()["job"]["id"])
-    assert job["steps"] == ["prepare", "separate", "subtitles"] and job["status"] == "done", job
+    assert job["status"] == "done", job
+    assert job["steps"] == ["prepare", "separate", "subtitles"]
     lines = client.get(f"/dub/projects/{res.json()['project']['id']}/lines", params={"lang": "es"}).json()["lines"]
     assert [line["translation"]["text"] for line in lines] == ["Hello there.", "Second line, wrapped.", "Third."]
     assert all(line["translation"]["origin"] == "srt" and line["source_text"] == "" for line in lines)
@@ -205,10 +214,11 @@ def test_subtitle_only_project_and_source_import(client, tmp_path):
     res = client.post("/dub/projects", json=body)
     assert res.status_code == 200, res.text
     job = wait_job(client, res.json()["job"]["id"])
-    assert job["steps"] == ["subtitles"] and job["status"] == "done", job
+    assert job["status"] == "done", job
+    assert job["steps"] == ["subtitles"]
     pid = res.json()["project"]["id"]
     lines = client.get(f"/dub/projects/{pid}/lines").json()["lines"]
-    assert [line["source_text"] for line in lines][0] == "Hello there."
+    assert lines[0]["source_text"] == "Hello there."
 
     client.patch(f"/dub/projects/{pid}/lines", json={"language": "de", "edits": [{"id": lines[0]["id"], "translation": "Hallo."}]})
     preview = client.post(f"/dub/projects/{pid}/subtitles", json={"text": VTT, "role": "source", "preview": True,

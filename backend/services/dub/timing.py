@@ -51,7 +51,7 @@ def slots(lines) -> dict[str, float]:
 
 
 def budget_chars(slot: float, rate: float) -> int:
-    return max(int(round(slot * rate)), 4)
+    return max(round(slot * rate), 4)
 
 
 def calibrated_rate(language: str, samples: list[tuple[int, float]]) -> float:

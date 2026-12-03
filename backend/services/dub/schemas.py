@@ -81,7 +81,7 @@ class DubProjectPatch(BaseModel):
     source_language: str | None = None
     target_languages: list[str] | None = None
     options: dict[str, Any] | None = None
-    glossary: list["GlossaryEntry"] | None = None
+    glossary: list[GlossaryEntry] | None = None
     source_path: str | None = None
 
 

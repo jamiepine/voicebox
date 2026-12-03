@@ -11,7 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.tests.dub_helpers import make_client, make_video, wait_job  # noqa: E402
+from backend.tests.dub_helpers import make_client, make_video, wait_job
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
@@ -59,25 +59,27 @@ def test_create_prepares_media_and_serves_ranges(client, tmp_path):
     res = _create(client, src)
     assert res.status_code == 200, res.text
     project = res.json()["project"]
-    assert project["consent_at"] and project["status"] in ("preparing", "new")
+    assert project["consent_at"]
+    assert project["status"] in ("preparing", "new")
     job = wait_job(client, res.json()["job"]["id"])
     assert job["status"] == "done", job
     assert job["done_steps"] == job["steps"]
 
     detail = client.get(f"/dub/projects/{project['id']}").json()
-    assert detail["media"]["has_video"] and detail["media"]["video_codec"] == "mpeg4"
+    assert detail["media"]["has_video"]
+    assert detail["media"]["video_codec"] == "mpeg4"
     assert "thumbnail" in detail["media"]["available"]
     assert detail["speakers"][0]["name"] == "Speaker 1"
 
     ranged = client.get(f"/dub/projects/{project['id']}/media/source", headers={"Range": "bytes=0-99"})
-    assert ranged.status_code == 206 and len(ranged.content) == 100
+    assert ranged.status_code == 206
+    assert len(ranged.content) == 100
     assert client.get(f"/dub/projects/{project['id']}/media/vocals").status_code == 404
 
 
 @needs_ffmpeg
 def test_resume_skips_finished_steps_and_valid_artifacts(client, tmp_path):
-    from backend.database import DubJob, DubProject
-    from backend.database import session as db_session
+    from backend.database import DubJob, session as db_session
     from backend.services.dub import jobs
 
     src = make_video(tmp_path / "clip.mp4", seconds=2.0)
@@ -106,8 +108,7 @@ def test_resume_skips_finished_steps_and_valid_artifacts(client, tmp_path):
 
 
 def test_cancel_running_then_queued_job(client, tmp_path):
-    from backend.database import DubProject
-    from backend.database import session as db_session
+    from backend.database import DubProject, session as db_session
     from backend.services.dub import jobs
 
     units = []
@@ -146,8 +147,7 @@ def test_cancel_running_then_queued_job(client, tmp_path):
 
 
 def test_missing_source_fails_with_locate_action(client, tmp_path):
-    from backend.database import DubProject
-    from backend.database import session as db_session
+    from backend.database import DubProject, session as db_session
     from backend.services.dub import jobs, pipeline
 
     db = db_session.SessionLocal()
@@ -159,7 +159,8 @@ def test_missing_source_fails_with_locate_action(client, tmp_path):
     project_id = project.id
     db.close()
     job = wait_job(client, job_id)
-    assert job["status"] == "failed" and job["error_code"] == "source_missing"
+    assert job["status"] == "failed"
+    assert job["error_code"] == "source_missing"
     assert job["result"]["action"] == {"kind": "locate_source"}
     detail = client.get(f"/dub/projects/{project_id}").json()
     assert detail["status"] == "needs_attention" and detail["source_missing"]
@@ -209,7 +210,8 @@ def test_relink_requires_same_file(client, tmp_path):
     bad = client.patch(f"/dub/projects/{project_id}", json={"source_path": str(other)})
     assert bad.json()["detail"]["code"] == "fingerprint_mismatch"
     ok = client.patch(f"/dub/projects/{project_id}", json={"source_path": str(moved)})
-    assert ok.status_code == 200 and ok.json()["source_path"] == str(moved.resolve())
+    assert ok.status_code == 200
+    assert ok.json()["source_path"] == str(moved.resolve())
 
 
 @needs_ffmpeg
@@ -226,7 +228,8 @@ def test_upload_and_delete(client, tmp_path):
         )
     assert res.status_code == 200, res.text
     project = res.json()["project"]
-    assert project["source_copied"] and project["name"] == "my clip"
+    assert project["source_copied"]
+    assert project["name"] == "my clip"
     wait_job(client, res.json()["job"]["id"])
     folder = tmp_path / "dubs" / project["id"]
     assert (folder / "source.mp4").exists()
@@ -237,8 +240,7 @@ def test_upload_and_delete(client, tmp_path):
 
 
 def test_line_edits(client, tmp_path):
-    from backend.database import DubProject
-    from backend.database import session as db_session
+    from backend.database import DubProject, session as db_session
     from backend.services.dub import projects
 
     db = db_session.SessionLocal()
@@ -261,7 +263,8 @@ def test_line_edits(client, tmp_path):
     })
     assert res.status_code == 200, res.text
     row = res.json()["lines"][0]
-    assert row["locked"] and row["translation"]["text"] == "Hola."
+    assert row["locked"]
+    assert row["translation"]["text"] == "Hola."
     assert row["translation"]["origin"] == "manual"
 
     no_lang = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "translation": "x"}]})

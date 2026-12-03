@@ -17,7 +17,6 @@ from pathlib import Path
 import soundfile as sf
 from sqlalchemy.orm import Session
 
-
 from ...database import DubExport, DubProject
 from ...utils import media
 from ...utils.transcript import TranscriptSegment, to_srt, to_vtt

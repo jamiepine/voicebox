@@ -21,8 +21,7 @@ import soundfile as sf
 from sqlalchemy.orm import Session
 
 from ... import config
-from ...database import DubLine, DubLineTranslation, DubProject, DubSpeaker
-from ...database import Generation as DBGeneration
+from ...database import DubLine, DubLineTranslation, DubProject, DubSpeaker, Generation as DBGeneration
 from . import fit, projects, store, timing, voice
 from .jobs import JobContext, StageError, stage
 
@@ -188,7 +187,7 @@ async def _drop_generation(db: Session, generation_id: str) -> None:
 
     try:
         await history.delete_generation(generation_id, db)
-    except Exception as exc:  # noqa: BLE001 - a leftover take only costs disk
+    except Exception as exc:
         logger.debug("Couldn't delete superseded take %s: %s", generation_id, exc)
 
 
