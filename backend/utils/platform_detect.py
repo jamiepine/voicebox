@@ -2,11 +2,14 @@
 Platform detection for backend selection.
 """
 
+import logging
 import os
 import platform
 import subprocess
 from functools import lru_cache
 from typing import Literal
+
+logger = logging.getLogger(__name__)
 
 
 def is_apple_silicon() -> bool:
@@ -24,6 +27,17 @@ def is_intel_mac() -> bool:
     return platform.system() == "Darwin" and platform.machine() == "x86_64"
 
 
+_xpu_warned: set[str] = set()
+
+
+def _warn_xpu_once(message: str, exc: Exception) -> None:
+    """Log an unexpected XPU detection failure once per distinct message, since detection runs on every /health poll."""
+    key = f"{message}{exc}"
+    if key not in _xpu_warned:
+        _xpu_warned.add(key)
+        logger.warning(message, exc)
+
+
 def xpu_available() -> bool:
     """Check whether PyTorch can see an Intel XPU (Arc / Data Center GPU).
 
@@ -37,11 +51,14 @@ def xpu_available() -> bool:
         return False
     try:
         import intel_extension_for_pytorch  # noqa: F401 -- side-effect import enables XPU on older torch
-    except Exception:
+    except ImportError:
         pass
+    except Exception as exc:
+        _warn_xpu_once("Intel Extension for PyTorch failed to load: %s", exc)
     try:
         return bool(hasattr(torch, "xpu") and torch.xpu.is_available())
-    except Exception:
+    except Exception as exc:
+        _warn_xpu_once("XPU availability check failed: %s", exc)
         return False
 
 
