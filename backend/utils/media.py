@@ -165,7 +165,7 @@ class MediaInfo:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> MediaInfo:
+    def from_dict(cls, data: dict) -> "MediaInfo":
         video = data.get("video")
         return cls(
             path=data["path"],
