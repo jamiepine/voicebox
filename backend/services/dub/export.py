@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import os
 import re
-import shutil
 import threading
 from pathlib import Path
 
@@ -85,25 +84,50 @@ def publish(tmp: Path, dest: Path, overwrite: bool) -> None:
     try:
         os.link(tmp, dest)
     except FileExistsError:
-        raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409, code="exists") from None
+        raise _exists(dest) from None
     except OSError:
-        # No hard links on this filesystem (FAT, some network shares): create the file
-        # exclusively and copy into it, which also never replaces an existing file.
-        _copy_exclusive(tmp, dest)
+        # No hard links on this filesystem (FAT, some network shares): rename without replacing.
+        _rename_no_replace(tmp, dest)
+        return
     tmp.unlink(missing_ok=True)
 
 
-def _copy_exclusive(tmp: Path, dest: Path) -> None:
-    try:
-        with open(dest, "xb") as out, open(tmp, "rb") as src:
-            try:
-                shutil.copyfileobj(src, out, 1024 * 1024)
-            except BaseException:
-                out.close()
-                dest.unlink(missing_ok=True)
-                raise
-    except FileExistsError:
-        raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409, code="exists") from None
+def _exists(dest: Path) -> ExportError:
+    return ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409, code="exists")
+
+
+def _rename_no_replace(tmp: Path, dest: Path) -> None:
+    """Atomically rename ``tmp`` to ``dest``, failing if ``dest`` exists; never leaves a partial file."""
+    if os.name == "nt":
+        try:
+            os.rename(tmp, dest)  # MoveFileEx without REPLACE_EXISTING refuses an existing file
+        except FileExistsError:
+            raise _exists(dest) from None
+        return
+    import ctypes
+    import errno
+    import sys
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    src, dst = os.fsencode(tmp), os.fsencode(dest)
+    err = errno.ENOSYS
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        if libc.renamex_np(src, dst, ctypes.c_uint(0x4)) == 0:  # RENAME_EXCL
+            return
+        err = ctypes.get_errno()
+    elif hasattr(libc, "renameat2"):
+        at_fdcwd = -100
+        if libc.renameat2(at_fdcwd, src, at_fdcwd, dst, ctypes.c_uint(1)) == 0:  # RENAME_NOREPLACE
+            return
+        err = ctypes.get_errno()
+    if err == errno.EEXIST:
+        raise _exists(dest)
+    raise ExportError(
+        f"This folder's filesystem can't save {dest.name} without risking an existing file. "
+        "Choose another folder or pass overwrite.",
+        status=409,
+        code="no_safe_publish",
+    )
 
 
 def release(dest: Path) -> None:
