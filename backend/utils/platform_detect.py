@@ -24,6 +24,27 @@ def is_intel_mac() -> bool:
     return platform.system() == "Darwin" and platform.machine() == "x86_64"
 
 
+def xpu_available() -> bool:
+    """Check whether PyTorch can see an Intel XPU (Arc / Data Center GPU).
+
+    PyTorch 2.5+ ships a native ``torch.xpu``. Older builds need Intel
+    Extension for PyTorch imported first to register it, so that import is
+    attempted but not required.
+    """
+    try:
+        import torch
+    except ImportError:
+        return False
+    try:
+        import intel_extension_for_pytorch  # noqa: F401 -- side-effect import enables XPU on older torch
+    except Exception:
+        pass
+    try:
+        return bool(hasattr(torch, "xpu") and torch.xpu.is_available())
+    except Exception:
+        return False
+
+
 @lru_cache(maxsize=1)
 def is_amd_gpu_windows() -> bool:
     """

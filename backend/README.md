@@ -67,7 +67,7 @@ The server detects the best inference backend at startup:
 | macOS (Apple Silicon) | MLX | Metal / Neural Engine |
 | Windows / Linux (NVIDIA) | PyTorch | CUDA |
 | Linux (AMD) | PyTorch | ROCm |
-| Intel Arc | PyTorch | IPEX / XPU |
+| Intel Arc | PyTorch | XPU (from source only; not in the installers) |
 | Windows (any GPU) | PyTorch | DirectML |
 | Any | PyTorch | CPU fallback |
 
