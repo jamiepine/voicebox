@@ -60,7 +60,8 @@ class TestAmdGpuWindows:
 
         _mock_run.side_effect = run_powershell
         with patch.dict("sys.modules", {"torch": None}):
-            assert is_amd_gpu_windows() is True
+            detected = is_amd_gpu_windows()
+            assert detected is True
 
     @patch("backend.utils.platform_detect.platform.system", return_value="Windows")
     @patch(
