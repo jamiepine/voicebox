@@ -110,6 +110,43 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      # LGPL ffmpeg/ffprobe sidecars (tauri.conf.json externalBin). macOS builds
+      # FFmpeg + LAME from source (a few minutes, cached by script hash);
+      # Windows downloads BtbN's static LGPL build. See scripts/fetch_ffmpeg.py.
+      - name: Install nasm (macOS Intel)
+        if: matrix.platform == 'macos-15-intel'
+        run: brew install nasm
+
+      - name: Cache ffmpeg build
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/voicebox-ffmpeg
+          key: ffmpeg-${{ matrix.platform }}-${{ hashFiles('scripts/fetch_ffmpeg.py') }}
+
+      - name: Fetch LGPL ffmpeg sidecars
+        shell: bash
+        run: |
+          set -euo pipefail
+          TRIPLE=$(echo "${{ matrix.args }}" | sed -n 's/.*--target \([a-z0-9_-]*\).*/\1/p')
+          TRIPLE=${TRIPLE:-$(rustc --print host-tuple)}
+          echo "FFMPEG_TRIPLE=$TRIPLE" >> "$GITHUB_ENV"
+          python scripts/fetch_ffmpeg.py "$TRIPLE" --cache-dir ~/.cache/voicebox-ffmpeg
+          ls -la tauri/src-tauri/binaries/
+
+      # Imports onnxruntime + python_stretch inside the frozen sidecar and runs
+      # the bundled ffmpeg/ffprobe through the server's own lookup. The Windows
+      # sidecar is --noconsole, so only its exit code is visible there.
+      - name: Smoke-test the sidecar runtimes
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXT=""; [[ "$FFMPEG_TRIPLE" == *windows* ]] && EXT=".exe"
+          FFDIR="$RUNNER_TEMP/ffmpeg-dir"
+          mkdir -p "$FFDIR"
+          cp "tauri/src-tauri/binaries/ffmpeg-$FFMPEG_TRIPLE$EXT" "$FFDIR/ffmpeg$EXT"
+          cp "tauri/src-tauri/binaries/ffprobe-$FFMPEG_TRIPLE$EXT" "$FFDIR/ffprobe$EXT"
+          VOICEBOX_FFMPEG_DIR="$FFDIR" "tauri/src-tauri/binaries/voicebox-server-$FFMPEG_TRIPLE$EXT" --self-test-runtimes
+
       - name: Install Apple API key
         if: matrix.platform == 'macos-latest' || matrix.platform == 'macos-15-intel'
         run: |
@@ -253,7 +290,7 @@ jobs:
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
             librsvg2-dev patchelf libxdo-dev libssl-dev file \
-            llvm-dev libasound2-dev \
+            llvm-dev libasound2-dev nasm zlib1g-dev \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
             gstreamer1.0-pulseaudio gstreamer1.0-alsa
 
@@ -289,11 +326,29 @@ jobs:
           chmod +x scripts/build-server.sh
           ./scripts/build-server.sh
 
+      - name: Cache ffmpeg build
+        timeout-minutes: 5
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/voicebox-ffmpeg
+          key: ffmpeg-linux-x86_64-${{ hashFiles('scripts/fetch_ffmpeg.py') }}
+
+      # Minimal LGPL FFmpeg + LAME from source (~20 MB for ffmpeg + ffprobe);
+      # see scripts/fetch_ffmpeg.py.
+      - name: Build LGPL ffmpeg sidecars
+        timeout-minutes: 20
+        run: python scripts/fetch_ffmpeg.py x86_64-unknown-linux-gnu --cache-dir ~/.cache/voicebox-ffmpeg
+
       - name: Smoke-test the sidecar
         timeout-minutes: 5
         run: |
           ls -la tauri/src-tauri/binaries/
           tauri/src-tauri/binaries/voicebox-server-x86_64-unknown-linux-gnu --version
+          FFDIR="$RUNNER_TEMP/ffmpeg-dir"
+          mkdir -p "$FFDIR"
+          cp tauri/src-tauri/binaries/ffmpeg-x86_64-unknown-linux-gnu "$FFDIR/ffmpeg"
+          cp tauri/src-tauri/binaries/ffprobe-x86_64-unknown-linux-gnu "$FFDIR/ffprobe"
+          VOICEBOX_FFMPEG_DIR="$FFDIR" tauri/src-tauri/binaries/voicebox-server-x86_64-unknown-linux-gnu --self-test-runtimes
 
       - name: Setup Bun
         timeout-minutes: 5
@@ -389,6 +444,9 @@ jobs:
           cd "$RUNNER_TEMP"
           "$GITHUB_WORKSPACE/$APPIMAGE" --appimage-extract >/dev/null
           squashfs-root/usr/bin/voicebox-server --version
+          squashfs-root/usr/bin/ffmpeg -hide_banner -version | head -1
+          squashfs-root/usr/bin/ffprobe -hide_banner -version | head -1
+          VOICEBOX_FFMPEG_DIR="$PWD/squashfs-root/usr/bin" squashfs-root/usr/bin/voicebox-server --self-test-runtimes
           if ls squashfs-root/usr/lib/libwayland-* 2>/dev/null; then
             echo "::error::The AppImage bundles libwayland; scripts/appimage-linuxdeploy-plugin.sh did not run"
             exit 1
@@ -558,6 +616,15 @@ jobs:
         env:
           TORCH_CUDA_ARCH_LIST: ${{ matrix.arch_list }}
         run: python build_binary.py --${{ matrix.backend }}
+
+      - name: Smoke-test the onedir runtimes
+        run: |
+          set -euo pipefail
+          FFDIR="$RUNNER_TEMP/ffmpeg-dir"
+          python scripts/fetch_ffmpeg.py x86_64-unknown-linux-gnu --dest "$FFDIR"
+          mv "$FFDIR/ffmpeg-x86_64-unknown-linux-gnu" "$FFDIR/ffmpeg"
+          mv "$FFDIR/ffprobe-x86_64-unknown-linux-gnu" "$FFDIR/ffprobe"
+          VOICEBOX_FFMPEG_DIR="$FFDIR" backend/dist/voicebox-server-${{ matrix.backend }}/voicebox-server-${{ matrix.backend }} --self-test-runtimes
 
       - name: Package into server core + GPU libs archives
         run: |
