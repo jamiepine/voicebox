@@ -171,3 +171,13 @@ def test_language_matches_regional_tags_and_returns_the_stored_spelling():
     assert _language(project, "PT_BR") == "pt-BR"
     with pytest.raises(ToolError):
         _language(project, "pt")
+
+
+def test_an_exact_stored_tag_wins_over_a_case_insensitive_match():
+    from types import SimpleNamespace
+
+    from backend.mcp_server.dub_tools import _language
+
+    project = SimpleNamespace(target_languages=["pt-BR", "pt-br"])
+    assert _language(project, "pt-br") == "pt-br"
+    assert _language(project, "pt-BR") == "pt-BR"
