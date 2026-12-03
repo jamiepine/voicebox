@@ -54,10 +54,12 @@ import { useDubStore } from '@/stores/dubStore';
 import { DubImportDialog } from './DubImportDialog';
 import { DubReadinessRow } from './DubReadinessRow';
 import {
+  baseName,
   DUB_MEDIA_ACCEPT,
   type DubSource,
   isDubMedia,
   pickNativeMedia,
+  useDubNativeFiles,
   useNativeFileDrop,
 } from './dubSource';
 
@@ -65,6 +67,8 @@ export function DubbingTab() {
   const { t } = useTranslation();
   const platform = usePlatform();
   const isTauri = platform.metadata.isTauri;
+  const nativeFiles = useDubNativeFiles();
+  const { toast } = useToast();
   const { data: projects, isLoading } = useDubProjects();
   const importRequested = useDubStore((s) => s.importRequested);
   const setImportRequested = useDubStore((s) => s.setImportRequested);
@@ -88,11 +92,15 @@ export function DubbingTab() {
     setImportOpen(true);
   };
 
-  useNativeFileDrop(isTauri, (next) => openWith(next), setDragging);
+  useNativeFileDrop((path) => {
+    if (!path) return;
+    if (nativeFiles) openWith({ kind: 'path', path, name: baseName(path) });
+    else toast({ title: t('dubbing.import.remoteDrop'), variant: 'destructive' });
+  }, setDragging);
 
   const browse = async () => {
-    if (isTauri) {
-      const picked = await pickNativeMedia(t('dubbing.import.chooseFile'));
+    if (nativeFiles) {
+      const picked = await pickNativeMedia(platform, t('dubbing.import.chooseFile'));
       if (picked) openWith(picked);
       return;
     }

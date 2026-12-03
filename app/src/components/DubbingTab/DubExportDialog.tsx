@@ -30,7 +30,7 @@ import { dubLanguageName, isDubJobActive } from '@/lib/hooks/useDub';
 import { cn } from '@/lib/utils/cn';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useDubStore } from '@/stores/dubStore';
-import { pickNativeSavePath } from './dubSource';
+import { baseName, extensionOf, pickNativeSavePath, useDubNativeFiles } from './dubSource';
 
 const TEXT_FORMATS = new Set<DubExportFormat>(['srt', 'vtt', 'txt']);
 
@@ -44,7 +44,7 @@ interface DubExportDialogProps {
 export function DubExportDialog({ open, onOpenChange, project, language }: DubExportDialogProps) {
   const { t, i18n } = useTranslation();
   const platform = usePlatform();
-  const isTauri = platform.metadata.isTauri;
+  const nativeFiles = useDubNativeFiles();
   const hasVideo = project.media.has_video;
   const formats: DubExportFormat[] = hasVideo
     ? ['mp4', 'wav', 'srt', 'vtt', 'txt']
@@ -104,7 +104,11 @@ export function DubExportDialog({ open, onOpenChange, project, language }: DubEx
         output_path: outputPath,
         overwrite: true,
       }),
-    onMutate: () => setError(null),
+    onMutate: () => {
+      setError(null);
+      setRecord(null);
+      setJobId(null);
+    },
     onSuccess: (response) => {
       if (response.export) setRecord(response.export);
       if (response.job) {
@@ -117,8 +121,26 @@ export function DubExportDialog({ open, onOpenChange, project, language }: DubEx
 
   const chooseDestination = async () => {
     const extension = format === 'mp4' ? 'mp4' : format;
-    const picked = await pickNativeSavePath(`${project.name}.${lang}.${extension}`, extension);
+    const picked = await pickNativeSavePath(
+      platform,
+      `${project.name}.${lang}.${extension}`,
+      extension,
+    );
     if (picked) setOutputPath(picked);
+  };
+
+  const downloadToDisk = async (exported: DubExportRecord) => {
+    const name = baseName(exported.path);
+    const extension = extensionOf(name);
+    await platform.filesystem.saveFile(
+      name,
+      async () => {
+        const response = await fetch(apiClient.getDubExportFileUrl(exported.id));
+        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+        return response.blob();
+      },
+      extension ? [{ name: extension.toUpperCase(), extensions: [extension] }] : undefined,
+    );
   };
 
   const busy = start.isPending || running;
@@ -226,7 +248,7 @@ export function DubExportDialog({ open, onOpenChange, project, language }: DubEx
             <span className="min-w-0 flex-1 truncate rounded-md border px-3 py-2 text-xs text-muted-foreground">
               {outputPath ?? t('dubbing.export.defaultFolder')}
             </span>
-            {isTauri && (
+            {nativeFiles && (
               <Button variant="outline" size="sm" onClick={chooseDestination} disabled={busy}>
                 {t('dubbing.export.choose')}
               </Button>
@@ -285,14 +307,26 @@ export function DubExportDialog({ open, onOpenChange, project, language }: DubEx
               <div className="font-medium">{t('dubbing.export.done')}</div>
               <div className="break-all text-muted-foreground">{finished.path}</div>
             </div>
-            {!isTauri && (
-              <Button variant="outline" size="sm" asChild>
-                <a href={apiClient.getDubExportFileUrl(finished.id)} download>
+            {!nativeFiles &&
+              (platform.metadata.isTauri ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    downloadToDisk(finished).catch((err: Error) => setError(err.message))
+                  }
+                >
                   <Download />
                   {t('dubbing.export.download')}
-                </a>
-              </Button>
-            )}
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={apiClient.getDubExportFileUrl(finished.id)} download>
+                    <Download />
+                    {t('dubbing.export.download')}
+                  </a>
+                </Button>
+              ))}
           </div>
         )}
 
