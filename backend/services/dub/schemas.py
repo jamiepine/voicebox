@@ -124,3 +124,23 @@ class DubJobResponse(BaseModel):
 
 
 DubProjectPatch.model_rebuild()
+
+
+class TranslateRequest(BaseModel):
+    language: str
+    line_ids: list[str] | None = None
+    # Translate again even lines that already have a translation (locked lines never).
+    overwrite: bool = False
+    glossary: list[GlossaryEntry] | None = None
+
+
+class ShortenRequest(BaseModel):
+    language: str
+    line_ids: list[str] = Field(..., min_length=1)
+
+
+class PasteRequest(BaseModel):
+    language: str
+    text: str = Field(..., min_length=1, max_length=5_000_000)
+    preview: bool = True
+

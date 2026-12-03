@@ -399,6 +399,10 @@ class DubSpeaker(Base):
     reference = Column(JSON, nullable=True)
     # Loudness of this speaker's source speech in LUFS, measured on the vocals.
     source_lufs = Column(Float, nullable=True)
+    # Speaking rate per target language in characters per second, used for
+    # translation budgets, and the (chars, seconds) takes it was measured from.
+    rates = Column(JSON, nullable=True)
+    rate_samples = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
 
 
