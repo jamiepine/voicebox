@@ -138,7 +138,11 @@ function RailItem({
   }, []);
   const hideSoon = useCallback(() => {
     window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setOpen(false), FLYOUT_CLOSE_DELAY_MS);
+    closeTimer.current = window.setTimeout(() => {
+      // Keyboard focus inside the item keeps it open; a mouse click's focus does not.
+      if (wrapperRef.current?.querySelector(':focus-visible')) return;
+      setOpen(false);
+    }, FLYOUT_CLOSE_DELAY_MS);
   }, []);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
