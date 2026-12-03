@@ -10,6 +10,7 @@ import {
   Box,
   Captions,
   Cpu,
+  Film,
   Info,
   Mic,
   Plug,
@@ -22,6 +23,8 @@ import {
 } from 'lucide-react';
 import { AppFrame } from '@/components/AppFrame/AppFrame';
 import { CapturesTab } from '@/components/CapturesTab/CapturesTab';
+import { DubbingTab } from '@/components/DubbingTab/DubbingTab';
+import { DubEditor } from '@/components/DubbingTab/DubEditor';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ShortcutCheatsheet } from '@/components/CommandPalette/ShortcutCheatsheet';
 import { EffectsTab } from '@/components/EffectsTab/EffectsTab';
@@ -152,6 +155,26 @@ const storiesRoute = createRoute({
       keywords: ['timeline', 'track', 'scenes', 'dialogue', 'podcast', 'audiobook'],
     },
   },
+});
+
+// Dubbing routes
+const dubbingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/dubbing',
+  component: DubbingTab,
+  staticData: {
+    command: {
+      labelKey: 'nav.dubbing',
+      icon: Film,
+      keywords: ['dub', 'dubbing', 'video', 'translate', 'localize', 'subtitles', 'voice over'],
+    },
+  },
+});
+
+const dubbingProjectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/dubbing/$projectId',
+  component: DubEditor,
 });
 
 // Voices route
@@ -343,6 +366,8 @@ const serverRedirectRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   storiesRoute,
+  dubbingRoute,
+  dubbingProjectRoute,
   capturesRoute,
   voicesRoute,
   effectsRoute,

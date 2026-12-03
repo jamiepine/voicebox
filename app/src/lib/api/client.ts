@@ -64,6 +64,21 @@ import type {
   MCPClientBindingUpsert,
   CloudLoginStartResponse,
   CloudStatus,
+  DubCapabilities,
+  DubExportRecord,
+  DubExportRequest,
+  DubExportResponse,
+  DubJob,
+  DubLine,
+  DubLineEdit,
+  DubLinesPatchResponse,
+  DubModelStatus,
+  DubOptions,
+  DubPastePlan,
+  DubPlan,
+  DubProject,
+  DubProjectCreate,
+  DubProjectDetail,
 } from './types';
 
 function formatErrorDetail(detail: unknown, fallback: string): string {
@@ -1038,6 +1053,160 @@ class ApiClient {
 
   async disconnectCloud(): Promise<CloudStatus> {
     return this.request<CloudStatus>('/cloud/disconnect', { method: 'POST' });
+  }
+
+  // Dubbing
+  async getDubCapabilities(): Promise<DubCapabilities> {
+    return this.request<DubCapabilities>('/dub/capabilities');
+  }
+
+  async installDubModel(name: string): Promise<DubModelStatus> {
+    return this.request<DubModelStatus>(`/dub/models/${encodeURIComponent(name)}/install`, {
+      method: 'POST',
+    });
+  }
+
+  async listDubProjects(): Promise<{ projects: DubProject[] }> {
+    return this.request<{ projects: DubProject[] }>('/dub/projects');
+  }
+
+  async getDubProject(projectId: string): Promise<DubProjectDetail> {
+    return this.request<DubProjectDetail>(`/dub/projects/${projectId}`);
+  }
+
+  async createDubProject(
+    body: DubProjectCreate,
+    file?: File,
+  ): Promise<{ project: DubProjectDetail; job: DubJob }> {
+    if (!file) {
+      return this.request('/dub/projects', { method: 'POST', body: JSON.stringify(body) });
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('payload', JSON.stringify(body));
+    const response = await fetch(`${this.getBaseUrl()}/dub/projects`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({
+        detail: response.statusText,
+      }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+    return response.json();
+  }
+
+  async updateDubProject(
+    projectId: string,
+    patch: { name?: string; options?: Partial<DubOptions>; target_languages?: string[] },
+  ): Promise<DubProjectDetail> {
+    return this.request<DubProjectDetail>(`/dub/projects/${projectId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  }
+
+  async deleteDubProject(projectId: string): Promise<{ deleted: string }> {
+    return this.request<{ deleted: string }>(`/dub/projects/${projectId}`, { method: 'DELETE' });
+  }
+
+  async getDubLines(
+    projectId: string,
+    language: string | null,
+    onlyIssues = false,
+  ): Promise<{ language: string | null; lines: DubLine[] }> {
+    const params = new URLSearchParams();
+    if (language) params.set('lang', language);
+    if (onlyIssues) params.set('only_issues', 'true');
+    const query = params.toString();
+    return this.request(`/dub/projects/${projectId}/lines${query ? `?${query}` : ''}`);
+  }
+
+  async patchDubLines(
+    projectId: string,
+    language: string | null,
+    edits: DubLineEdit[],
+  ): Promise<DubLinesPatchResponse> {
+    return this.request<DubLinesPatchResponse>(`/dub/projects/${projectId}/lines`, {
+      method: 'PATCH',
+      body: JSON.stringify({ language, edits }),
+    });
+  }
+
+  async getDubPlan(projectId: string, language: string): Promise<DubPlan> {
+    return this.request<DubPlan>(
+      `/dub/projects/${projectId}/plan?lang=${encodeURIComponent(language)}`,
+    );
+  }
+
+  async translateDub(projectId: string, language: string, lineIds?: string[]): Promise<DubJob> {
+    return this.request<DubJob>(`/dub/projects/${projectId}/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ language, line_ids: lineIds ?? null }),
+    });
+  }
+
+  async shortenDubLines(projectId: string, language: string, lineIds: string[]): Promise<DubJob> {
+    return this.request<DubJob>(`/dub/projects/${projectId}/shorten`, {
+      method: 'POST',
+      body: JSON.stringify({ language, line_ids: lineIds }),
+    });
+  }
+
+  async generateDub(projectId: string, language: string, lineIds?: string[]): Promise<DubJob> {
+    return this.request<DubJob>(`/dub/projects/${projectId}/generate`, {
+      method: 'POST',
+      body: JSON.stringify({
+        language,
+        scope: lineIds ? 'all' : 'stale',
+        line_ids: lineIds ?? null,
+      }),
+    });
+  }
+
+  async pasteDubTranslation(
+    projectId: string,
+    language: string,
+    text: string,
+    preview: boolean,
+  ): Promise<DubPastePlan> {
+    return this.request<DubPastePlan>(`/dub/projects/${projectId}/paste`, {
+      method: 'POST',
+      body: JSON.stringify({ language, text, preview }),
+    });
+  }
+
+  async exportDub(projectId: string, body: DubExportRequest): Promise<DubExportResponse> {
+    return this.request<DubExportResponse>(`/dub/projects/${projectId}/export`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async getDubExport(exportId: string): Promise<DubExportRecord> {
+    return this.request<DubExportRecord>(`/dub/exports/${exportId}`);
+  }
+
+  async cancelDubJob(jobId: string): Promise<DubJob> {
+    return this.request<DubJob>(`/dub/jobs/${jobId}/cancel`, { method: 'POST' });
+  }
+
+  async resumeDubJob(jobId: string): Promise<DubJob> {
+    return this.request<DubJob>(`/dub/jobs/${jobId}/resume`, { method: 'POST' });
+  }
+
+  getDubMediaUrl(projectId: string, kind: string, language?: string): string {
+    const query = language ? `?lang=${encodeURIComponent(language)}` : '';
+    return `${this.getBaseUrl()}/dub/projects/${projectId}/media/${kind}${query}`;
+  }
+
+  getDubExportFileUrl(exportId: string): string {
+    return `${this.getBaseUrl()}/dub/exports/${exportId}/file`;
+  }
+
+  getDubEventsUrl(): string {
+    return `${this.getBaseUrl()}/dub/events`;
   }
 }
 
