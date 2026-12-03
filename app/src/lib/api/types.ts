@@ -1028,6 +1028,8 @@ export interface DubPastePlanRow {
   after: string | null;
   matched: boolean;
   locked: boolean;
+  /** Matched and not locked: Apply writes this row. */
+  applies: boolean;
 }
 
 export interface DubPastePlan {
@@ -1035,6 +1037,7 @@ export interface DubPastePlan {
   rows: DubPastePlanRow[];
   unmatched: string[];
   matched: number;
+  applies: number;
   applied?: number;
 }
 

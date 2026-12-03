@@ -71,7 +71,7 @@ export function DubPasteDialog({
     onError,
   });
 
-  const applicable = plan ? plan.rows.filter((row) => row.matched && !row.locked).length : 0;
+  const applicable = plan ? plan.applies : 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
