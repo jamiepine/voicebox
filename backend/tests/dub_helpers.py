@@ -5,6 +5,7 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import soundfile as sf
@@ -15,16 +16,18 @@ from starlette.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend import config  # noqa: E402
-from backend.database import Base  # noqa: E402
-from backend.database import session as db_session  # noqa: E402
+from backend import config
+from backend.database import (
+    Base,
+    session as db_session,
+)
 
 
 class FakeSTT:
     """Stands in for Whisper so tests never load a real model."""
 
     model_size = "base"
-    calls: list = []
+    calls: ClassVar[list] = []
     unloaded = False
     cached_sizes = ("base",)
 

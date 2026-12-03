@@ -8,9 +8,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.backends.openai_compat_backend import OpenAICompatLLMBackend  # noqa: E402
-from backend.services.dub import timing, translate  # noqa: E402
-from backend.tests.dub_helpers import make_client, wait_job  # noqa: E402
+from backend.backends.openai_compat_backend import OpenAICompatLLMBackend
+from backend.services.dub import timing, translate
+from backend.tests.dub_helpers import make_client, wait_job
 
 
 class FakeLLM(OpenAICompatLLMBackend):
@@ -48,8 +48,7 @@ def client(tmp_path, monkeypatch, llm):
 
 
 def _project(lines, targets=("es",), glossary=None):
-    from backend.database import DubProject, DubSpeaker
-    from backend.database import session as db_session
+    from backend.database import DubProject, DubSpeaker, session as db_session
     from backend.services.dub import projects
 
     db = db_session.SessionLocal()
@@ -81,7 +80,7 @@ def test_parse_reply_tolerates_wrappers():
 
 def test_script_check():
     assert translate.script_problem("ja", "Hello there", "Hello there")
-    assert not translate.script_problem("ja", "こんにちは、元気？", "Hi, how are you?")
+    assert not translate.script_problem("ja", "こんにちは、元気？", "Hi, how are you?")  # noqa: RUF001
     assert translate.script_problem("es", "Привет, как дела", "Hi, how are you?")
     assert translate.script_problem("es", "this line was left as it was", "This line was left as it was")
     assert not translate.script_problem("es", "Hola, ¿qué tal?", "Hi, how are you?")
@@ -98,7 +97,7 @@ def test_slots_and_budgets():
 
 
 def test_translate_batches_with_context_budgets_and_glossary(client, llm):
-    pid, ids = _project(_rows(45), glossary=[{"source": "Voicebox", "keep": True},
+    pid, _ids = _project(_rows(45), glossary=[{"source": "Voicebox", "keep": True},
                                              {"source": "dub", "target": "doblaje", "language": "es"},
                                              {"source": "dub", "target": "Synchro", "language": "de"}])
     job = client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()
@@ -107,18 +106,22 @@ def test_translate_batches_with_context_budgets_and_glossary(client, llm):
     assert job["result"]["translate"] == {"done": 45, "failed": 0, "origin": "llm"}
     assert [len(p["payload"]["lines"]) for p in llm.prompts] == [20, 20, 5]
     second = llm.prompts[1]["payload"]
-    assert second["target_language"] == "Spanish" and second["source_language"] == "English"
+    assert second["target_language"] == "Spanish"
+    assert second["source_language"] == "English"
     assert [c["text"] for c in second["context_before"]] == ["Line number 17.", "Line number 18.", "Line number 19."]
-    assert len(second["context_after"]) == 3 and "context_before" not in llm.prompts[0]["payload"]
+    assert len(second["context_after"]) == 3
+    assert "context_before" not in llm.prompts[0]["payload"]
     assert second["lines"][0] == {"id": "L21", "speaker": "Anna", "text": "Line number 20.", "max_chars": 39}
-    assert second["glossary"] == [{"source": "dub", "target": "doblaje"}] and second["keep"] == ["Voicebox"]
+    assert second["glossary"] == [{"source": "dub", "target": "doblaje"}]
+    assert second["keep"] == ["Voicebox"]
     lines = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert lines[0]["translation"]["text"] == "ES Line number 0."
-    assert lines[0]["translation"]["origin"] == "llm" and lines[0]["translation"]["budget_chars"] == 39
+    assert lines[0]["translation"]["origin"] == "llm"
+    assert lines[0]["translation"]["budget_chars"] == 39
 
 
 def test_mismatched_ids_retry_once_then_fail_per_line(client, llm):
-    pid, ids = _project(_rows(3))
+    pid, _ids = _project(_rows(3))
 
     def drop_two(payload):
         return json.dumps({"translations": [{"id": "L1", "text": "uno"}, {"id": "L99", "text": "shifted"}]})
@@ -147,7 +150,9 @@ def test_unreachable_llm_fails_job_with_message(client, llm):
 
     llm.script = [boom, boom]
     job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "failed" and job["error_code"] == "llm_failed" and "HTTP 401" in job["error"]
+    assert job["status"] == "failed"
+    assert job["error_code"] == "llm_failed"
+    assert "HTTP 401" in job["error"]
     rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert all(r["translation"]["status"] == "failed" and "401" in r["translation"]["error"] for r in rows)
 
@@ -159,7 +164,8 @@ def test_locked_lines_are_skipped_and_wrong_script_flagged(client, llm):
     assert job["status"] == "done"
     assert [line["id"] for line in llm.prompts[0]["payload"]["lines"]] == ["L2"]
     rows = client.get(f"/dub/projects/{pid}/lines", params={"lang": "ja"}).json()["lines"]
-    assert rows[0]["translation"] is None and rows[1]["translation"]["flags"] == ["wrong_language"]
+    assert rows[0]["translation"] is None
+    assert rows[1]["translation"]["flags"] == ["wrong_language"]
 
 
 def test_builtin_model_missing_offers_install(client, monkeypatch):
@@ -172,7 +178,8 @@ def test_builtin_model_missing_offers_install(client, monkeypatch):
     monkeypatch.setattr(backends, "get_llm_backend", lambda: FakeQwen())
     pid, _ = _project(_rows(1))
     job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "failed" and job["error_code"] == "model_missing"
+    assert job["status"] == "failed"
+    assert job["error_code"] == "model_missing"
     assert job["result"]["action"]["model"] == "qwen3-4b"
 
 
@@ -205,8 +212,10 @@ def test_builtin_fallback_carries_notice(client, monkeypatch):
     pid, _ = _project(_rows(1))
     client.patch(f"/dub/projects/{pid}", json={"options": {"translation_model": "1.7B"}})
     job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "done" and job["result"]["translate"]["origin"] == "builtin"
-    assert FakeQwen.loaded == "1.7B" and FakeQwen.unloaded
+    assert job["status"] == "done"
+    assert job["result"]["translate"]["origin"] == "builtin"
+    assert FakeQwen.loaded == "1.7B"
+    assert FakeQwen.unloaded
     project = client.get(f"/dub/projects/{pid}").json()
     assert any(w["code"] == "builtin_llm" for w in project["warnings"])
 
@@ -215,15 +224,19 @@ def test_paste_by_time_number_and_position(client):
     pid, ids = _project(_rows(3))
     srt = "1\n00:00:00,100 --> 00:00:01,900\nCero.\n\n2\n00:00:03,000 --> 00:00:05,000\nUno.\n\n3\n00:01:00,000 --> 00:01:01,000\nSobra.\n"
     preview = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": srt}).json()
-    assert preview["shape"] == "timed" and preview["matched"] == 2 and preview["unmatched"] == ["Sobra."]
+    assert preview["shape"] == "timed"
+    assert preview["matched"] == 2
+    assert preview["unmatched"] == ["Sobra."]
     assert [r["after"] for r in preview["rows"]] == ["Cero.", "Uno.", None]
     assert client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"] is None
 
     numbered = client.post(f"/dub/projects/{pid}/paste",
                            json={"language": "es", "text": "3. Dos.\n1) Cero.", "preview": False}).json()
-    assert numbered["shape"] == "numbered" and numbered["applied"] == 2
+    assert numbered["shape"] == "numbered"
+    assert numbered["applied"] == 2
     plain = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": "a\nb\nc\nd"}).json()
-    assert plain["shape"] == "plain" and plain["unmatched"] == ["d"]
+    assert plain["shape"] == "plain"
+    assert plain["unmatched"] == ["d"]
 
     client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[0], "locked": True}]})
     res = client.post(f"/dub/projects/{pid}/subtitles",
@@ -246,7 +259,8 @@ def test_shorten_suggests_and_accept_applies(client, llm):
     job = wait_job(client, client.post(f"/dub/projects/{pid}/shorten", json={"language": "es", "line_ids": ids}).json()["id"])
     assert job["status"] == "done", job
     row = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"]
-    assert row["suggestion"] == "Más corta" and row["text"].startswith("Una")
+    assert row["suggestion"] == "Más corta"
+    assert row["text"].startswith("Una")
     res = client.patch(f"/dub/projects/{pid}/lines", json={"language": "es", "edits": [{"id": ids[0], "accept_suggestion": True}]})
     assert res.json()["lines"][0]["translation"]["text"] == "Más corta"
 
@@ -254,7 +268,8 @@ def test_shorten_suggests_and_accept_applies(client, llm):
 def test_translate_rejects_non_target_language(client):
     pid, _ = _project(_rows(1))
     res = client.post(f"/dub/projects/{pid}/translate", json={"language": "fr"})
-    assert res.status_code == 400 and res.json()["detail"]["code"] == "language_required"
+    assert res.status_code == 400
+    assert res.json()["detail"]["code"] == "language_required"
 
 
 def test_capabilities_report_llm(client):
@@ -263,7 +278,7 @@ def test_capabilities_report_llm(client):
 
 
 def test_shifted_answers_are_caught_by_the_source_echo(client, llm):
-    pid, ids = _project([
+    pid, _ids = _project([
         {"start": 0.0, "end": 2.0, "text": "So in other words, was"},
         {"start": 2.1, "end": 3.0, "text": "he difficult to work with?"},
         {"start": 4.0, "end": 6.0, "text": "Well, this is a long answer."},

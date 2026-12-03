@@ -22,8 +22,7 @@ import numpy as np
 import soundfile as sf
 
 from ...utils import media
-from . import lines as line_shaping
-from . import projects, store, subtitles
+from . import lines as line_shaping, projects, store, subtitles
 from .jobs import JobContext, StageError, stage
 
 logger = logging.getLogger(__name__)
@@ -144,7 +143,7 @@ async def run_transcribe(ctx: JobContext) -> None:
         if cached is not None:
             data = store.read_json(cached)
         else:
-            await ctx.progress(index / len(bounds), f"Transcribing {_clock(offset)}–{_clock(hi / sr)}")
+            await ctx.progress(index / len(bounds), f"Transcribing {_clock(offset)}–{_clock(hi / sr)}")  # noqa: RUF001
             wav = folder / f"w{index}.wav"
             await asyncio.to_thread(sf.write, str(wav), audio[lo:hi], sr)
             try:
@@ -251,7 +250,7 @@ def lines_from_cues(db, project, cues: list[subtitles.Cue], role: str, language:
     ]
     created = projects.replace_lines(db, project, rows)
     if role == "target" and language:
-        for line, cue in zip(created, sorted(cues, key=lambda c: (c.start, c.end))):
+        for line, cue in zip(created, sorted(cues, key=lambda c: (c.start, c.end)), strict=False):
             row = projects.translation_for(db, line, language)
             row.text = cue.text
             row.origin = "srt"

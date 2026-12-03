@@ -24,8 +24,7 @@ import numpy as np
 import soundfile as sf
 from sqlalchemy.orm import Session
 
-from ...database import DubLine, DubProject, DubSpeaker
-from ...database import VoiceProfile as DBVoiceProfile
+from ...database import DubLine, DubProject, DubSpeaker, VoiceProfile as DBVoiceProfile
 from . import projects, store
 from .jobs import JobContext, StageError, stage
 
@@ -80,10 +79,10 @@ def main_speaker_lines(lines: list[DubLine], audio: np.ndarray, sr: int) -> list
         if score > best_score:
             best_labels, best_score = labels, score
     talk = {}
-    for line, label in zip(kept, best_labels):
+    for line, label in zip(kept, best_labels, strict=True):
         talk[label] = talk.get(label, 0.0) + (line.end - line.start)
     main = max(talk, key=talk.get)
-    return [line for line, label in zip(kept, best_labels) if label == main]
+    return [line for line, label in zip(kept, best_labels, strict=True) if label == main]
 
 
 def _rms_db(x: np.ndarray) -> float:
@@ -157,7 +156,7 @@ def engine_ready(engine: str, model_size: str | None) -> bool:
     try:
         backend = get_tts_backend_for_engine(engine)
         return bool(backend._is_model_cached(model_size or "default"))
-    except Exception:  # noqa: BLE001 - an engine that can't even construct isn't ready
+    except Exception:
         return False
 
 
@@ -264,7 +263,7 @@ async def delete_clone(db: Session, profile_id: str) -> None:
         return
     try:
         await profiles_service.delete_profile(profile_id, db)
-    except Exception as exc:  # noqa: BLE001 - a leftover clone is harmless
+    except Exception as exc:
         logger.warning("Couldn't delete dub clone %s: %s", profile_id, exc)
 
 

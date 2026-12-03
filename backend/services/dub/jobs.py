@@ -34,7 +34,7 @@ RESUMABLE_STATUSES = ("interrupted", "failed", "cancelled")
 PROGRESS_WRITE_INTERVAL = 1.0
 
 
-class JobCancelled(Exception):
+class JobCancelled(Exception):  # noqa: N818 - a signal, not an error
     """Raised at a unit boundary after the user cancelled the job."""
 
 
@@ -55,7 +55,7 @@ class StageError(Exception):
 class Stage:
     name: str
     label: str
-    fn: Callable[["JobContext"], Awaitable[None]]
+    fn: Callable[[JobContext], Awaitable[None]]
 
 
 _STAGES: dict[str, Stage] = {}
@@ -64,7 +64,7 @@ _STAGES: dict[str, Stage] = {}
 def stage(name: str, label: str):
     """Register an async stage function under ``name``."""
 
-    def decorator(fn: Callable[["JobContext"], Awaitable[None]]):
+    def decorator(fn: Callable[[JobContext], Awaitable[None]]):
         _STAGES[name] = Stage(name=name, label=label, fn=fn)
         return fn
 
@@ -335,7 +335,7 @@ async def _run_job(job_id: str) -> None:
     except asyncio.CancelledError:
         db.rollback()
         raise
-    except Exception as exc:  # noqa: BLE001 - every failure becomes a job error
+    except Exception as exc:
         db.rollback()
         if not isinstance(exc, StageError):
             traceback.print_exc()
@@ -361,7 +361,7 @@ async def _worker_loop() -> None:
         job_id = await _queue.get()
         try:
             await _run_job(job_id)
-        except Exception:  # noqa: BLE001 - keep the worker alive
+        except Exception:
             traceback.print_exc()
         finally:
             _queue.task_done()

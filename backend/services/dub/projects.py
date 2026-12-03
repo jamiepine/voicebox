@@ -505,9 +505,10 @@ def relink(db: Session, project: DubProject, path: str) -> None:
 def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
     """Apply a batch of row edits. Returns the edited lines."""
     language = body.language
-    if any(e.translation is not None or e.allow_overlap is not None or e.accept_suggestion for e in body.edits):
-        if not language:
-            raise ProjectError("Say which language the translation edits are for.", code="language_required")
+    if not language and any(
+        e.translation is not None or e.allow_overlap is not None or e.accept_suggestion for e in body.edits
+    ):
+        raise ProjectError("Say which language the translation edits are for.", code="language_required")
     by_id = {line.id: line for line in lines_of(db, project.id)}
     touched: list[DubLine] = []
     deleted: list[str] = []
@@ -552,7 +553,7 @@ def patch_lines(db: Session, project: DubProject, body: DubLinesPatch) -> dict:
                 row.allow_overlap = edit.allow_overlap
         touched.append(line)
     if deleted:
-        for position, line in enumerate(l for l in lines_of(db, project.id) if l.id not in deleted):
+        for position, line in enumerate(row for row in lines_of(db, project.id) if row.id not in deleted):
             line.position = position
     db.commit()
     translations = translations_of(db, project.id, language) if language else {}

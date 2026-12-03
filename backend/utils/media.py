@@ -10,6 +10,7 @@ encoders, OpenH264 or libvpx).
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import json
 import logging
@@ -131,7 +132,7 @@ class MediaInfo:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "MediaInfo":
+    def from_dict(cls, data: dict) -> MediaInfo:
         video = data.get("video")
         return cls(
             path=data["path"],
@@ -199,10 +200,8 @@ def probe(path: str | Path, timeout: float = 60) -> MediaInfo:
         raise MediaError("This file has no audio track, so there's nothing to dub.", code="no_audio")
 
     duration = 0.0
-    try:
+    with contextlib.suppress(TypeError, ValueError):
         duration = float(fmt.get("duration") or 0.0)
-    except (TypeError, ValueError):
-        pass
     if duration <= 0:
         raise MediaError("Couldn't tell how long this file is; it may be damaged.", code="unsupported")
 
@@ -398,7 +397,7 @@ def mux_dub(
             raise ValueError("AudioTrack needs a path or a source_stream")
 
     cmd += ["-map", "0:v:0", "-c:v", "copy"]
-    for out_index, (track, input_index) in enumerate(zip(tracks, input_of)):
+    for out_index, (track, input_index) in enumerate(zip(tracks, input_of, strict=True)):
         if input_index is not None:
             cmd += ["-map", f"{input_index}:a:0", f"-c:a:{out_index}", "aac", f"-b:a:{out_index}", bitrate]
         else:

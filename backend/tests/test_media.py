@@ -11,8 +11,7 @@ import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.utils import ffmpeg as ffmpeg_util
-from backend.utils import media
+from backend.utils import ffmpeg as ffmpeg_util, media
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
@@ -84,9 +83,12 @@ def test_language_tags():
 @needs_ffmpeg
 def test_probe_video(tmp_path):
     info = media.probe(_make_video(tmp_path / "v.mp4"))
-    assert info.has_video and info.video.codec == "mpeg4"
-    assert info.video.width == 160 and info.video.fps == 25.0
-    assert len(info.audio) == 1 and info.audio[0].codec == "aac"
+    assert info.has_video
+    assert info.video.codec == "mpeg4"
+    assert info.video.width == 160
+    assert info.video.fps == 25.0
+    assert len(info.audio) == 1
+    assert info.audio[0].codec == "aac"
     assert 2.9 < info.duration < 3.2
     assert not info.web_playable
     assert media.MediaInfo.from_dict(info.to_dict()) == info
@@ -111,7 +113,8 @@ def test_extract_audio_mono_16k(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     out = media.extract_audio(src, tmp_path / "a.wav", sample_rate=16000, channels=1)
     info = sf.info(out)
-    assert info.samplerate == 16000 and info.channels == 1
+    assert info.samplerate == 16000
+    assert info.channels == 1
     assert 2.9 < info.duration < 3.2
     assert not list(tmp_path.glob(".*partial*"))
 
@@ -121,7 +124,8 @@ def test_extract_audio_window(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     out = media.extract_audio(src, tmp_path / "w.wav", sample_rate=48000, channels=2, start=1.0, duration=1.0)
     info = sf.info(out)
-    assert info.channels == 2 and abs(info.duration - 1.0) < 0.05
+    assert info.channels == 2
+    assert abs(info.duration - 1.0) < 0.05
 
 
 @needs_ffmpeg
@@ -161,7 +165,8 @@ def test_mux_failure_leaves_no_partial_file(tmp_path):
 def test_thumbnail(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     thumb = media.thumbnail(src, tmp_path / "t.jpg", at=0.5, width=80)
-    assert thumb is not None and thumb.stat().st_size > 0
+    assert thumb is not None
+    assert thumb.stat().st_size > 0
 
 
 def test_free_space_check(tmp_path):

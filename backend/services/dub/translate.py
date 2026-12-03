@@ -24,7 +24,7 @@ import unicodedata
 
 from sqlalchemy.orm import Session
 
-from ...database import DubLine, DubLineTranslation, DubProject
+from ...database import DubLine, DubProject
 from . import projects, timing
 from .jobs import JobContext, StageError, stage
 
@@ -83,15 +83,14 @@ def language_name(code: str | None) -> str:
 
 def llm_status(project_options=None) -> dict:
     """Which LLM translation would use right now."""
-    from ...backends import _custom_llm_endpoint, _custom_llm_model, get_llm_backend_for_engine
-    from ...backends import get_backend_type
+    from ...backends import _custom_llm_endpoint, _custom_llm_model, get_backend_type, get_llm_backend_for_engine
 
     if _custom_llm_endpoint and _custom_llm_model:
         return {"kind": "custom", "model": _custom_llm_model, "ready": True, "notice": None}
     size = builtin_size(project_options)
     try:
         cached = get_llm_backend_for_engine("qwen_llm")._is_model_cached(size)
-    except Exception:  # noqa: BLE001
+    except Exception:
         cached = False
     return {
         "kind": "builtin",
@@ -376,7 +375,7 @@ async def translate_lines(
     for number, batch in enumerate(batches):
         if ctx is not None:
             await ctx.progress(number / max(len(batches), 1), f"{'Shortening' if shorten else 'Translating'} "
-                               f"{done + failed + 1}–{done + failed + len(batch)} of {len(ordered)}")
+                               f"{done + failed + 1}–{done + failed + len(batch)} of {len(ordered)}")  # noqa: RUF001
         ids = {line.id: f"L{index_of[line.id] + 1}" for line in batch}
         back = {v: k for k, v in ids.items()}
         if shorten:
@@ -411,7 +410,7 @@ async def translate_lines(
                 got = await _ask(backend, size, system, payload, missing, _max_tokens(batch, budgets), sources)
                 answers.update(got)
                 error = None
-            except Exception as exc:  # noqa: BLE001 - recorded per line
+            except Exception as exc:
                 error = str(exc) or exc.__class__.__name__
                 logger.warning("Translation batch failed: %s", error)
                 if attempt == 0:
@@ -550,7 +549,7 @@ def plan_paste(db: Session, project: DubProject, language: str, text: str) -> di
                     unmatched.append(match.group(2).strip())
         else:
             shape = "plain"
-            for line, row in zip(lines, rows):
+            for line, row in zip(lines, rows, strict=False):
                 mapping[line.id] = row.strip()
             unmatched = [row.strip() for row in rows[len(lines):]]
     preview = []

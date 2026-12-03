@@ -12,9 +12,9 @@ import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.services.dub import fit, mix  # noqa: E402
-from backend.tests.dub_helpers import make_client, make_video, wait_job  # noqa: E402
-from backend.tests.test_dub_translate import FakeLLM  # noqa: E402
+from backend.services.dub import fit, mix
+from backend.tests.dub_helpers import make_client, make_video, wait_job
+from backend.tests.test_dub_translate import FakeLLM
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
@@ -88,8 +88,7 @@ def client(tmp_path, monkeypatch, fake_tts, llm):
 def _library_project(tmp_path, rows, translations, background="voice_only", media=True, voice="library"):
     """A project with an extracted 48 kHz track, lines and Spanish translations."""
     from backend import config
-    from backend.database import DubProject, DubSpeaker, VoiceProfile
-    from backend.database import session as db_session
+    from backend.database import DubProject, DubSpeaker, VoiceProfile, session as db_session
     from backend.services.dub import projects, store
 
     db = db_session.SessionLocal()
@@ -115,7 +114,7 @@ def _library_project(tmp_path, rows, translations, background="voice_only", medi
     sf.write(folder / "hq.wav", hq, 48000, subtype="FLOAT")
     store.record_artifact(project, "hq", folder / "hq.wav", "fp-hq")
     lines = projects.replace_lines(db, project, rows)
-    for line, text in zip(lines, translations):
+    for line, text in zip(lines, translations, strict=True):
         row = projects.translation_for(db, line, "es")
         row.text, row.status, row.origin = text, "ready", "manual"
     db.commit()
@@ -127,8 +126,7 @@ def _library_project(tmp_path, rows, translations, background="voice_only", medi
 
 
 def _dub_generations():
-    from backend.database import Generation
-    from backend.database import session as db_session
+    from backend.database import Generation, session as db_session
 
     db = db_session.SessionLocal()
     try:
@@ -142,7 +140,8 @@ def _dub_generations():
 
 def test_fit_classes_and_phrase_pace():
     assert [fit.classify(r) for r in (0.8, 1.1, 1.3, 1.5)] == ["fits", "fits", "tight", "overflow"]
-    assert fit.needed_factor(0.7) == 1.0 and fit.needed_factor(2.0) == fit.TIGHT_MAX
+    assert fit.needed_factor(0.7) == 1.0
+    assert fit.needed_factor(2.0) == fit.TIGHT_MAX
     items = [
         fit.FitItem("a", "S1", 0.0, 2.0, 1.5, 2.0),
         fit.FitItem("b", "S1", 2.2, 4.0, 2.2, 2.0),
@@ -193,7 +192,9 @@ def test_duck_envelope():
     active = np.zeros(48000, dtype=bool)
     active[10000:20000] = True
     env = mix.envelope(active, 48000, 0.05, 0.3)
-    assert env[5000] < 0.01 and env[19000] > 0.9 and 0.1 < env[30000] < 0.9
+    assert env[5000] < 0.01
+    assert env[19000] > 0.9
+    assert 0.1 < env[30000] < 0.9
 
 
 # -- through the API ----------------------------------------------------------------
@@ -209,7 +210,8 @@ def test_generate_fit_mix_and_one_line_regenerates(client, tmp_path, fake_tts):
     pid, ids = _library_project(tmp_path, rows, es)
 
     plan = client.get(f"/dub/projects/{pid}/plan", params={"lang": "es"}).json()
-    assert plan["generate"] == 3 and plan["reuse"] == 0
+    assert plan["generate"] == 3
+    assert plan["reuse"] == 0
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     assert job["status"] == "done", job
     assert job["steps"] == ["clone", "generate", "fit", "autofit", "mix"]
@@ -218,19 +220,22 @@ def test_generate_fit_mix_and_one_line_regenerates(client, tmp_path, fake_tts):
     lines = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
     assert [line["translation"]["take_state"] for line in lines] == ["ready"] * 3
     assert lines[0]["translation"]["fit_status"] == "fits"
-    assert lines[1]["translation"]["fit_status"] == "overflow" and "overflow" in lines[1]["issues"]
+    assert lines[1]["translation"]["fit_status"] == "overflow"
+    assert "overflow" in lines[1]["issues"]
     assert lines[1]["translation"]["fit_factor"] == fit.TIGHT_MAX
 
     mixed = client.get(f"/dub/projects/{pid}/media/mix", params={"lang": "es"})
     assert mixed.status_code == 200
     info = sf.info(tmp_path / "dubs" / pid / "mix_es.wav")
-    assert info.samplerate == 48000 and info.channels == 2
+    assert info.samplerate == 48000
+    assert info.channels == 2
 
     # History never shows dub takes.
+    import asyncio
+
     from backend.database import session as db_session
     from backend.models import HistoryQuery
     from backend.services import history
-    import asyncio
 
     db = db_session.SessionLocal()
     listed = asyncio.run(history.list_generations(HistoryQuery(), db))
@@ -238,18 +243,20 @@ def test_generate_fit_mix_and_one_line_regenerates(client, tmp_path, fake_tts):
     assert listed.total == 0
 
     edited = client.patch(f"/dub/projects/{pid}/lines", json={"language": "es", "edits": [{"id": ids[2], "translation": "Otra frase."}]}).json()
-    assert edited["stale"] == 1 and edited["lines"][0]["translation"]["take_state"] == "stale"
+    assert edited["stale"] == 1
+    assert edited["lines"][0]["translation"]["take_state"] == "stale"
     assert client.get(f"/dub/projects/{pid}/plan", params={"lang": "es"}).json()["line_ids"] == [ids[2]]
     before = len(fake_tts)
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     assert job["status"] == "done"
-    assert len(fake_tts) - before == 1 and fake_tts[-1] == "Otra frase."
+    assert len(fake_tts) - before == 1
+    assert fake_tts[-1] == "Otra frase."
     assert _dub_generations() == 3  # the superseded take was replaced, not kept
 
 
 def test_autofit_shortens_and_regenerates_overflow(client, tmp_path, fake_tts, llm):
     rows = [{"start": 0.5, "end": 1.5, "text": "Quick."}, {"start": 3.0, "end": 6.0, "text": "This one fits fine."}]
-    pid, ids = _library_project(tmp_path, rows, ["Esto es demasiado largo para un segundo", "Cabe bien."])
+    pid, _ids = _library_project(tmp_path, rows, ["Esto es demasiado largo para un segundo", "Cabe bien."])
 
     def shorten(payload):
         return json.dumps({"translations": [{"id": line["id"], "text": "Rápido."} for line in payload["lines"]]})
@@ -259,7 +266,8 @@ def test_autofit_shortens_and_regenerates_overflow(client, tmp_path, fake_tts, l
     assert job["status"] == "done", job
     assert fake_tts == ["Esto es demasiado largo para un segundo", "Cabe bien.", "Rápido."]
     line = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]
-    assert line["translation"]["text"] == "Rápido." and line["translation"]["fit_status"] in ("fits", "tight")
+    assert line["translation"]["text"] == "Rápido."
+    assert line["translation"]["fit_status"] in ("fits", "tight")
 
 
 def test_autofit_tries_again_when_the_first_shorten_changes_nothing(client, tmp_path, fake_tts, llm):
@@ -287,15 +295,17 @@ def test_failed_take_and_locked_lines(client, tmp_path, fake_tts):
     client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "locked": True}]})
     client.patch(f"/dub/projects/{pid}", json={"options": {"fit_auto": False}})
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "failed" and job["error_code"] == "nothing_to_mix"
+    assert job["status"] == "failed"
+    assert job["error_code"] == "nothing_to_mix"
     lines = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"]
-    assert lines[0]["translation"]["take_state"] == "failed" and "synthesis_failed" in lines[0]["issues"]
-    assert lines[1]["translation"]["take_state"] == "none" and fake_tts == ["FAIL uno"]
+    assert lines[0]["translation"]["take_state"] == "failed"
+    assert "synthesis_failed" in lines[0]["issues"]
+    assert lines[1]["translation"]["take_state"] == "none"
+    assert fake_tts == ["FAIL uno"]
 
 
 def test_interrupted_generate_resumes_and_keeps_finished_lines(client, tmp_path, fake_tts):
-    from backend.database import DubJob
-    from backend.database import session as db_session
+    from backend.database import DubJob, session as db_session
     from backend.services.dub import jobs
 
     rows = [{"start": i * 3.0, "end": i * 3.0 + 2.0, "text": f"Line {i}."} for i in range(4)]
@@ -318,21 +328,23 @@ def test_interrupted_generate_resumes_and_keeps_finished_lines(client, tmp_path,
 
 def test_clone_from_source_is_hidden_and_can_be_saved(client, tmp_path, fake_tts):
     rows = [{"start": i * 4.0 + 0.5, "end": i * 4.0 + 3.5, "text": f"Sentence number {i} here."} for i in range(6)]
-    pid, ids = _library_project(tmp_path, rows, [f"Frase {i}." for i in range(6)], voice="clone")
+    pid, _ids = _library_project(tmp_path, rows, [f"Frase {i}." for i in range(6)], voice="clone")
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     assert job["status"] == "done", job
     project = client.get(f"/dub/projects/{pid}").json()
     speaker = project["speakers"][0]
-    assert speaker["clone_profile_id"] and speaker["reference"]["seconds"] >= 6
-    from backend.database import VoiceProfile
-    from backend.database import session as db_session
-    from backend.services import profiles
+    assert speaker["clone_profile_id"]
+    assert speaker["reference"]["seconds"] >= 6
     import asyncio
+
+    from backend.database import VoiceProfile, session as db_session
+    from backend.services import profiles
 
     db = db_session.SessionLocal()
     names = [p.name for p in asyncio.run(profiles.list_profiles(db))]
     clone = db.get(VoiceProfile, speaker["clone_profile_id"])
-    assert clone.dub_project_id == pid and clone.name not in names
+    assert clone.dub_project_id == pid
+    assert clone.name not in names
     db.close()
     saved = client.post(f"/dub/projects/{pid}/speakers/{speaker['id']}/save-voice", json={"name": "Interviewee"}).json()
     db = db_session.SessionLocal()
@@ -345,8 +357,7 @@ def test_clone_from_source_is_hidden_and_can_be_saved(client, tmp_path, fake_tts
 
 
 def test_too_little_speech_without_library_voice_asks_for_one(client, tmp_path):
-    from backend.database import DubProject
-    from backend.database import session as db_session
+    from backend.database import DubProject, session as db_session
 
     rows = [{"start": 0.5, "end": 1.9, "text": "Hi there."}]
     pid, _ = _library_project(tmp_path, rows, ["Hola."], voice="clone")
@@ -356,7 +367,8 @@ def test_too_little_speech_without_library_voice_asks_for_one(client, tmp_path):
     db.commit()
     db.close()
     job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
-    assert job["status"] == "failed" and job["error_code"] == "voice_missing"
+    assert job["status"] == "failed"
+    assert job["error_code"] == "voice_missing"
     assert job["result"]["action"] == {"kind": "pick_voice"}
 
 
@@ -366,7 +378,8 @@ def test_text_exports_and_overwrite_rules(client, tmp_path):
     out = tmp_path / "subs.srt"
     res = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "srt", "output_path": str(out),
                                                            "speaker_prefix": True}).json()
-    assert res["job"] is None and out.read_text().startswith("1\n00:00:00,500 --> 00:00:02,500\nSpeaker 1: Hola.")
+    assert res["job"] is None
+    assert out.read_text().startswith("1\n00:00:00,500 --> 00:00:02,500\nSpeaker 1: Hola.")
     again = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "srt", "output_path": str(out)})
     assert again.status_code == 409
     both = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "vtt", "text": "both",
@@ -375,7 +388,8 @@ def test_text_exports_and_overwrite_rules(client, tmp_path):
     src = client.post(f"/dub/projects/{pid}/export", json={"format": "txt", "text": "source"}).json()
     assert Path(src["export"]["path"]).read_text() == "Hello.\nBye.\n"
     download = client.get(src["export"]["url"])
-    assert download.status_code == 200 and "attachment" in download.headers["content-disposition"]
+    assert download.status_code == 200
+    assert "attachment" in download.headers["content-disposition"]
     srt = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es", "format": "srt"})
     assert "Adiós." in srt.text
 
@@ -384,13 +398,16 @@ def test_wav_export_needs_takes_unless_skipping(client, tmp_path, fake_tts):
     rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
     pid, _ = _library_project(tmp_path, rows, ["Hola."])
     job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav"}).json()["job"]["id"])
-    assert job["status"] == "failed" and job["error_code"] == "missing_takes"
+    assert job["status"] == "failed"
+    assert job["error_code"] == "missing_takes"
     wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
     out = tmp_path / "dub.wav"
     job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav", "output_path": str(out)}).json()["job"]["id"])
     assert job["status"] == "done", job
     info = sf.info(out)
-    assert info.samplerate == 48000 and info.subtype == "PCM_24" and info.channels == 2
+    assert info.samplerate == 48000
+    assert info.subtype == "PCM_24"
+    assert info.channels == 2
 
 
 @needs_ffmpeg
@@ -410,8 +427,7 @@ def test_end_to_end_auto_generate_and_mp4_export(client, tmp_path, fake_tts, llm
         ])
 
     monkeypatch.setattr(dub_helpers.FakeSTT, "transcribe_timed", transcribe)
-    from backend.database import VoiceProfile
-    from backend.database import session as db_session
+    from backend.database import VoiceProfile, session as db_session
 
     db = db_session.SessionLocal()
     lib = VoiceProfile(name="Me", voice_type="cloned")
@@ -441,7 +457,8 @@ def test_end_to_end_auto_generate_and_mp4_export(client, tmp_path, fake_tts, llm
                                         capture_output=True, check=True).stdout)["streams"]
     audio = [s for s in streams if s["codec_type"] == "audio"]
     assert [a["tags"].get("language") for a in audio] == ["spa", "eng"]
-    assert audio[0]["disposition"]["default"] == 1 and audio[1]["disposition"]["default"] == 0
+    assert audio[0]["disposition"]["default"] == 1
+    assert audio[1]["disposition"]["default"] == 0
     assert client.get(f"/dub/projects/{pid}").json()["status"] == "done"
 
     # Delete removes takes and the hidden clone, keeps the user's own voice and source.
@@ -450,4 +467,5 @@ def test_end_to_end_auto_generate_and_mp4_export(client, tmp_path, fake_tts, llm
     assert db.get(VoiceProfile, lib_id) is not None
     assert db.query(VoiceProfile).filter(VoiceProfile.dub_project_id == pid).count() == 0
     db.close()
-    assert _dub_generations() == 0 and src.exists()
+    assert _dub_generations() == 0
+    assert src.exists()
