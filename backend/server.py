@@ -133,10 +133,44 @@ def _self_test_runtimes():
                 raise RuntimeError(f"ffmpeg at {path} lacks aac or is not an LGPL build: {info}")
         return info
 
+    def ffmpeg_features():
+        """A chaptered M4B (FFMETADATA1 input, as Stories exports) and a preview-copy encode."""
+        import tempfile
+
+        from backend.utils.ffmpeg import find_ffmpeg
+        from backend.utils.media import PROXY_ENCODERS
+
+        ffmpeg, ffprobe = find_ffmpeg("ffmpeg"), find_ffmpeg("ffprobe")
+        if ffmpeg is None or ffprobe is None:
+            raise FileNotFoundError("ffmpeg or ffprobe not found")
+        run = lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=True)  # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            meta = os.path.join(tmp, "chapters.txt")
+            with open(meta, "w", encoding="utf-8") as fh:
+                fh.write(";FFMETADATA1\ntitle=Self test\n\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=1000\n"
+                         "title=One\n\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=1000\nEND=2000\ntitle=Two\n")
+            book = os.path.join(tmp, "book.m4b")
+            run([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=2", "-i", meta,
+                 "-map", "0:a", "-map_metadata", "1", "-map_chapters", "1", "-c:a", "aac", "-f", "ipod", book])
+            probe = run([ffprobe, "-v", "error", "-show_chapters", "-of", "json", book])
+            chapters = len(json.loads(probe.stdout).get("chapters", []))
+            if chapters != 2:
+                raise RuntimeError(f"chaptered export has {chapters} chapters, expected 2")
+            listed = run([ffmpeg, "-hide_banner", "-encoders"]).stdout
+            names = {line.split()[1] for line in listed.splitlines() if len(line.split()) > 1 and line.startswith(" V")}
+            proxy = next((name for name, _, _ in PROXY_ENCODERS if name in names), None)
+            if proxy is None:
+                raise RuntimeError("no LGPL video encoder for dubbing preview copies")
+            if proxy.startswith("libvpx"):
+                run([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=1",
+                     "-c:v", proxy, "-deadline", "realtime", "-pix_fmt", "yuv420p", os.path.join(tmp, "p.webm")])
+        return {"chapters": chapters, "preview_encoder": proxy}
+
     check("onnxruntime", onnxruntime_info)
     check("python_stretch", python_stretch_info)
     check("ffmpeg", lambda: tool_info("ffmpeg"))
     check("ffprobe", lambda: tool_info("ffprobe"))
+    check("ffmpeg_features", ffmpeg_features)
     print(json.dumps(report, indent=2))
     sys.exit(0 if report["ok"] else 1)
 

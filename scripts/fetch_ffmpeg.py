@@ -59,6 +59,11 @@ LAME_SOURCE_SHA256 = "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175
 ZLIB_VERSION = "1.3.1"
 ZLIB_SOURCE_URL = f"https://zlib.net/fossils/zlib-{ZLIB_VERSION}.tar.gz"
 ZLIB_SOURCE_SHA256 = "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
+# libvpx (BSD-3-Clause) on Linux, for the dubbing editor's web-playable preview
+# copies; macOS and Windows use the OS H.264 encoder instead.
+LIBVPX_VERSION = "1.17.0"
+LIBVPX_SOURCE_URL = f"https://github.com/webmproject/libvpx/archive/refs/tags/v{LIBVPX_VERSION}.tar.gz"
+LIBVPX_SOURCE_SHA256 = "1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a"
 MINGW_PREFIX = "x86_64-w64-mingw32-"
 BTBN_TAG = os.environ.get("FFMPEG_BTBN_TAG", "latest")
 BTBN_BASE = "https://github.com/BtbN/FFmpeg-Builds/releases/download"
@@ -86,7 +91,7 @@ SOURCE_TRIPLES = {
 COMPONENTS = {
     "protocol": "file,pipe",
     "indev": "lavfi",
-    "demuxer": "mov,matroska,mp3,wav,w64,flac,ogg,aac,ac3,eac3,aiff,caf,avi,mpegts,concat,s16le,f32le,image2",
+    "demuxer": "mov,matroska,mp3,wav,w64,flac,ogg,aac,ac3,eac3,aiff,caf,avi,mpegts,concat,s16le,f32le,image2,ffmetadata",
     "muxer": "mp4,mov,ipod,matroska,webm,wav,w64,mp3,adts,flac,ogg,opus,s16le,f32le,null,image2,streamhash",
     "decoder": "aac,aac_latm,mp3,mp3float,opus,vorbis,flac,alac,ac3,eac3,pcm_*,h264,hevc,vp8,vp9,mjpeg,png,rawvideo,wrapped_avframe",
     "encoder": "aac,libmp3lame,pcm_s16le,pcm_s24le,pcm_f32le,flac,mjpeg,rawvideo,wrapped_avframe",
@@ -203,6 +208,8 @@ def source_configure_flags(triple, deps_prefix="DEPS_PREFIX"):
         ]
         if darwin_cross(triple):
             flags += ["--enable-cross-compile", f"--arch={arch}", "--target-os=darwin"]
+    if "linux" in triple:
+        flags += ["--enable-libvpx", "--enable-encoder=libvpx_vp8,libvpx_vp9"]
     if "windows" in triple:
         flags += [
             "--enable-w32threads",
@@ -238,6 +245,27 @@ def build_zlib(triple, work, cache_dir, prefix, jobs):
         shutil.copy2(src_dir / header, prefix / "include" / header)
     shutil.copy2(src_dir / "libz.a", prefix / "lib" / "libz.a")
     return (src_dir / "LICENSE").read_text(errors="replace")
+
+
+def build_libvpx(triple, work, cache_dir, prefix, jobs):
+    tarball = download(LIBVPX_SOURCE_URL, cache_dir / f"libvpx-{LIBVPX_VERSION}.tar.gz", sha256=LIBVPX_SOURCE_SHA256)
+    with tarfile.open(tarball) as tf:
+        tf.extractall(work, filter="data")
+    src_dir = work / f"libvpx-{LIBVPX_VERSION}"
+    configure = [
+        "sh", "./configure", f"--prefix={prefix}", "--enable-static", "--disable-shared", "--enable-pic",
+        "--disable-examples", "--disable-tools", "--disable-docs", "--disable-unit-tests",
+        "--disable-decode-perf-tests", "--disable-encode-perf-tests", "--enable-vp8", "--enable-vp9",
+    ]
+    if shutil.which("nasm"):
+        configure.append("--as=nasm")
+    else:
+        log("nasm not found; building libvpx without assembly (slower previews only)")
+        configure.append("--target=generic-gnu")
+    log("building libvpx " + LIBVPX_VERSION)
+    subprocess.run(configure, cwd=src_dir, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["make", f"-j{jobs}", "install"], cwd=src_dir, check=True, stdout=subprocess.DEVNULL)
+    return (src_dir / "LICENSE").read_text(errors="replace") + "\n\n" + (src_dir / "PATENTS").read_text(errors="replace")
 
 
 def build_lame(triple, work, cache_dir, prefix, jobs):
@@ -276,6 +304,7 @@ def build_from_source(triple, work, cache_dir, jobs):
     deps_prefix = work / "deps"
     lame_licence = build_lame(triple, work, cache_dir, deps_prefix, jobs)
     zlib_licence = build_zlib(triple, work, cache_dir, deps_prefix, jobs) if "windows" in triple else None
+    vpx_licence = build_libvpx(triple, work, cache_dir, deps_prefix, jobs) if "linux" in triple else None
     flags = source_configure_flags(triple, deps_prefix.as_posix())
     if "--disable-x86asm" in flags:
         log("nasm not found; building without x86 assembly (slower video decode only)")
@@ -285,7 +314,9 @@ def build_from_source(triple, work, cache_dir, jobs):
         tf.extractall(work, filter="data")
     log("configure " + " ".join(flags))
     try:
-        subprocess.run(["sh", "./configure", *flags], cwd=src_dir, check=True)
+        pkg_path = os.pathsep.join(filter(None, [str(deps_prefix / "lib" / "pkgconfig"), os.environ.get("PKG_CONFIG_PATH")]))
+        env = dict(os.environ, PKG_CONFIG_PATH=pkg_path)
+        subprocess.run(["sh", "./configure", *flags, "--pkg-config-flags=--static"], cwd=src_dir, check=True, env=env)
     except subprocess.CalledProcessError:
         config_log = src_dir / "ffbuild" / "config.log"
         if config_log.exists():
@@ -309,6 +340,14 @@ def build_from_source(triple, work, cache_dir, jobs):
             + zlib_licence
         )
         sources += f" and {ZLIB_SOURCE_URL}"
+    if vpx_licence:
+        licence_text += (
+            "\n\n------------------------------------------------------------------------\n"
+            + f"libvpx {LIBVPX_VERSION} (BSD-3-Clause, statically linked into ffmpeg)\n"
+            + f"Source code: {LIBVPX_SOURCE_URL}\n\n"
+            + vpx_licence
+        )
+        sources += f" and {LIBVPX_SOURCE_URL}"
     return {
         "ffmpeg": src_dir / f"ffmpeg{suffix}",
         "ffprobe": src_dir / f"ffprobe{suffix}",
@@ -426,8 +465,13 @@ def verify(ffmpeg, ffprobe, triple):
         enc = try_run([*runner, str(ffmpeg), "-hide_banner", "-encoders"])
         if enc is None or not re.search(r"^\s*A\S*\s+aac\s", enc.stdout, re.M):
             raise SystemExit("ffmpeg has no native aac encoder")
-        encoders = sorted(set(re.findall(r"^\s*[AV]\S*\s+(aac|libmp3lame|h264_mf|h264_videotoolbox|mjpeg)\s", enc.stdout, re.M)))
+        encoders = sorted(set(re.findall(r"^\s*[AV]\S*\s+(aac|libmp3lame|h264_mf|h264_videotoolbox|libvpx|libvpx-vp9|mjpeg)\s", enc.stdout, re.M)))
         log(f"encoders of note: {', '.join(encoders)}")
+        if "linux" in triple and "libvpx" not in encoders:
+            raise SystemExit("the Linux build has no libvpx encoder for preview copies")
+        demux = try_run([*runner, str(ffmpeg), "-hide_banner", "-demuxers"])
+        if demux is None or not re.search(r"^\s*D\S*\s+ffmetadata\s", demux.stdout, re.M):
+            raise SystemExit("ffmpeg can't read FFMETADATA1 files (Stories chapter exports)")
         probe = try_run([*runner, str(ffprobe), "-hide_banner", "-version"])
         if probe is None or probe.returncode != 0:
             raise SystemExit("ffprobe does not run")
