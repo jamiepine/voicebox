@@ -52,6 +52,9 @@ jobs:
           pip install -r backend/requirements.txt
           pip install --no-deps -r backend/requirements-nodeps.txt
 
+      - name: Check the GPL source pins match the installed packages
+        run: python scripts/check-gpl-pins.py
+
       - name: Install MLX dependencies (Apple Silicon only)
         if: matrix.backend == 'mlx'
         run: |
@@ -175,6 +178,41 @@ jobs:
           args: ${{ matrix.args }}
           includeUpdaterJson: true
 
+      - name: Verify GPL notices are in each installer bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          files="GPL-3.0.txt SOURCE_OFFER.md THIRD_PARTY_NOTICES.md"
+          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
+            for installer in tauri/src-tauri/target/release/bundle/nsis/*.exe; do
+              listing="$(7z l "$installer")"
+              for f in $files; do
+                echo "$listing" | grep -q "legal.$f" || { echo "::error::$installer is missing legal/$f"; exit 1; }
+              done
+              echo "$installer: legal files present"
+            done
+            # An MSI keeps its files in a cabinet under generated names, so
+            # extract it administratively to see the installed paths.
+            for installer in tauri/src-tauri/target/release/bundle/msi/*.msi; do
+              out="$RUNNER_TEMP/msi-extract"
+              rm -rf "$out"
+              powershell -NoProfile -Command "\$p = Start-Process msiexec -Wait -PassThru -ArgumentList '/a','$(cygpath -w "$installer")','/qn','TARGETDIR=$(cygpath -w "$out")'; exit \$p.ExitCode" \
+                || { echo "::error::msiexec could not extract $installer"; exit 1; }
+              for f in $files; do
+                [ -n "$(find "$out" -path '*legal/*' -name "$f" | head -n 1)" ] || { echo "::error::$installer is missing legal/$f"; exit 1; }
+              done
+              echo "$installer: legal files present"
+            done
+          else
+            TARGET=$(echo "${{ matrix.args }}" | sed -n 's/.*--target \([a-z0-9_-]*\).*/\1/p')
+            for app in tauri/src-tauri/target/${TARGET}/release/bundle/macos/*.app; do
+              for f in $files; do
+                [ -f "$app/Contents/Resources/legal/$f" ] || { echo "::error::$app is missing legal/$f"; exit 1; }
+              done
+              echo "$app: legal files present"
+            done
+          fi
+
       # Tauri's bundler signs the .app and notarizes it, but the .dmg wrapper
       # ships unnotarized. Gatekeeper rejects that on macOS 15 Sequoia (caught
       # by Homebrew Cask CI) and causes "app isn't signed" dialogs on older
@@ -272,6 +310,9 @@ jobs:
           pip install pyinstaller
           pip install -r backend/requirements.txt
           pip install --no-deps -r backend/requirements-nodeps.txt
+
+      - name: Check the GPL source pins match the installed packages
+        run: python scripts/check-gpl-pins.py
 
       # glibc 2.41+ refuses to dlopen a library that asks for an executable
       # stack, which would stop the sidecar on Fedora 42+ and Arch. Clear the
@@ -409,6 +450,18 @@ jobs:
             echo "::error::The bundled GStreamer plugins differ from scripts/appimage-gstreamer-plugins.sh"
             exit 1
           fi
+          for f in GPL-3.0.txt SOURCE_OFFER.md THIRD_PARTY_NOTICES.md; do
+            found="$(find squashfs-root -path '*legal/*' -name "$f" | head -n 1)"
+            if [ -z "$found" ]; then
+              echo "::error::The AppImage is missing legal/$f"
+              exit 1
+            fi
+            echo "AppImage: $found"
+          done
+          DEB=$(ls "$GITHUB_WORKSPACE"/tauri/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb)
+          for f in GPL-3.0.txt SOURCE_OFFER.md THIRD_PARTY_NOTICES.md; do
+            dpkg-deb -c "$DEB" | grep "legal/$f" || { echo "::error::The deb is missing legal/$f"; exit 1; }
+          done
           rm -rf squashfs-root
 
       - name: Upload bundles as workflow artifact
@@ -444,6 +497,9 @@ jobs:
           pip install -r backend/requirements.txt
           pip install --no-deps -r backend/requirements-nodeps.txt
 
+      - name: Check the GPL source pins match the installed packages
+        run: python scripts/check-gpl-pins.py
+
       - name: Install PyTorch with CUDA 12.8
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cu128 --force-reinstall --no-deps
@@ -473,6 +529,16 @@ jobs:
             --platform windows-x86_64 \
             --cuda-libs-version cu128-v1 \
             --torch-compat ">=2.7.0,<2.11.0"
+
+      - name: Verify GPL notices are in the server archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          listing="$(tar tzf release-assets/voicebox-server-cuda-*.tar.gz)"
+          for f in legal/GPL-3.0.txt legal/SOURCE_OFFER.md legal/THIRD_PARTY_NOTICES.md; do
+            echo "$listing" | grep -qx "$f" || { echo "::error::$f missing from the server archive"; exit 1; }
+          done
+          echo "$listing" | grep '^legal/'
 
       - name: Upload archives to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -550,6 +616,9 @@ jobs:
           pip install -r backend/requirements.txt
           pip install --no-deps -r backend/requirements-nodeps.txt
 
+      - name: Check the GPL source pins match the installed packages
+        run: python scripts/check-gpl-pins.py
+
       - name: Verify GPU support in torch
         run: python -c "import torch; assert torch.version.${{ matrix.torch_attr }}, 'torch is not a ${{ matrix.backend }} build'; print(torch.__version__)"
 
@@ -567,6 +636,16 @@ jobs:
             --platform linux-x86_64 \
             --${{ matrix.backend }}-libs-version ${{ matrix.libs_version }} \
             --torch-compat "${{ matrix.torch_compat }}"
+
+      - name: Verify GPL notices are in the server archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          listing="$(tar tzf release-assets/voicebox-server-${{ matrix.backend }}-*.tar.gz)"
+          for f in legal/GPL-3.0.txt legal/SOURCE_OFFER.md legal/THIRD_PARTY_NOTICES.md; do
+            echo "$listing" | grep -qx "$f" || { echo "::error::$f missing from the server archive"; exit 1; }
+          done
+          echo "$listing" | grep '^legal/'
 
       - name: Upload archives to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -602,6 +681,9 @@ jobs:
           pip install -r backend/requirements.txt
           pip install --no-deps -r backend/requirements-nodeps.txt
 
+      - name: Check the GPL source pins match the installed packages
+        run: python scripts/check-gpl-pins.py
+
       - name: Build ROCm server binary (onedir)
         shell: bash
         working-directory: backend
@@ -619,6 +701,16 @@ jobs:
             --platform windows-x86_64 \
             --rocm-libs-version rocm7.2-v1 \
             --torch-compat ">=2.9.0,<2.10.0"
+
+      - name: Verify GPL notices are in the server archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          listing="$(tar tzf release-assets/voicebox-server-rocm-*.tar.gz)"
+          for f in legal/GPL-3.0.txt legal/SOURCE_OFFER.md legal/THIRD_PARTY_NOTICES.md; do
+            echo "$listing" | grep -qx "$f" || { echo "::error::$f missing from the server archive"; exit 1; }
+          done
+          echo "$listing" | grep '^legal/'
 
       - name: Upload archives to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -646,8 +738,42 @@ jobs:
   # with an empty body. Once every build has finished, write the CHANGELOG
   # section into the draft. A published release is left alone, and the
   # release stays a draft for a person to publish.
+  # The exact source of every GPL-3.0 component the installers bundle, attached
+  # to the release so the source offer does not depend on upstream hosting.
+  gpl-sources:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the GPL-3.0 component sources
+        run: |
+          set -euo pipefail
+          VERSION="$(jq -r '.version' tauri/src-tauri/tauri.conf.json)"
+          scripts/fetch-gpl-sources.sh "$VERSION" release-assets
+          (cd release-assets && sha256sum "gpl-sources-${VERSION}.tar.gz" > "gpl-sources-${VERSION}.tar.gz.sha256")
+
+      - name: Upload the sources to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/gpl-sources-*
+          draft: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Keep the sources as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpl-sources
+          path: release-assets/gpl-sources-*
+          retention-days: 7
+
   release-notes:
-    needs: [release, release-linux, build-cuda-windows, build-gpu-linux, build-rocm-windows]
+    needs: [release, release-linux, build-cuda-windows, build-gpu-linux, build-rocm-windows, gpl-sources]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -675,6 +801,15 @@ jobs:
             echo "::notice::${TAG} is already published; leaving its notes alone"
             exit 0
           fi
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "gpl-sources-${VERSION}.tar.gz"; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              echo "::error::${TAG} has no gpl-sources-${VERSION}.tar.gz asset; the source offer in the notes would be false"
+              exit 1
+            fi
+            echo "::warning::${TAG} has no gpl-sources-${VERSION}.tar.gz asset (expected outside tag builds); leaving the notes unchanged"
+            exit 0
+          fi
+          cat legal/release-notes-source-offer.md >> release-notes.md
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
           echo "Set the ${TAG} draft body from CHANGELOG.md ($(wc -c < release-notes.md) bytes)"
 
