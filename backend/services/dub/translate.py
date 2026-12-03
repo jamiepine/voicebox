@@ -642,17 +642,22 @@ def apply_paste(db: Session, project: DubProject, language: str, text: str, orig
     plan = plan_paste(db, project, language, text)
     # A no-op write takes SQLite's write lock for this transaction.
     db.execute(update(DubProject).where(DubProject.id == project.id).values(updated_at=DubProject.updated_at))
-    by_id = {line.id: line for line in projects.lines_of(db, project.id)}
-    existing = projects.translations_of(db, project.id, language)
+    # Two bulk reads refresh the session's copies in place, so the locked section stays short.
+    lines = db.query(DubLine).filter(DubLine.project_id == project.id).populate_existing().all()
+    by_id = {line.id: line for line in lines}
+    existing = {
+        row.line_id: row
+        for row in db.query(DubLineTranslation)
+        .filter(DubLineTranslation.project_id == project.id, DubLineTranslation.language == language)
+        .populate_existing()
+        .all()
+    }
     applied = skipped = 0
     for row in plan["rows"]:
         if not row["applies"]:
             continue
         line = by_id[row["line_id"]]
-        db.refresh(line)
         translation = existing.get(line.id)
-        if translation is not None:
-            db.refresh(translation)
         current = translation.text if translation is not None else ""
         if line.locked or (current or "") != (row["before"] or ""):
             skipped += 1
