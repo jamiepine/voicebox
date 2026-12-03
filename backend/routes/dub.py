@@ -22,7 +22,7 @@ from sse_starlette.sse import EventSourceResponse
 from .. import config
 from ..database import DubJob, get_db
 from ..database import session as db_session
-from ..services.dub import events, jobs, pipeline, projects  # noqa: F401 - pipeline registers stages
+from ..services.dub import events, jobs, pipeline, projects, translate  # noqa: F401 - pipeline registers stages
 from ..services.dub.projects import ProjectError
 from ..services.dub.schemas import (
     MAX_SUBTITLE_BYTES,
@@ -30,7 +30,10 @@ from ..services.dub.schemas import (
     DubLinesPatch,
     DubProjectCreate,
     DubProjectPatch,
+    PasteRequest,
+    ShortenRequest,
     SubtitleImport,
+    TranslateRequest,
 )
 from ..utils import media
 
@@ -73,6 +76,7 @@ async def capabilities():
         "ffmpeg": media.available(),
         "speech_recognition": await asyncio.to_thread(_whisper_status),
         "speaker_detection": {"ready": False, "available": False},
+        "llm": translate.llm_status(),
         "separation": await asyncio.to_thread(dub_models.status, dub_models.SEPARATOR_STANDARD),
         "models": await asyncio.to_thread(lambda: [dub_models.status(name) for name in dub_models.DUB_MODELS]),
         "stages": jobs.registered_stages(),
@@ -312,10 +316,59 @@ async def import_subtitles(project_id: str, body: SubtitleImport, db: Session = 
         if body.role == "source":
             result = projects.import_source_subtitles(db, project, body.text, force=body.force, preview=body.preview)
             return {"role": "source", **result}
-        raise ProjectError("Target-language subtitles are imported with Paste translation.", code="unsupported")
+        language = _target_language(project, body.language)
+        if body.preview:
+            return {"role": "target", **translate.plan_paste(db, project, language, body.text)}
+        return {"role": "target", **translate.apply_paste(db, project, language, body.text, origin="srt")}
     except ProjectError as exc:
         db.rollback()
         _raise(exc)
+
+
+def _target_language(project, language: str | None) -> str:
+    if not language or language not in (project.target_languages or []):
+        raise ProjectError("Pick one of the project's target languages.", code="language_required")
+    return language
+
+
+@router.post("/projects/{project_id}/translate", response_model=DubJobResponse)
+async def translate_lines(project_id: str, body: TranslateRequest, db: Session = Depends(get_db)):
+    """Translate untranslated lines (or ``line_ids``) with the LLM. Returns the job."""
+    project = _project_or_404(db, project_id)
+    try:
+        language = _target_language(project, body.language)
+    except ProjectError as exc:
+        _raise(exc)
+    if body.glossary is not None:
+        project.glossary = [entry.model_dump() for entry in body.glossary]
+        db.commit()
+    params = {"line_ids": body.line_ids, "overwrite": body.overwrite}
+    return jobs.job_payload(jobs.submit(db, project.id, "translate", ["translate"], language=language, params=params))
+
+
+@router.post("/projects/{project_id}/shorten", response_model=DubJobResponse)
+async def shorten_lines(project_id: str, body: ShortenRequest, db: Session = Depends(get_db)):
+    """Ask the LLM for shorter versions; they arrive as each row's ``suggestion``."""
+    project = _project_or_404(db, project_id)
+    try:
+        language = _target_language(project, body.language)
+    except ProjectError as exc:
+        _raise(exc)
+    params = {"line_ids": body.line_ids}
+    return jobs.job_payload(jobs.submit(db, project.id, "shorten", ["shorten"], language=language, params=params))
+
+
+@router.post("/projects/{project_id}/paste")
+async def paste_translation(project_id: str, body: PasteRequest, db: Session = Depends(get_db)):
+    """Map pasted text, SRT or VTT onto the lines. ``preview`` shows before/after without saving."""
+    project = _project_or_404(db, project_id)
+    try:
+        language = _target_language(project, body.language)
+    except ProjectError as exc:
+        _raise(exc)
+    if body.preview:
+        return translate.plan_paste(db, project, language, body.text)
+    return translate.apply_paste(db, project, language, body.text)
 
 
 @router.get("/projects/{project_id}/media/{kind}")
