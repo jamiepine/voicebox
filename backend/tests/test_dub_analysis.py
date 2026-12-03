@@ -199,7 +199,7 @@ def test_target_subtitles_skip_transcription_and_translation(client, tmp_path):
 
 def test_subtitle_only_project_and_source_import(client, tmp_path):
     srt = tmp_path / "talk.srt"
-    srt.write_text(SRT)
+    srt.write_text(SRT, encoding="utf-8")
     body = {"path": str(srt), "target_languages": ["de"], "consent": True, "source_language": "en",
             "options": {"voice": "library", "voice_profile_id": "p1"}}
     res = client.post("/dub/projects", json=body)
@@ -211,10 +211,15 @@ def test_subtitle_only_project_and_source_import(client, tmp_path):
     assert [line["source_text"] for line in lines][0] == "Hello there."
 
     client.patch(f"/dub/projects/{pid}/lines", json={"language": "de", "edits": [{"id": lines[0]["id"], "translation": "Hallo."}]})
+    preview = client.post(f"/dub/projects/{pid}/subtitles", json={"text": VTT, "role": "source", "preview": True,
+                                                                  "force": True}).json()
+    assert preview == {"role": "source", "lines": 2, "replaces": len(lines), "translations": 1, "preview": True}
+    assert [line["id"] for line in client.get(f"/dub/projects/{pid}/lines").json()["lines"]] == [
+        line["id"] for line in lines]
     blocked = client.post(f"/dub/projects/{pid}/subtitles", json={"text": VTT, "role": "source"})
     assert blocked.status_code == 409
     ok = client.post(f"/dub/projects/{pid}/subtitles", json={"text": VTT, "role": "source", "force": True})
-    assert ok.json() == {"role": "source", "lines": 2}
+    assert ok.json() == {"role": "source", "lines": 2, "preview": False}
 
     low = client.get(f"/dub/projects/{pid}/lines").json()["lines"]
     res = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": low[0]["id"], "delete": True}]})
@@ -225,7 +230,7 @@ def test_subtitle_only_project_and_source_import(client, tmp_path):
 
 def test_capabilities_report_models(client):
     caps = client.get("/dub/capabilities").json()
-    assert caps["separation"]["licence"] == "MIT" and caps["separation"]["installed"] is False
+    assert caps["separation"]["licence"] == "Credit required" and caps["separation"]["installed"] is False
     assert caps["speech_recognition"] == {"ready": True, "downloaded": ["base"], "default": "base"}
     assert caps["speaker_detection"]["available"] is False
 
@@ -234,7 +239,8 @@ def test_shape_splits_long_segment_without_word_times():
     text = " ".join(f"Sentence number {i} has a few words in it." for i in range(6))
     lines = shaping.shape([{"start": 10.0, "end": 40.0, "text": text}])
     assert len(lines) >= 3
-    assert lines[0].start == 10.0 and lines[-1].end <= 40.0
+    assert lines[0].start == 10.0 and lines[-1].end == 40.0
+    assert all(a.end <= b.start for a, b in zip(lines, lines[1:]))
     assert all(line.duration <= shaping.MAX_LINE_SECONDS for line in lines)
     assert all(line.text.endswith(".") for line in lines)
     assert all(row["words"] is None for row in shaping.to_rows(lines))
@@ -249,3 +255,46 @@ def test_tighten_bounds_trims_silence_and_joins_unfinished_sentences():
     lines = shaping.shape(segs, audio=audio, sr=sr)
     assert [line.text for line in lines] == ["So in other words, yes."]
     assert abs(lines[0].start - 0.92) < 0.03 and abs(lines[0].end - 3.08) < 0.03
+
+
+def test_split_lines_keep_flags_and_zero_length_segments_keep_text():
+    text = " ".join(f"Sentence number {i} has a few words in it." for i in range(6))
+    lines = shaping.shape([{"start": 0.0, "end": 30.0, "text": text, "no_speech_prob": 0.9, "avg_logprob": -1.5}])
+    assert len(lines) >= 3
+    assert all(line.flags == ["low_confidence"] for line in lines)
+    merged = shaping.shape([
+        _seg(0.0, 1.0, [(" Well", 0.0, 0.4), (" I", 0.5, 0.9)]),
+        {"start": 1.1, "end": 1.1, "text": "yes"},
+    ])
+    assert [line.text for line in merged] == ["Well I yes"]
+
+
+def test_target_cues_stay_on_their_own_line(client, tmp_path):
+    from backend.database import DubProject
+    from backend.database import session as db_session
+    from backend.services.dub import projects, subtitles
+    from backend.services.dub.transcribe import lines_from_cues
+
+    db = db_session.SessionLocal()
+    project = DubProject(name="x", source_kind="audio", target_languages=["es"], options={}, artifacts={},
+                         warnings=[])
+    db.add(project)
+    db.commit()
+    cues = [subtitles.Cue(1, 2.0, 2.0, "Cero"), subtitles.Cue(2, 2.0, 2.5, "Corto")]
+    lines_from_cues(db, project, cues, "target", "es")
+    db.commit()
+    rows = projects.translations_of(db, project.id, "es")
+    got = [(line.start, line.end, rows[line.id].text) for line in projects.lines_of(db, project.id)]
+    db.close()
+    assert got == [(2.0, 2.5, "Corto"), (2.0, 3.0, "Cero")]
+
+
+def test_damaged_cached_separator_is_not_installed(tmp_path, monkeypatch):
+    import huggingface_hub
+
+    from backend.services.dub import models as dub_models
+
+    bad = tmp_path / "model.onnx"
+    bad.write_bytes(b"not the model")
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **k: str(bad))
+    assert dub_models.local_path(dub_models.SEPARATOR_STANDARD) is None

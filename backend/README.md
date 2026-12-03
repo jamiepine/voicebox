@@ -134,11 +134,14 @@ A dub project holds one source file, its lines, and a translation and take per t
 
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
-| `GET` | `/dub/capabilities` | none | What dubbing can do here: ffmpeg, registered stages |
+| `GET` | `/dub/capabilities` | none | What dubbing can do here: ffmpeg, speech recognition, background separation, speaker detection (not yet), registered stages |
 | `POST` | `/dub/projects` | JSON `{"path", "target_languages", "consent": true, "source_language"?, "options"?, "copy_source"?, "auto_generate"?}`, or multipart `file` + `payload` (the same JSON without `path`; uploads up to 8 GB, subtitles up to 5 MB) | `{"project", "job"}`; the job is the analysis. `consent` must be true |
 | `GET` | `/dub/projects` | none | `{"projects": [...]}`, newest first |
 | `GET` `PATCH` `DELETE` | `/dub/projects/{id}` | PATCH: `name`, `source_language`, `target_languages`, `options`, `glossary`, or `source_path` to relink a moved source (must be the same file) | The project with languages, speakers, recent jobs and warnings |
 | `GET` `PATCH` | `/dub/projects/{id}/lines` | PATCH: `{"language"?, "edits": [{"id", "source_text"?, "translation"?, "start"?, "end"?, "locked"?, "direction"?, ...}]}` | Lines with their translation, take and fit state, and issues |
+| `POST` | `/dub/projects/{id}/subtitles` | `{"text", "role": "source", "force"?, "preview"?}` | Replaces the lines with the cues (skips transcription). 409 while analysis runs or, without `force`, when translations exist. `preview` changes nothing and returns `{"lines", "replaces", "translations"}` |
+| `GET` | `/dub/models` | none | Dubbing models (background separation) with size, licence, credit and install state |
+| `POST` `DELETE` | `/dub/models/{name}/install`, `/dub/models/{name}` | none | Starts the download (progress on `/tasks`), or removes it. Installs are checksum-verified |
 | `GET` | `/dub/projects/{id}/media/{kind}` | none | `source`, `proxy` or `thumbnail`, with range requests |
 | `GET` | `/dub/projects/{id}/jobs`, `/dub/jobs/{job_id}` | none | Jobs with `status` (`queued`, `running`, `done`, `failed`, `cancelled`, `interrupted`), `stage`, `progress`, `message`, `error_code` |
 | `POST` | `/dub/jobs/{job_id}/cancel`, `/dub/jobs/{job_id}/resume` | none | The job |
