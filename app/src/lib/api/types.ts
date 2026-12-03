@@ -48,6 +48,26 @@ export interface PresetVoice {
   language: string;
 }
 
+/** What Voicebox reads from a voice description (backend services/voice_design.py). */
+export interface VoiceDesignAttributes {
+  gender: string | null;
+  age: string | null;
+  pitch: string | null;
+  pace: string | null;
+  accent: string | null;
+  tone: string[];
+}
+
+export interface VoiceDescriptionReading {
+  description: string;
+  attributes: VoiceDesignAttributes;
+  tips: string[];
+}
+
+export interface DesignStartingPoint extends VoiceDescriptionReading {
+  id: string;
+}
+
 export interface ProfileSampleCreate {
   reference_text: string;
 }

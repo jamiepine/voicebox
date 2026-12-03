@@ -106,6 +106,26 @@ async def list_preset_voices(engine: str):
         }
     return {"engine": engine, "voices": []}
 
+
+@router.get("/profiles/design/starting-points")
+async def list_design_starting_points():
+    """Example voice descriptions to start a designed voice from, each with the attributes read from it."""
+    from ..services.voice_design import starting_points
+
+    return {"starting_points": starting_points()}
+
+
+@router.post("/profiles/design/describe")
+async def describe_design_prompt(data: models.DescribeVoiceRequest):
+    """The attributes Voicebox reads from a voice description, exactly as it would be saved."""
+    from ..services.voice_design import describe_voice
+
+    try:
+        return describe_voice(data.description)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.get("/profiles/{profile_id}", response_model=models.VoiceProfileResponse)
 async def get_profile(
     profile_id: str,

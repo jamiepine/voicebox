@@ -61,6 +61,12 @@ class ProfileSampleCreate(BaseModel):
     reference_text: str = Field(..., min_length=1, max_length=1000)
 
 
+class DescribeVoiceRequest(BaseModel):
+    """A voice description to read into attributes without saving anything."""
+
+    description: str = Field(..., max_length=2000)
+
+
 class ProfileSampleUpdate(BaseModel):
     """Request model for updating a profile sample."""
 

@@ -5,6 +5,7 @@ import type {
   ApplyEffectsRequest,
   AvailableEffectsResponse,
   CudaStatus,
+  DesignStartingPoint,
   EffectConfig,
   EffectPresetCreate,
   EffectPresetResponse,
@@ -42,6 +43,7 @@ import type {
   StoryResponse,
   TranscriptFileFormat,
   TranscriptionResponse,
+  VoiceDescriptionReading,
   VoiceProfileCreate,
   VoiceProfileResponse,
   WhisperModelSize,
@@ -150,6 +152,19 @@ class ApiClient {
 
   async listPresetVoices(engine: string): Promise<{ engine: string; voices: PresetVoice[] }> {
     return this.request<{ engine: string; voices: PresetVoice[] }>(`/profiles/presets/${engine}`);
+  }
+
+  async listDesignStartingPoints(): Promise<{ starting_points: DesignStartingPoint[] }> {
+    return this.request<{ starting_points: DesignStartingPoint[] }>(
+      '/profiles/design/starting-points',
+    );
+  }
+
+  async describeVoice(description: string): Promise<VoiceDescriptionReading> {
+    return this.request<VoiceDescriptionReading>('/profiles/design/describe', {
+      method: 'POST',
+      body: JSON.stringify({ description }),
+    });
   }
 
   async updateProfile(profileId: string, data: VoiceProfileCreate): Promise<VoiceProfileResponse> {
