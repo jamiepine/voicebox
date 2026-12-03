@@ -606,7 +606,7 @@ function DubEditorBody({ project }: { project: DubProjectDetail }) {
             ) : (
               visible.map((line) => (
                 <DubLineRow
-                  key={line.id}
+                  key={`${language ?? ''}:${line.id}`}
                   line={line}
                   language={language}
                   selected={line.id === selectedId}

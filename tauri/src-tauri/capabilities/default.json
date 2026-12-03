@@ -20,6 +20,11 @@
     "fs:allow-write-file",
     "fs:allow-write-text-file",
     "fs:allow-open",
-    "fs:allow-write"
+    "fs:allow-write",
+    "fs:allow-mkdir",
+    "fs:allow-rename",
+    "fs:allow-copy-file",
+    "fs:allow-remove",
+    "fs:scope-appcache-recursive"
   ]
 }
