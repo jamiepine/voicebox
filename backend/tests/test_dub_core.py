@@ -5,6 +5,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -290,29 +291,33 @@ def test_create_request_schema_resolves_inside_the_openapi_document(client):
 
 def test_cancelled_upload_leaves_no_temp_file(tmp_path, monkeypatch):
     import asyncio
+    import threading
 
     from backend.routes import dub as dub_routes
 
-    class SlowFile:
+    copying = threading.Event()
+    release = threading.Event()
+
+    class BlockingFile:
         def __init__(self):
             self.reads = 0
 
         def read(self, size):
-            import time
-
             self.reads += 1
-            time.sleep(0.05)
-            return b"x" * 1024 if self.reads < 200 else b""
+            if self.reads == 2:
+                copying.set()  # the first chunk is on disk; hold the copy here
+                assert release.wait(10)
+            return b"x" * 1024 if self.reads < 5 else b""
 
     class Upload:
         filename = "clip.wav"
-        file = SlowFile()
+        file = BlockingFile()
 
         async def read(self, size=-1):
             return b""
 
     class FakeRequest:
-        headers = {"content-length": "0"}
+        headers: ClassVar[dict[str, str]] = {"content-length": "0"}
 
         async def form(self):
             return {"payload": json.dumps({"target_languages": ["es"], "consent": True}), "file": Upload()}
@@ -321,11 +326,16 @@ def test_cancelled_upload_leaves_no_temp_file(tmp_path, monkeypatch):
 
     async def main():
         task = asyncio.ensure_future(dub_routes._save_upload(FakeRequest()))
-        await asyncio.sleep(0.3)
+        assert await asyncio.to_thread(copying.wait, 10)
+        assert len(list(tmp_path.iterdir())) == 1  # mid-copy, the temp file exists
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
-        await asyncio.sleep(0.3)  # the copy thread notices and cleans up
+        release.set()
+        for _ in range(100):  # the copy thread notices the cancel and removes the file
+            if not list(tmp_path.iterdir()):
+                break
+            await asyncio.sleep(0.02)
 
     asyncio.run(main())
     assert list(tmp_path.iterdir()) == []
