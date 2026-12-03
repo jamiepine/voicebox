@@ -11,8 +11,7 @@ import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.utils import ffmpeg as ffmpeg_util
-from backend.utils import media
+from backend.utils import ffmpeg as ffmpeg_util, media
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
@@ -20,8 +19,15 @@ needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not ins
 
 def _make_video(path: Path, seconds: float = 3.0, audio: bool = True) -> Path:
     cmd = [
-        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i", f"testsrc=size=160x120:rate=25:duration={seconds}",
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        f"testsrc=size=160x120:rate=25:duration={seconds}",
     ]
     if audio:
         cmd += ["-f", "lavfi", "-i", f"sine=frequency=330:sample_rate=44100:duration={seconds}"]
@@ -44,7 +50,8 @@ def _tone_wav(path: Path, seconds: float, sr: int = 48000) -> Path:
 def _streams(path: Path) -> list[dict]:
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-print_format", "json", "-show_streams", str(path)],
-        check=True, capture_output=True,
+        check=True,
+        capture_output=True,
     ).stdout
     return json.loads(out)["streams"]
 
@@ -86,9 +93,12 @@ def test_language_tags():
 @needs_ffmpeg
 def test_probe_video(tmp_path):
     info = media.probe(_make_video(tmp_path / "v.mp4"))
-    assert info.has_video and info.video.codec == "mpeg4"
-    assert info.video.width == 160 and info.video.fps == 25.0
-    assert len(info.audio) == 1 and info.audio[0].codec == "aac"
+    assert info.has_video
+    assert info.video.codec == "mpeg4"
+    assert info.video.width == 160
+    assert info.video.fps == 25.0
+    assert len(info.audio) == 1
+    assert info.audio[0].codec == "aac"
     assert 2.9 < info.duration < 3.2
     assert not info.web_playable
     assert info.video.pix_fmt == "yuv420p"
@@ -114,7 +124,8 @@ def test_extract_audio_mono_16k(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     out = media.extract_audio(src, tmp_path / "a.wav", sample_rate=16000, channels=1)
     info = sf.info(out)
-    assert info.samplerate == 16000 and info.channels == 1
+    assert info.samplerate == 16000
+    assert info.channels == 1
     assert 2.9 < info.duration < 3.2
     assert not list(tmp_path.glob(".*partial*"))
 
@@ -124,7 +135,8 @@ def test_extract_audio_window(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     out = media.extract_audio(src, tmp_path / "w.wav", sample_rate=48000, channels=2, start=1.0, duration=1.0)
     info = sf.info(out)
-    assert info.channels == 2 and abs(info.duration - 1.0) < 0.05
+    assert info.channels == 2
+    assert abs(info.duration - 1.0) < 0.05
 
 
 @needs_ffmpeg
@@ -154,12 +166,49 @@ def test_mux_copies_video_bit_for_bit_and_tags_audio(tmp_path):
 def test_cover_art_is_never_taken_for_the_video(tmp_path, monkeypatch):
     plain = _make_video(tmp_path / "plain.mp4")
     cover = tmp_path / "cover.jpg"
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
-                    "color=c=red:size=64x64", "-frames:v", "1", str(cover)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:size=64x64",
+            "-frames:v",
+            "1",
+            str(cover),
+        ],
+        check=True,
+    )
     src = tmp_path / "with-cover.mp4"
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(cover), "-i", str(plain),
-                    "-map", "0", "-map", "1:v", "-map", "1:a", "-c", "copy", "-disposition:v:0", "attached_pic",
-                    str(src)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(cover),
+            "-i",
+            str(plain),
+            "-map",
+            "0",
+            "-map",
+            "1:v",
+            "-map",
+            "1:a",
+            "-c",
+            "copy",
+            "-disposition:v:0",
+            "attached_pic",
+            str(src),
+        ],
+        check=True,
+    )
     assert any(st["disposition"]["attached_pic"] for st in _streams(src))
     assert media.probe(src).video.codec == "mpeg4"
     dub = _tone_wav(tmp_path / "d.wav", 3.0)
@@ -169,21 +218,32 @@ def test_cover_art_is_never_taken_for_the_video(tmp_path, monkeypatch):
 
     # FFmpeg's lowercase "v" would also match a cover placed first; every video map uses "V".
     seen = []
-    monkeypatch.setattr(media, "_run", lambda cmd, *a, **k: seen.append(cmd) or (_ for _ in ()).throw(
-        media.MediaError("stop")))
+    monkeypatch.setattr(
+        media, "_run", lambda cmd, *a, **k: seen.append(cmd) or (_ for _ in ()).throw(media.MediaError("stop"))
+    )
     with pytest.raises(media.MediaError):
         media.mux_dub(src, [media.AudioTrack(language="es", title="Dub", path=dub)], tmp_path / "x.mp4")
     assert "0:V:0" in seen[0]
     assert "0:v:0" not in seen[0]
 
 
-@needs_ffmpeg
-def test_failure_messages_hide_credentials(tmp_path):
+def test_failure_messages_hide_credentials(monkeypatch):
+    stderr = (
+        b"[https @ 0x1] HTTP error 403 Forbidden\n"
+        b"https://user:hunter2@cdn.example.com/a.mp4?sig=1: Server returned 403 Forbidden\n"
+        b"Authorization: Bearer sk-live-abcdef1234567890abcdef\n"
+    )
+    monkeypatch.setattr(
+        media.subprocess,
+        "run",
+        lambda *a, **k: media.subprocess.CompletedProcess(a[0], 1, stdout=b"", stderr=stderr),
+    )
     with pytest.raises(media.MediaError) as exc:
-        media.extract_audio("http://user:hunter2@127.0.0.1:9/a.mp4?api_key=sk-abcdefghijklmnopqrstuv", tmp_path / "a.wav",
-                            sample_rate=16000, channels=1, timeout=30)
-    assert "hunter2" not in str(exc.value)
-    assert "sk-abcdefghijklmnopqrstuv" not in str(exc.value)
+        media._run(["ffmpeg"], 30, "Reading the file")
+    message = str(exc.value)
+    assert "Server returned 403 Forbidden" in message
+    assert "hunter2" not in message
+    assert "sk-live-abcdef1234567890abcdef" not in message
 
 
 @needs_ffmpeg
@@ -201,7 +261,8 @@ def test_mux_failure_leaves_no_partial_file(tmp_path):
 def test_thumbnail(tmp_path):
     src = _make_video(tmp_path / "v.mp4")
     thumb = media.thumbnail(src, tmp_path / "t.jpg", at=0.5, width=80)
-    assert thumb is not None and thumb.stat().st_size > 0
+    assert thumb is not None
+    assert thumb.stat().st_size > 0
     short = media.thumbnail(_make_video(tmp_path / "short.mp4", seconds=0.4), tmp_path / "s.jpg", at=1.0, width=80)
     assert short is not None
     assert short.stat().st_size > 0
