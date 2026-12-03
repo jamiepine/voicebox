@@ -85,6 +85,66 @@ if "--version" in sys.argv:
     print(f"voicebox-server {__version__}")
     sys.exit(0)
 
+
+def _self_test_runtimes():
+    """Check the dubbing runtimes a frozen build must carry; print JSON, exit 0/1.
+
+    Imports onnxruntime (MIT) and python_stretch (MIT) and runs the ffmpeg and
+    ffprobe the server would use (VOICEBOX_FFMPEG_DIR first). No models load.
+    """
+    import json
+    import subprocess
+
+    report = {"ok": True}
+
+    def check(name, fn):
+        try:
+            report[name] = fn()
+        except Exception as e:  # noqa: BLE001 - every failure is reported
+            report[name] = {"error": f"{type(e).__name__}: {e}"}
+            report["ok"] = False
+
+    def onnxruntime_info():
+        import onnxruntime
+
+        return {"version": onnxruntime.__version__, "providers": onnxruntime.get_available_providers()}
+
+    def python_stretch_info():
+        import python_stretch
+
+        return {"version": getattr(python_stretch, "__version__", None)}
+
+    def tool_info(name):
+        from backend.utils.ffmpeg import find_ffmpeg
+
+        path = find_ffmpeg(name)
+        if path is None:
+            raise FileNotFoundError(f"{name} not found (VOICEBOX_FFMPEG_DIR={os.environ.get('VOICEBOX_FFMPEG_DIR')!r})")
+        out = subprocess.run([path, "-hide_banner", "-version"], capture_output=True, text=True, timeout=30, check=True)
+        info = {"path": path, "version": out.stdout.splitlines()[0]}
+        if name == "ffmpeg":
+            enc = subprocess.run([path, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30, check=True)
+            names = {line.split()[1] for line in enc.stdout.splitlines() if len(line.split()) > 1 and line.startswith(" A")}
+            info["aac"] = "aac" in names
+            info["libmp3lame"] = "libmp3lame" in names
+            config = out.stdout
+            info["lgpl"] = "--enable-gpl" not in config and "--enable-nonfree" not in config
+            if not (info["aac"] and info["lgpl"]):
+                raise RuntimeError(f"ffmpeg at {path} lacks aac or is not an LGPL build: {info}")
+        return info
+
+    check("onnxruntime", onnxruntime_info)
+    check("python_stretch", python_stretch_info)
+    check("ffmpeg", lambda: tool_info("ffmpeg"))
+    check("ffprobe", lambda: tool_info("ffprobe"))
+    print(json.dumps(report, indent=2))
+    sys.exit(0 if report["ok"] else 1)
+
+
+# Fast path for release smoke tests: no server, no torch.
+if "--self-test-runtimes" in sys.argv:
+    _self_test_runtimes()
+
 # Detect backend variant from binary name BEFORE importing backend modules
 # so that env-var guards in app.py (e.g. HSA_OVERRIDE_GFX_VERSION) fire at import time.
 _binary_name = os.path.basename(sys.executable).lower()
