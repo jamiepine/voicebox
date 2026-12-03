@@ -310,10 +310,12 @@ export function FloatingGenerateBox({
   const setComposerFocusRequested = useUIStore((state) => state.setComposerFocusRequested);
   useEffect(() => {
     if (!composerFocusRequested || profiles === undefined) return;
-    setComposerFocusRequested(false);
-    if (!selectedProfileId) return;
-    // The field is disabled until a voice is picked; wait a frame for it to enable.
+    // The request is cleared inside the frame, not before it, so the re-render
+    // the store update causes does not cancel the frame. It also waits a frame
+    // for the field, which is disabled until a voice is picked.
     const frame = requestAnimationFrame(() => {
+      setComposerFocusRequested(false);
+      if (!selectedProfileId) return;
       containerRef.current
         ?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')
         ?.focus();
