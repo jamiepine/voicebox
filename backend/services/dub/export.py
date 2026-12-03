@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import shutil
 import threading
 from pathlib import Path
 
@@ -86,13 +87,23 @@ def publish(tmp: Path, dest: Path, overwrite: bool) -> None:
     except FileExistsError:
         raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409, code="exists") from None
     except OSError:
-        # No hard links on this filesystem (FAT, some network shares): check, then rename.
-        if dest.exists():
-            raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409,
-                              code="exists") from None
-        tmp.replace(dest)
-        return
+        # No hard links on this filesystem (FAT, some network shares): create the file
+        # exclusively and copy into it, which also never replaces an existing file.
+        _copy_exclusive(tmp, dest)
     tmp.unlink(missing_ok=True)
+
+
+def _copy_exclusive(tmp: Path, dest: Path) -> None:
+    try:
+        with open(dest, "xb") as out, open(tmp, "rb") as src:
+            try:
+                shutil.copyfileobj(src, out, 1024 * 1024)
+            except BaseException:
+                out.close()
+                dest.unlink(missing_ok=True)
+                raise
+    except FileExistsError:
+        raise ExportError(f"{dest} already exists. Pass overwrite to replace it.", status=409, code="exists") from None
 
 
 def release(dest: Path) -> None:
