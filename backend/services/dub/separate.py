@@ -23,8 +23,7 @@ import numpy as np
 import soundfile as sf
 
 from ...utils import media
-from . import models as dub_models
-from . import projects, store
+from . import models as dub_models, projects, store
 from .jobs import JobCancelled, JobContext, StageError, stage
 
 logger = logging.getLogger(__name__)

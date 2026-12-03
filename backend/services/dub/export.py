@@ -21,8 +21,8 @@ from ...database import DubExport, DubProject
 from ...utils import media
 from ...utils.transcript import TranscriptSegment, to_srt, to_vtt
 from . import projects, store
-from .jobs import JobContext, StageError, stage
 from .generate import usable_takes
+from .jobs import JobContext, StageError, stage
 from .mix import ensure_mix
 
 TEXT_FORMATS = ("srt", "vtt", "txt")

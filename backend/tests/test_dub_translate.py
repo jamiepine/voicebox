@@ -346,8 +346,7 @@ def test_a_line_locked_during_inference_keeps_its_edit(client, llm):
     pid, ids = _project(_rows(2))
 
     def edit_while_thinking(payload):
-        from backend.database import DubLine
-        from backend.database import session as db_session
+        from backend.database import DubLine, session as db_session
         from backend.services.dub import projects
 
         db = db_session.SessionLocal()
@@ -392,7 +391,8 @@ def test_shorten_asks_for_less_than_the_current_text_and_rejects_longer(client, 
     job = wait_job(client, client.post(f"/dub/projects/{pid}/shorten", json={"language": "es", "line_ids": ids}).json()["id"])
     row = client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"]
     assert job["result"]["shorten"]["failed"] == 1
-    assert row["suggestion"] is None and "shorter version" in row["error"]
+    assert row["suggestion"] is None
+    assert "shorter version" in row["error"]
 
 
 def test_timed_paste_gives_each_cue_to_its_largest_overlap():
@@ -408,7 +408,8 @@ def test_paste_preview_marks_locked_matches_as_not_applying(client):
     client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[0], "locked": True}]})
     srt = "1\n00:00:00,100 --> 00:00:01,900\nCero.\n\n2\n00:00:03,000 --> 00:00:05,000\nUno.\n"
     preview = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": srt}).json()
-    assert preview["matched"] == 2 and preview["applies"] == 1
+    assert preview["matched"] == 2
+    assert preview["applies"] == 1
     assert [r["applies"] for r in preview["rows"]] == [False, True]
 
 

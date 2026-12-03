@@ -240,7 +240,8 @@ def test_subtitle_only_project_and_source_import(client, tmp_path):
 
 def test_capabilities_report_models(client):
     caps = client.get("/dub/capabilities").json()
-    assert caps["separation"]["licence"] == "Credit required" and caps["separation"]["installed"] is False
+    assert caps["separation"]["licence"] == "Credit required"
+    assert caps["separation"]["installed"] is False
     assert caps["speech_recognition"] == {"ready": True, "downloaded": ["base"], "default": "base"}
     assert caps["speaker_detection"]["available"] is False
 
@@ -249,8 +250,9 @@ def test_shape_splits_long_segment_without_word_times():
     text = " ".join(f"Sentence number {i} has a few words in it." for i in range(6))
     lines = shaping.shape([{"start": 10.0, "end": 40.0, "text": text}])
     assert len(lines) >= 3
-    assert lines[0].start == 10.0 and lines[-1].end == 40.0
-    assert all(a.end <= b.start for a, b in zip(lines, lines[1:]))
+    assert lines[0].start == 10.0
+    assert lines[-1].end == 40.0
+    assert all(a.end <= b.start for a, b in itertools.pairwise(lines))
     assert all(line.duration <= shaping.MAX_LINE_SECONDS for line in lines)
     assert all(line.text.endswith(".") for line in lines)
     assert all(row["words"] is None for row in shaping.to_rows(lines))
@@ -264,7 +266,8 @@ def test_tighten_bounds_trims_silence_and_joins_unfinished_sentences():
     segs = [{"start": 0.5, "end": 2.1, "text": "So in other"}, {"start": 2.2, "end": 5.5, "text": "words, yes."}]
     lines = shaping.shape(segs, audio=audio, sr=sr)
     assert [line.text for line in lines] == ["So in other words, yes."]
-    assert abs(lines[0].start - 0.92) < 0.03 and abs(lines[0].end - 3.08) < 0.03
+    assert abs(lines[0].start - 0.92) < 0.03
+    assert abs(lines[0].end - 3.08) < 0.03
 
 
 def test_split_lines_keep_flags_and_zero_length_segments_keep_text():
@@ -280,8 +283,7 @@ def test_split_lines_keep_flags_and_zero_length_segments_keep_text():
 
 
 def test_target_cues_stay_on_their_own_line(client, tmp_path):
-    from backend.database import DubProject
-    from backend.database import session as db_session
+    from backend.database import DubProject, session as db_session
     from backend.services.dub import projects, subtitles
     from backend.services.dub.transcribe import lines_from_cues
 

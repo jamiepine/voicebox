@@ -488,7 +488,9 @@ def test_stale_take_blocks_export_and_stays_out_of_the_mix(client, tmp_path, fak
     out = tmp_path / "stale.wav"
     job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav",
                                                                          "output_path": str(out)}).json()["job"]["id"])
-    assert job["status"] == "failed" and job["error_code"] == "missing_takes" and not out.exists()
+    assert job["status"] == "failed"
+    assert job["error_code"] == "missing_takes"
+    assert not out.exists()
     job = wait_job(client, client.post(f"/dub/projects/{pid}/export", json={
         "language": "es", "format": "wav", "output_path": str(out), "skip_missing": True}).json()["job"]["id"])
     assert job["status"] == "done", job
@@ -543,7 +545,8 @@ def test_deleting_a_line_deletes_its_take(client, tmp_path, fake_tts):
     fitted = tmp_path / "dubs" / pid / "takes" / "es" / f"{ids[1]}.wav"
     assert fitted.exists()
     client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True}]})
-    assert _dub_generations() == 1 and not fitted.exists()
+    assert _dub_generations() == 1
+    assert not fitted.exists()
 
 
 def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path, fake_tts, monkeypatch):
@@ -568,7 +571,8 @@ def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path,
     second = client.post(f"/dub/projects/{pid}/export", json={"language": "es", "format": "wav", "output_path": str(out)})
     both_queued.set()
     jobs = [wait_job(client, r.json()["job"]["id"]) for r in (first, second)]
-    assert [j["status"] for j in jobs] == ["done", "failed"] and jobs[1]["error_code"] == "exists"
+    assert [j["status"] for j in jobs] == ["done", "failed"]
+    assert jobs[1]["error_code"] == "exists"
 
     tmp = tmp_path / "new.partial.wav"
     tmp.write_bytes(b"new")
@@ -577,7 +581,55 @@ def test_queued_export_never_replaces_a_file_without_overwrite(client, tmp_path,
         dub_export.publish(tmp, out, overwrite=False)
     assert out.read_bytes() == b"old"
     dub_export.publish(tmp, out, overwrite=True)
-    assert out.read_bytes() == b"new" and not tmp.exists()
+    assert out.read_bytes() == b"new"
+    assert not tmp.exists()
+
+
+def test_clone_from_target_subtitle_lines_hears_the_reference_text(client, tmp_path, fake_tts, monkeypatch):
+    from backend.services.dub import voice
+
+    heard = []
+
+    async def fake_transcribe(path, project):
+        heard.append(Path(path).name)
+        return "what the speaker said"
+
+    monkeypatch.setattr(voice, "transcribe_reference", fake_transcribe)
+    rows = [{"start": i * 4.0 + 0.5, "end": i * 4.0 + 3.5, "text": ""} for i in range(6)]
+    pid, _ = _library_project(tmp_path, rows, [f"Frase {i}." for i in range(6)], voice="clone")
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "done", job
+    speaker = client.get(f"/dub/projects/{pid}").json()["speakers"][0]
+    assert speaker["clone_profile_id"]
+    assert speaker["reference"]["text_from"] == "speech_recognition"
+    assert heard == ["reference_S1.wav"]
+
+
+def test_generation_never_downloads_an_engine(client, tmp_path, fake_tts, monkeypatch):
+    from backend.services.dub import voice
+
+    monkeypatch.setattr(voice, "engine_languages", lambda engine: {"es", "en"})
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}]
+    pid, _ = _library_project(tmp_path, rows, ["Hola."])
+    client.patch(f"/dub/projects/{pid}", json={"options": {"engine": "qwen", "model_size": "1.7B"}})
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    assert job["status"] == "failed" and job["error_code"] == "model_missing", job
+    assert job["result"]["action"] == {"kind": "install_model", "model": "qwen-tts-1.7B"} and fake_tts == []
+
+
+def test_a_rejected_edit_batch_keeps_the_deleted_lines_take(client, tmp_path, fake_tts):
+    rows = [{"start": 0.5, "end": 2.5, "text": "Hello."}, {"start": 3.0, "end": 5.0, "text": "Bye."}]
+    pid, ids = _library_project(tmp_path, rows, ["Hola.", "Adiós."])
+    wait_job(client, client.post(f"/dub/projects/{pid}/generate", json={"language": "es"}).json()["id"])
+    fitted = tmp_path / "dubs" / pid / "takes" / "es" / f"{ids[1]}.wav"
+    res = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True},
+                                                                      {"id": "nope", "start": 1.0}]})
+    assert res.status_code == 404
+    assert _dub_generations() == 2
+    assert fitted.exists()
+    res = client.patch(f"/dub/projects/{pid}/lines", json={"language": "../..", "edits": [{"id": ids[0],
+                                                                                           "translation": "x"}]})
+    assert res.status_code == 400
 
 
 def test_publish_without_hard_links_still_never_replaces(tmp_path, monkeypatch):
@@ -593,10 +645,12 @@ def test_publish_without_hard_links_still_never_replaces(tmp_path, monkeypatch):
     with pytest.raises(dub_export.ExportError) as caught:
         dub_export.publish(tmp, out, overwrite=False)
     assert caught.value.code == "exists"
-    assert out.read_bytes() == b"old" and tmp.exists()
+    assert out.read_bytes() == b"old"
+    assert tmp.exists()
     out.unlink()
     dub_export.publish(tmp, out, overwrite=False)
-    assert out.read_bytes() == b"new" and not tmp.exists()
+    assert out.read_bytes() == b"new"
+    assert not tmp.exists()
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="exercises the renameat2 path")
@@ -641,4 +695,5 @@ def test_a_stuck_fitted_file_does_not_fail_a_committed_delete(client, tmp_path, 
     monkeypatch.setattr(Path, "unlink", stuck)
     res = client.patch(f"/dub/projects/{pid}/lines", json={"edits": [{"id": ids[1], "delete": True}]})
     assert res.status_code == 200, res.text
-    assert _dub_generations() == 1 and fitted.exists()
+    assert _dub_generations() == 1
+    assert fitted.exists()

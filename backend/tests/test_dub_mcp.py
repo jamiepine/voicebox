@@ -77,7 +77,7 @@ async def test_dub_tools_are_listed_with_schemas():
     assert listed["voicebox_dub_get_lines"].inputSchema["properties"]["format"]["enum"] == ["json", "srt"]
 
 
-def test_start_refuses_without_consent_or_file(client, tmp_path, monkeypatch):
+def test_start_refuses_without_consent_or_file(client, tmp_path, monkeypatch):  # noqa: F811
     from backend.mcp_server import dub_tools
 
     monkeypatch.setattr(dub_tools, "request_is_loopback", lambda: True)

@@ -152,7 +152,7 @@ async def run_transcribe(ctx: JobContext) -> None:
             if cached is not None:
                 data = store.read_json(cached)
             else:
-                await ctx.progress(index / len(bounds), f"Transcribing {_clock(offset)}–{_clock(hi / sr)}")
+                await ctx.progress(index / len(bounds), f"Transcribing {_clock(offset)}–{_clock(hi / sr)}")  # noqa: RUF001
                 wav = folder / f"w{index}.wav"
                 await asyncio.to_thread(sf.write, str(wav), audio[lo:hi], sr)
                 try:
