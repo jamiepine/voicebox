@@ -133,7 +133,7 @@ def _self_test_runtimes():
                 raise RuntimeError(f"ffmpeg at {path} lacks aac or is not an LGPL build: {info}")
         return info
 
-    def ffmpeg_features():
+    def ffmpeg_features() -> dict[str, int | str]:
         """A chaptered M4B (FFMETADATA1 input, as Stories exports) and a preview-copy encode."""
         import tempfile
 
