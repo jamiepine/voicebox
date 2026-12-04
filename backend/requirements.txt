@@ -98,6 +98,9 @@ httpx>=0.27.0
 # voicebox_speak / voicebox_transcribe / voicebox_list_captures / voicebox_list_profiles
 fastmcp>=3.0,<4.0
 sse-starlette>=2.0
+# fastapi's telemetry (fastapi/telemetry/_asgi.py) calls _logs.get_logger with
+# a signature opentelemetry-api 1.46.0 rejects; 1.45.x is what release builds ran.
+opentelemetry-api>=1.20.0,<1.46
 
 # Utilities
 python-multipart>=0.0.6
