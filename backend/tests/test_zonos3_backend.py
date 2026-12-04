@@ -332,3 +332,132 @@ def test_generate_returns_cpu_float32_from_a_gpu_tensor(backend_with_fake_model)
     backend.model.generate = lambda text, **kwargs: SimpleNamespace(waveform=_GpuLikeWaveform(), sampling_rate=44100)
     audio, _ = asyncio.run(backend.generate("Hi.", prompt, language="en"))
     assert audio.dtype == np.float32
+
+
+def test_codec_autocast_follows_bf16_support(monkeypatch):
+    from backend.vendor.zonos3_mini import modeling_zonos3
+
+    seen = []
+    fake_codec = SimpleNamespace(_forward=lambda codes, bf16: seen.append(bf16))
+    cuda_codes = SimpleNamespace(device=SimpleNamespace(type="cuda"))
+
+    for supported in (True, False):
+        monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda *a, supported=supported, **k: supported)
+        modeling_zonos3.Zonos3MiniCodec.forward(fake_codec, cuda_codes)
+    modeling_zonos3.Zonos3MiniCodec.forward(fake_codec, SimpleNamespace(device=SimpleNamespace(type="cpu")))
+    assert seen == [True, False, False]
+
+
+def test_codec_tf32_flags_are_restored_across_overlapping_decodes():
+    import threading
+
+    from backend.vendor.zonos3_mini import modeling_zonos3
+
+    original = (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32)
+    torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = True
+    try:
+        barrier = threading.Barrier(2, timeout=5)
+        inside = []
+
+        class _Codec:
+            latent = staticmethod(lambda codes: codes)
+            stages = ()
+            head = staticmethod(lambda x: x)
+
+            @staticmethod
+            def resample(x):
+                inside.append((torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32))
+                return x
+
+            def __init__(self):
+                self.c = {"hop": 1}
+
+            def _forward(self, codes, bf16):
+                return modeling_zonos3.Zonos3MiniCodec._forward(self, codes, bf16)
+
+        codes = torch.zeros(1, 4, dtype=torch.long)
+
+        def decode():
+            barrier.wait()
+            modeling_zonos3.Zonos3MiniCodec.forward(_Codec(), codes)
+
+        threads = [threading.Thread(target=decode) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        assert inside == [(False, False), (False, False)]
+        assert (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32) == (True, True)
+    finally:
+        torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = original
+
+
+# ── Pinned-revision download tracking ───────────────────────────────
+
+
+def test_fresh_pinned_download_is_verified_and_counts_as_cached(tmp_path, monkeypatch):
+    from huggingface_hub import constants as hf_constants
+
+    from backend.backends import ZONOS3_HF_REVISION
+    from backend.backends.base import is_model_cached
+    from backend.utils import download_state
+
+    monkeypatch.setattr(hf_constants, "HF_HUB_CACHE", str(tmp_path))
+    repo = zonos3_backend.ZONOS3_HF_REPO
+    assert download_state.pinned_revision(repo) == ZONOS3_HF_REVISION
+    assert download_state.pinned_revision("someone/else") == "main"
+
+    # snapshot_download(revision=<sha>) leaves a snapshot for the commit and no refs/main.
+    snapshot = download_state.repo_cache_dir(repo) / "snapshots" / ZONOS3_HF_REVISION
+    snapshot.mkdir(parents=True)
+    download_state.mark_download_started(repo)
+    assert download_state.is_download_in_progress(repo)
+    assert not is_model_cached(repo, required_files=zonos3_backend.ZONOS3_WEIGHT_FILES)
+
+    for name in zonos3_backend.ZONOS3_WEIGHT_FILES:
+        (snapshot / name).write_text("x")
+    assert download_state.mark_download_verified(repo)
+    assert not download_state.is_download_in_progress(repo)
+    assert download_state.verified_snapshot_complete(repo) is True
+    assert is_model_cached(repo, required_files=zonos3_backend.ZONOS3_WEIGHT_FILES)
+    assert is_model_cached(repo)
+
+    (snapshot / "model.safetensors").unlink()
+    assert download_state.verified_snapshot_complete(repo) is False
+    assert not is_model_cached(repo)
+
+
+# ── Saved defaults after opting out ─────────────────────────────────
+
+
+def test_saved_default_falls_back_when_the_flag_is_off(flag_off):
+    from backend.services import profiles
+
+    profile = SimpleNamespace(id="p", voice_type="cloned", default_engine="zonos3", preset_engine=None)
+    assert profiles.default_engine_for_profile(profile) == "qwen"
+
+
+def test_saved_default_is_used_when_the_flag_is_on(flag_on):
+    from backend.services import profiles
+
+    profile = SimpleNamespace(id="p", voice_type="cloned", default_engine="zonos3", preset_engine=None)
+    assert profiles.default_engine_for_profile(profile) == "zonos3"
+
+
+def test_profiles_cannot_save_a_disabled_experimental_default(flag_off, monkeypatch):
+    from backend.services import profiles
+
+    error = profiles._validate_profile_fields(
+        voice_type="cloned", preset_engine=None, preset_voice_id=None, design_prompt=None, default_engine="zonos3"
+    )
+    assert error is not None
+    assert "experimental" in error
+
+    monkeypatch.setenv("VOICEBOX_EXPERIMENTAL_ENGINES", "zonos3")
+    assert (
+        profiles._validate_profile_fields(
+            voice_type="cloned", preset_engine=None, preset_voice_id=None, design_prompt=None, default_engine="zonos3"
+        )
+        is None
+    )

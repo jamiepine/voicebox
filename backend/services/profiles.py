@@ -5,7 +5,6 @@ import logging
 import shutil
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -123,13 +122,23 @@ def _validate_profile_fields(
         return "Cloned profiles cannot set design_prompt"
     if default_engine and default_engine not in CLONING_ENGINES:
         return f"Cloned profiles cannot use default engine '{default_engine}'"
+    if default_engine and not _engine_enabled(default_engine):
+        return f"Engine '{default_engine}' is experimental and not switched on"
     return None
+
+
+def _engine_enabled(engine: str) -> bool:
+    from ..backends import is_tts_engine_enabled
+
+    return is_tts_engine_enabled(engine)
 
 
 def default_engine_for_profile(profile) -> str:
     """The engine a request without an explicit one should use for this profile."""
     stored = getattr(profile, "default_engine", None) or getattr(profile, "preset_engine", None)
-    if stored:
+    # A default saved while an experimental engine was switched on falls back
+    # once it is off; only an explicit request for it is refused.
+    if stored and _engine_enabled(stored):
         return stored
     # Designed profiles created before the design engine existed carry no
     # default_engine; "qwen" would be rejected by validate_profile_engine.

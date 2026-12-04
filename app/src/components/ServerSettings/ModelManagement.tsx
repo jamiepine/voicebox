@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import {
   ChevronDown,
   ChevronRight,
@@ -76,8 +77,6 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
     'Kokoro 82M by hexgrad. Tiny 82M-parameter TTS that runs at CPU realtime. Supports 8 languages with pre-built voice styles. Apache 2.0 licensed.',
   omnivoice:
     'OmniVoice by k2-fsa. Zero-shot voice cloning via a diffusion language model, plus attribute-based voice design (gender, age, pitch, accent). The model covers 600+ languages; Voicebox exposes the 23 in its own language list. 24kHz output. NON-COMMERCIAL: the weights are CC-BY-NC (code is Apache 2.0; the bundled Higgs Audio V2 codec is under the Boson community licence), so do not use output commercially.',
-  'zonos3-mini':
-    "ZONOS3-Mini by Zyphra (experimental). Zero-shot voice cloning from a reference clip in 22 of Voicebox's languages (the model covers 43), 44.1kHz output, no phonemizer. Runs through the transformers port: no streaming or emotion steering. Apache 2.0 weights, MIT code.",
   'qwen-custom-voice-1.7B':
     'Qwen3-TTS CustomVoice 1.7B by Alibaba. 9 premium preset voices with instruct-based style control for tone, emotion, and prosody. Supports 10 languages.',
   'qwen-custom-voice-0.6B':
@@ -134,6 +133,16 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${(bytes / k ** i).toFixed(1)} ${sizes[i]}`;
+}
+
+/** Descriptions that go through i18n, keyed by model name. */
+const MODEL_DESCRIPTION_KEYS: Record<string, string> = {
+  'zonos3-mini': 'models.detail.zonos3Description',
+};
+
+function modelDescription(modelName: string, t: TFunction): string | undefined {
+  const key = MODEL_DESCRIPTION_KEYS[modelName];
+  return key ? t(key) : MODEL_DESCRIPTIONS[modelName];
 }
 
 export function ModelManagement({ capability }: { capability?: EngineCapabilityFilter } = {}) {
@@ -779,9 +788,9 @@ export function ModelManagement({ capability }: { capability?: EngineCapabilityF
                 )}
 
                 {/* Description */}
-                {MODEL_DESCRIPTIONS[freshSelectedModel.model_name] && (
+                {modelDescription(freshSelectedModel.model_name, t) && (
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    {MODEL_DESCRIPTIONS[freshSelectedModel.model_name]}
+                    {modelDescription(freshSelectedModel.model_name, t)}
                   </p>
                 )}
 

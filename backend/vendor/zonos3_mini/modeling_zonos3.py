@@ -17,6 +17,7 @@ import bisect
 import math
 import re
 import secrets
+import threading
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -28,6 +29,9 @@ from transformers.modeling_outputs import ModelOutput
 from transformers.utils import logging
 
 from .configuration_zonos3 import Zonos3MiniConfig
+
+# Voicebox: serializes the codec's process-wide TF32 save/disable/restore.
+_TF32_FLAGS_LOCK = threading.Lock()
 
 logger = logging.get_logger(__name__)
 
@@ -580,11 +584,15 @@ class Zonos3MiniCodec(nn.Module):
     @torch.no_grad()
     def forward(self, codes):
         cuda = codes.device.type == "cuda"
+        with _TF32_FLAGS_LOCK:
+            return self._forward(codes, cuda and torch.cuda.is_bf16_supported())
+
+    def _forward(self, codes, bf16):
         prev = (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32)
         torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
         try:
             x = self.latent(codes.long())
-            with torch.autocast(codes.device.type, dtype=torch.bfloat16, enabled=cuda):
+            with torch.autocast(codes.device.type, dtype=torch.bfloat16, enabled=bf16):
                 for stage in self.stages:
                     x = stage(x)
                 internal = self.head(x)

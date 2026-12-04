@@ -64,7 +64,7 @@ const ENGINE_OPTIONS = [
   },
   {
     value: 'zonos3',
-    label: 'ZONOS3-Mini (experimental)',
+    label: 'ZONOS3-Mini',
     engine: 'zonos3',
     modelName: 'zonos3-mini',
   },
@@ -186,7 +186,6 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   const engine = form.watch('engine') || 'qwen';
   const modelSize = form.watch('modelSize');
   const selectValue = getSelectValue(engine, modelSize);
-  const availableOptions = getAvailableOptions(selectedProfile);
   const unavailableEngines = useUnavailableEngines();
   const { data: modelStatus } = useQuery({
     queryKey: ['modelStatus'],
@@ -196,11 +195,11 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
     () => new Map<string, ModelStatus>((modelStatus?.models ?? []).map((m) => [m.model_name, m])),
     [modelStatus],
   );
-  const selectableOptions = availableOptions.filter(
-    (opt) =>
-      !unavailableEngines.has(opt.engine) &&
-      (!EXPERIMENTAL_ENGINES.has(opt.engine) || modelsByName.has(opt.modelName)),
+  // Experimental engines the server doesn't list are switched off there: hide them.
+  const availableOptions = getAvailableOptions(selectedProfile).filter(
+    (opt) => !EXPERIMENTAL_ENGINES.has(opt.engine) || modelsByName.has(opt.modelName),
   );
+  const selectableOptions = availableOptions.filter((opt) => !unavailableEngines.has(opt.engine));
   const smallGpuVramMb = useSmallGpuVramMb();
   const chosenModelSize = useUIStore((state) => state.selectedModelSize);
   const setChosenModelSize = useUIStore((state) => state.setSelectedModelSize);
@@ -257,7 +256,9 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
               disabled={unavailableReason !== undefined}
             >
               <span className="inline-flex items-center gap-1.5">
-                {opt.label}
+                {EXPERIMENTAL_ENGINES.has(opt.engine)
+                  ? t('generation.modelPicker.experimental', { name: opt.label })
+                  : opt.label}
                 <ModelLicenceBadge
                   licence={modelsByName.get(opt.modelName)?.licence}
                   commercialUse={modelsByName.get(opt.modelName)?.commercial_use}
