@@ -284,6 +284,32 @@ TTS_ENGINES = {
     "omnivoice": "OmniVoice",
 }
 
+# Engines under evaluation: listed, configured and buildable only while
+# VOICEBOX_EXPERIMENTAL_ENGINES names them (config.experimental_engines).
+EXPERIMENTAL_TTS_ENGINES = {
+    "zonos3": "ZONOS3-Mini (experimental)",
+}
+
+
+def is_tts_engine_enabled(engine: str) -> bool:
+    """Whether *engine* is a stable engine or an experimental one switched on."""
+    if engine in TTS_ENGINES:
+        return True
+    from ..config import experimental_engines
+
+    return engine in EXPERIMENTAL_TTS_ENGINES and engine in experimental_engines()
+
+
+def enabled_tts_engines() -> dict[str, str]:
+    """The TTS engines this backend offers, in display order: stable, then enabled experimental ones."""
+    from ..config import experimental_engines
+
+    enabled = experimental_engines()
+    return {
+        **TTS_ENGINES,
+        **{engine: name for engine, name in EXPERIMENTAL_TTS_ENGINES.items() if engine in enabled},
+    }
+
 LLM_ENGINES = {
     "qwen_llm": "Qwen3 LLM",
 }
@@ -291,12 +317,16 @@ LLM_ENGINES = {
 # The vendored Higgs Audio V2 codec uses torch.nn.Buffer (added in torch 2.5),
 # and PyTorch's last x86_64 macOS wheel is 2.2.2.
 OMNIVOICE_INTEL_MAC_REASON = "OmniVoice needs PyTorch 2.5 or newer, which isn't available for Intel Macs."
+# The vendored ZONOS3-Mini code calls torch.nn.functional.rms_norm (torch 2.4).
+ZONOS3_INTEL_MAC_REASON = "ZONOS3-Mini needs PyTorch 2.4 or newer, which isn't available for Intel Macs."
 
 
 def engine_unavailable_reason(engine: str) -> Optional[str]:
     """Why *engine* can't run on this machine, or None when it can."""
     if engine == "omnivoice" and is_intel_mac():
         return OMNIVOICE_INTEL_MAC_REASON
+    if engine == "zonos3" and is_intel_mac():
+        return ZONOS3_INTEL_MAC_REASON
     return None
 
 
@@ -538,6 +568,50 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
     ]
 
 
+def _get_experimental_tts_configs() -> list[ModelConfig]:
+    """Configs of the experimental engines switched on for this backend."""
+    configs = []
+    if is_tts_engine_enabled("zonos3"):
+        configs.append(
+            ModelConfig(
+                model_name="zonos3-mini",
+                display_name="ZONOS3-Mini (experimental)",
+                engine="zonos3",
+                hf_repo_id="Zyphra/ZONOS3-Mini-hf",
+                licence="Apache-2.0",
+                # model.safetensors (2.08 GB) plus tokenizer and release voices
+                size_mb=2250,
+                # ZONOS3 speaks 43 languages; these are the ones already in
+                # Voicebox's language enum (all but Swahili).
+                languages=[
+                    "zh",
+                    "en",
+                    "ja",
+                    "ko",
+                    "de",
+                    "fr",
+                    "ru",
+                    "pt",
+                    "es",
+                    "it",
+                    "he",
+                    "ar",
+                    "da",
+                    "el",
+                    "fi",
+                    "hi",
+                    "ms",
+                    "nl",
+                    "no",
+                    "pl",
+                    "sv",
+                    "tr",
+                ],
+            )
+        )
+    return configs
+
+
 def _get_whisper_configs() -> list[ModelConfig]:
     """Return Whisper STT model configs."""
     return [
@@ -645,6 +719,7 @@ def get_all_model_configs() -> list[ModelConfig]:
         + _get_qwen_custom_voice_configs()
         + _get_qwen_voice_design_configs()
         + _get_non_qwen_tts_configs()
+        + _get_experimental_tts_configs()
         + _get_whisper_configs()
         + _get_qwen_llm_configs()
     )
@@ -657,6 +732,7 @@ def get_tts_model_configs() -> list[ModelConfig]:
         + _get_qwen_custom_voice_configs()
         + _get_qwen_voice_design_configs()
         + _get_non_qwen_tts_configs()
+        + _get_experimental_tts_configs()
     )
 
 
@@ -1175,8 +1251,12 @@ def get_tts_backend_for_engine(engine: str) -> TTSBackend:
             from .qwen_voice_design_backend import QwenVoiceDesignBackend
 
             backend = QwenVoiceDesignBackend()
+        elif engine == "zonos3" and is_tts_engine_enabled(engine):
+            from .zonos3_backend import Zonos3Backend
+
+            backend = Zonos3Backend()
         else:
-            raise ValueError(f"Unknown TTS engine: {engine}. Supported: {list(TTS_ENGINES.keys())}")
+            raise ValueError(f"Unknown TTS engine: {engine}. Supported: {list(enabled_tts_engines())}")
 
         _tts_backends[engine] = _track_activity(backend)
         return backend

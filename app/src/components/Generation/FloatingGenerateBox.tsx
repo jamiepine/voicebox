@@ -221,7 +221,8 @@ export function FloatingGenerateBox({
     | 'kokoro'
     | 'qwen_custom_voice'
     | 'qwen_voice_design'
-    | 'omnivoice';
+    | 'omnivoice'
+    | 'zonos3';
   const appliedDefaultsKeyRef = useRef('');
   const appliedPinRef = useRef<{ engine: string; size: string } | null>(null);
   useEffect(() => {

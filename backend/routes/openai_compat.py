@@ -166,7 +166,7 @@ def _available_formats() -> list[str]:
 
 def _model_entries() -> list[dict[str, Any]]:
     """Every id ``model`` accepts, in OpenAI's model-object shape."""
-    from ..backends import TTS_ENGINES, get_tts_model_configs
+    from ..backends import enabled_tts_engines, get_tts_model_configs
 
     entries = [
         {
@@ -178,7 +178,7 @@ def _model_entries() -> list[dict[str, Any]]:
         }
         for alias in OPENAI_MODEL_ALIASES
     ]
-    for engine, display_name in TTS_ENGINES.items():
+    for engine, display_name in enabled_tts_engines().items():
         entries.append(
             {
                 "id": engine,
@@ -189,7 +189,7 @@ def _model_entries() -> list[dict[str, Any]]:
             }
         )
     for cfg in get_tts_model_configs():
-        if cfg.model_name in TTS_ENGINES:
+        if cfg.model_name in enabled_tts_engines():
             continue
         entries.append(
             {
@@ -254,12 +254,12 @@ def resolve_model(model: str, profile) -> tuple[str, str | None]:
 
     ``model_size`` is ``None`` for engines with a single variant.
     """
-    from ..backends import TTS_ENGINES, engine_has_model_sizes, get_tts_model_configs
+    from ..backends import enabled_tts_engines, engine_has_model_sizes, get_tts_model_configs
     from ..services import profiles
 
     if model in OPENAI_MODEL_ALIASES:
         engine = profiles.default_engine_for_profile(profile)
-    elif model in TTS_ENGINES:
+    elif model in enabled_tts_engines():
         engine = model
     else:
         cfg = next((c for c in get_tts_model_configs() if c.model_name == model), None)
@@ -360,11 +360,11 @@ def _voice_choices_hint(db: Session, limit: int = 20) -> str:
 
 
 def _compatible_engines(profile) -> list[str]:
-    from ..backends import TTS_ENGINES
+    from ..backends import enabled_tts_engines
     from ..services import profiles
 
     compatible = []
-    for engine in TTS_ENGINES:
+    for engine in enabled_tts_engines():
         try:
             profiles.validate_profile_engine(profile, engine)
         except ValueError:

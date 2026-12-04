@@ -209,7 +209,7 @@ def register_agent_tools(mcp: FastMCP) -> None:
         ),
     )
     async def voicebox_list_languages() -> dict[str, Any]:
-        from ..backends import TTS_ENGINES, get_tts_model_configs
+        from ..backends import enabled_tts_engines, get_tts_model_configs
         from ..routes.openai_compat import _whisper_languages
 
         whisper = _whisper_languages()
@@ -217,7 +217,7 @@ def register_agent_tools(mcp: FastMCP) -> None:
         for cfg in get_tts_model_configs():
             for code in cfg.languages:
                 engines_by_language.setdefault(code, set()).add(cfg.engine)
-        ordered_engines = list(TTS_ENGINES)
+        ordered_engines = list(enabled_tts_engines())
         return {
             "languages": [
                 {

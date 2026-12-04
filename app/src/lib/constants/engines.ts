@@ -35,6 +35,8 @@ export function ttsModelName(engine: string | undefined, modelSize: string | und
       return 'qwen-voice-design-1.7B';
     case 'omnivoice':
       return 'omnivoice';
+    case 'zonos3':
+      return 'zonos3-mini';
     case 'qwen_custom_voice':
       return `qwen-custom-voice-${modelSize === '0.6B' ? '0.6B' : '1.7B'}`;
     default:

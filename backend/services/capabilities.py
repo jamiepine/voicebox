@@ -24,7 +24,7 @@ OPENAI_ENDPOINTS: tuple[tuple[str, str, str], ...] = (
 def build_capabilities(base_url: str) -> dict[str, Any]:
     """Describe this server. ``base_url`` is the origin the caller reached, without a trailing slash."""
     from .. import __version__
-    from ..backends import TTS_ENGINES, get_stt_model_configs
+    from ..backends import enabled_tts_engines, get_stt_model_configs
     from ..routes.openai_compat import (
         OPENAI_MODEL_ALIASES,
         OPENAI_STT_ALIASES,
@@ -60,7 +60,7 @@ def build_capabilities(base_url: str) -> dict[str, Any]:
             "client_id_header": "X-Voicebox-Client-Id",
         },
         "speech": {
-            "models": [*OPENAI_MODEL_ALIASES, *TTS_ENGINES],
+            "models": [*OPENAI_MODEL_ALIASES, *enabled_tts_engines()],
             "response_formats": _available_formats(),
             "voice_id_formats": ["<profile id or name>", "<engine>:<voice_id>"],
         },

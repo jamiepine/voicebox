@@ -237,6 +237,8 @@ elif engine == "your_engine":
     backend = YourBackend()
 ```
 
+**Experimental engines.** An engine still under evaluation goes in `EXPERIMENTAL_TTS_ENGINES` instead of `TTS_ENGINES`, and its `ModelConfig` in `_get_experimental_tts_configs()`. It then stays out of the engine list, `/models/status`, `/engines` and the OpenAI model list, and the factory refuses to build it, unless the server starts with `VOICEBOX_EXPERIMENTAL_ENGINES` naming it (comma-separated, read per call; the desktop sidecar inherits it from the launcher's environment). In the app, add the engine to `EXPERIMENTAL_ENGINES` in `EngineModelSelector.tsx` so its option only appears while the server lists its model. ZONOS3-Mini (`VOICEBOX_EXPERIMENTAL_ENGINES=zonos3`) is the first one.
+
 ### 1.4 Update Request Models
 
 In `backend/models.py`:
