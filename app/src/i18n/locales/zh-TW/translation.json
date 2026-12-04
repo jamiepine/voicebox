@@ -856,6 +856,9 @@
     "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "需要約 6 GB 顯示記憶體；此 GPU 只有 {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "為 \"{{name}}\" 生成語音… (輸入 / 使用效果)",
       "story": "為 \"{{name}}\" 生成語音…",

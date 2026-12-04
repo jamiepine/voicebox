@@ -856,6 +856,9 @@
     "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "약 6GB의 GPU 메모리가 필요합니다. 이 GPU는 {{gb}}GB입니다"
+    },
     "placeholder": {
       "storyWithEffects": "\"{{name}}\"의 음성 생성… (/를 입력하면 효과)",
       "story": "\"{{name}}\"의 음성 생성…",

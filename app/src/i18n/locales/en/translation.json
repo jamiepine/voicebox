@@ -880,6 +880,9 @@
     "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "Needs about 6 GB of GPU memory; this GPU has {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "Generate speech for \"{{name}}\"… (type / for effects)",
       "story": "Generate speech for \"{{name}}\"…",

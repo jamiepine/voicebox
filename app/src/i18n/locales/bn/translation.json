@@ -822,6 +822,9 @@
     "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "প্রায় 6 GB GPU মেমরি প্রয়োজন; এই GPU-তে আছে {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "\"{{name}}\" এর জন্য বক্তৃতা তৈরি করুন… (ইফেক্টের জন্য / টাইপ করুন)",
       "story": "\"{{name}}\" এর জন্য বক্তৃতা তৈরি করুন…",
