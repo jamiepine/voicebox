@@ -274,7 +274,11 @@ def resolve_model(model: str, profile) -> tuple[str, str | None]:
 
     if not engine_has_model_sizes(engine):
         return engine, None
-    # Bare engine name: the first registered variant is that engine's default size.
+    # Alias or bare engine name: the profile's pinned size wins when this
+    # engine ships it; otherwise the first registered variant is the default.
+    pinned = getattr(profile, "default_model_size", None)
+    if pinned and profiles.model_size_valid_for_engine(engine, pinned):
+        return engine, pinned
     default_cfg = next(c for c in get_tts_model_configs() if c.engine == engine)
     return engine, default_cfg.model_size
 

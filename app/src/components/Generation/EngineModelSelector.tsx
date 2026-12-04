@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { apiClient } from '@/lib/api/client';
 import type { ModelStatus, VoiceProfileResponse } from '@/lib/api/types';
+import { ttsModelName } from '@/lib/constants/engines';
 import { getLanguageOptionsForEngine } from '@/lib/constants/languages';
 import type { GenerationFormValues } from '@/lib/hooks/useGenerationForm';
 import { useSmallGpuVramMb } from '@/lib/hooks/useGpuVram';
@@ -187,16 +188,31 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   const chosenModelSize = useUIStore((state) => state.selectedModelSize);
   const setChosenModelSize = useUIStore((state) => state.setSelectedModelSize);
 
+  // A size pinned on the profile for this engine is an explicit choice: it
+  // outranks both the small-GPU steer and the downloaded-variant preference.
+  const profilePinsSize =
+    !!selectedProfile?.default_model_size && selectedProfile.default_engine === engine;
+  const isQwenFamily = engine === 'qwen' || engine === 'qwen_custom_voice';
+  const onDefaultQwenSize = isQwenFamily && (!modelSize || modelSize === '1.7B');
+
   // On a small GPU, keep Qwen on 0.6B unless the user picked 1.7B this session.
   useEffect(() => {
-    if (smallGpuVramMb === null || chosenModelSize === '1.7B') return;
-    if (
-      (engine === 'qwen' || engine === 'qwen_custom_voice') &&
-      (!modelSize || modelSize === '1.7B')
-    ) {
+    if (smallGpuVramMb === null || chosenModelSize === '1.7B' || profilePinsSize) return;
+    if (onDefaultQwenSize) {
       form.setValue('modelSize', '0.6B');
     }
-  }, [smallGpuVramMb, chosenModelSize, engine, modelSize, form]);
+  }, [smallGpuVramMb, chosenModelSize, profilePinsSize, onDefaultQwenSize, form]);
+
+  // With no size pinned or picked, don't start a 1.7B download when the 0.6B
+  // variant of the same engine is already on disk.
+  useEffect(() => {
+    if (!onDefaultQwenSize || chosenModelSize === '1.7B' || profilePinsSize) return;
+    const large = modelsByName.get(ttsModelName(engine, '1.7B'));
+    const small = modelsByName.get(ttsModelName(engine, '0.6B'));
+    if (large && small && !large.downloaded && small.downloaded) {
+      form.setValue('modelSize', '0.6B');
+    }
+  }, [onDefaultQwenSize, chosenModelSize, profilePinsSize, engine, modelsByName, form]);
 
   function handleSelect(value: string) {
     applyEngineSelection(form, value);

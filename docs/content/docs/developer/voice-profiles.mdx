@@ -43,6 +43,7 @@ class VoiceProfile(Base):
     preset_voice_id = Column(String, nullable=True)  # e.g. "am_adam" — only for preset
     design_prompt = Column(Text, nullable=True)      # text description — only for designed (reserved)
     default_engine = Column(String, nullable=True)   # auto-selected engine, locked for preset
+    default_model_size = Column(String, nullable=True)  # pinned variant of default_engine ("0.6B", "1.7B", "1B", "3B")
 
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
@@ -57,6 +58,8 @@ The `voice_type` column discriminates the three flavors:
 | `designed`   | NULL            | NULL              | None (uses `design_prompt`)  |
 
 The `default_engine` column is set automatically when the profile is created. For preset profiles it's locked to the source engine — switching engines at generation time will skip the profile (and the UI auto-switches back when the user clicks a greyed-out card; see the floating generate box and profile grid).
+
+`default_model_size` pins a variant of `default_engine` for engines that ship more than one (Qwen and Qwen CustomVoice: `0.6B` / `1.7B`; TADA: `1B` / `3B`). The service refuses a size the engine doesn't ship and drops a stored size when the engine changes to one that doesn't ship it. `/generate` uses it only when the request omits `model_size` and the resolved engine is one that ships that size; otherwise it falls back to `1.7B` as before.
 
 ### ProfileSample Table
 
