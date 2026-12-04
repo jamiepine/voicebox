@@ -354,6 +354,18 @@ def build_server(cuda=False, rocm=False):
             # omnivoice.utils.audio.
             "--hidden-import",
             "pydub",
+            # ZONOS3-Mini (experimental, behind VOICEBOX_EXPERIMENTAL_ENGINES).
+            # Its modelling code is vendored under backend/vendor/zonos3_mini
+            # (covered by the backend.vendor submodules above) and imported
+            # from inside a function. Ship its NOTICE and licence texts too.
+            "--hidden-import",
+            "backend.backends.zonos3_backend",
+            "--collect-data",
+            "backend.vendor.zonos3_mini",
+            # zyphra-textnorm: one Rust extension module, imported lazily by the
+            # vendored model to read numbers, dates and currencies aloud.
+            "--collect-all",
+            "zyphra_textnorm",
             # Kokoro 82M — lightweight TTS engine using misaki G2P
             # collect-all is required because transformers introspects .py source
             # files at runtime (e.g. _can_set_attn_implementation opens the class

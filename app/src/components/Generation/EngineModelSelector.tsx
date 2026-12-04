@@ -62,7 +62,19 @@ const ENGINE_OPTIONS = [
     engine: 'omnivoice',
     modelName: 'omnivoice',
   },
+  {
+    value: 'zonos3',
+    label: 'ZONOS3-Mini (experimental)',
+    engine: 'zonos3',
+    modelName: 'zonos3-mini',
+  },
 ] as const;
+
+/**
+ * Engines under evaluation. The server lists their models only while
+ * VOICEBOX_EXPERIMENTAL_ENGINES switches them on, so they stay hidden otherwise.
+ */
+const EXPERIMENTAL_ENGINES = new Set<string>(['zonos3']);
 
 const ENGINE_DESCRIPTIONS: Record<string, string> = {
   qwen: 'Multi-language, two sizes',
@@ -74,6 +86,7 @@ const ENGINE_DESCRIPTIONS: Record<string, string> = {
   tada: 'HumeAI, 700s+ coherent audio',
   kokoro: '82M params, CPU realtime, 8 langs',
   omnivoice: '23 languages, voice design. CC-BY-NC weights: non-commercial use only',
+  zonos3: 'Experimental. 22 languages, 44.1 kHz, Apache-2.0 weights',
 };
 
 /** Options that tend to run out of memory on GPUs under SMALL_GPU_VRAM_MB. */
@@ -94,6 +107,7 @@ const CLONING_ENGINES = new Set([
   'chatterbox_turbo',
   'tada',
   'omnivoice',
+  'zonos3',
 ]);
 
 /** Engines that synthesise a voice from a written description. */
@@ -182,7 +196,11 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
     () => new Map<string, ModelStatus>((modelStatus?.models ?? []).map((m) => [m.model_name, m])),
     [modelStatus],
   );
-  const selectableOptions = availableOptions.filter((opt) => !unavailableEngines.has(opt.engine));
+  const selectableOptions = availableOptions.filter(
+    (opt) =>
+      !unavailableEngines.has(opt.engine) &&
+      (!EXPERIMENTAL_ENGINES.has(opt.engine) || modelsByName.has(opt.modelName)),
+  );
   const smallGpuVramMb = useSmallGpuVramMb();
   const chosenModelSize = useUIStore((state) => state.selectedModelSize);
   const setChosenModelSize = useUIStore((state) => state.setSelectedModelSize);
