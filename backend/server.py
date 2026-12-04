@@ -184,6 +184,58 @@ def _self_test_runtimes():
 if "--self-test-runtimes" in sys.argv:
     _self_test_runtimes()
 
+
+def _self_test_engines():
+    """Check that a frozen build carries the experimental engines' code; print JSON, exit 0/1.
+
+    Imports the ZONOS3-Mini backend and its vendored model code (this loads
+    torch and transformers), reads the vendored NOTICE, and normalizes a
+    sentence with zyphra-textnorm. No weights are downloaded or loaded.
+    """
+    import json
+
+    report = {"ok": True}
+
+    def check(name, fn):
+        try:
+            report[name] = fn()
+        except Exception as e:  # every failure is reported
+            report[name] = {"error": f"{type(e).__name__}: {e}"}
+            report["ok"] = False
+
+    def zonos3_code():
+        from importlib import resources
+
+        from backend.backends import zonos3_backend
+        from backend.vendor.zonos3_mini import Zonos3MiniConfig, Zonos3MiniForTextToSpeech
+
+        notice = resources.files("backend.vendor.zonos3_mini").joinpath("NOTICE").read_text(encoding="utf-8")
+        if "Apache License 2.0" not in notice:
+            raise RuntimeError("vendored NOTICE is missing its weights licence line")
+        return {
+            "revision": zonos3_backend.ZONOS3_HF_REVISION,
+            "model_type": Zonos3MiniConfig.model_type,
+            "model_class": Zonos3MiniForTextToSpeech.__name__,
+        }
+
+    def zyphra_textnorm_info():
+        import zyphra_textnorm
+
+        spoken = zyphra_textnorm.Normalizer().normalize("It costs $5.", "en")
+        if "five dollars" not in spoken:
+            raise RuntimeError(f"unexpected normalization: {spoken!r}")
+        return {"normalized": spoken}
+
+    check("zonos3", zonos3_code)
+    check("zyphra_textnorm", zyphra_textnorm_info)
+    print(json.dumps(report, indent=2))
+    sys.exit(0 if report["ok"] else 1)
+
+
+# Release smoke test for the experimental engines; loads torch, no server.
+if "--self-test-engines" in sys.argv:
+    _self_test_engines()
+
 # Detect backend variant from binary name BEFORE importing backend modules
 # so that env-var guards in app.py (e.g. HSA_OVERRIDE_GFX_VERSION) fire at import time.
 _binary_name = os.path.basename(sys.executable).lower()
