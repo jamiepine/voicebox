@@ -82,3 +82,27 @@ async def test_resolve_split_asset_in_order():
 async def test_resolve_missing_asset_raises():
     with pytest.raises(RuntimeError, match="not found"):
         await resolve_asset_parts(_Client({}), "https://example/a.tar.gz")
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "_internal/libnvrtc-builtins.so.12.8",
+        "_internal/nvidia/cuda_nvrtc/lib/libnvrtc-builtins.so.12.8",
+    ],
+)
+def test_nvrtc_builtins_ship_in_server_core(rel_path):
+    assert package_cuda.is_nvidia_file(rel_path) is False
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "_internal/libnvrtc.so.12",
+        "_internal/nvidia/cuda_nvrtc/lib/libnvrtc.so.12",
+        "_internal/torch/lib/nvrtc-builtins64_128.dll",
+        "_internal/torch/lib/libcaffe2_nvrtc.so",
+    ],
+)
+def test_other_nvrtc_libs_stay_in_cuda_libs(rel_path):
+    assert package_cuda.is_nvidia_file(rel_path) is True
