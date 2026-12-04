@@ -934,7 +934,8 @@
   },
   "generation": {
     "modelPicker": {
-      "vramHint": "需要約 6 GB 顯示記憶體；此 GPU 只有 {{gb}} GB"
+      "vramHint": "需要約 6 GB 顯示記憶體；此 GPU 只有 {{gb}} GB",
+      "experimental": "{{name}}（實驗性）"
     },
     "placeholder": {
       "storyWithEffects": "為 \"{{name}}\" 生成語音… (輸入 / 使用效果)",
@@ -1533,7 +1534,8 @@
       "license": "授權",
       "languagesCount": "支援 {{count}} 種語言",
       "languagesList": "語言:{{list}}",
-      "onDisk": "磁碟佔用 {{size}}"
+      "onDisk": "磁碟佔用 {{size}}",
+      "zonos3Description": "Zyphra 的 ZONOS3-Mini（實驗性）。依據參考音訊，在 Voicebox 的 22 種語言中進行零樣本聲音複製（模型本身支援 43 種），輸出 44.1 kHz，無需音素轉換器。透過 transformers 版本執行：不支援串流與情緒控制。權重採用 Apache 2.0，程式碼採用 MIT。"
     },
     "actions": {
       "download": "下載",

@@ -45,6 +45,7 @@ from ..utils.cache import (
     get_cache_key,
     get_cached_voice_prompt,
 )
+from . import ZONOS3_HF_REVISION
 from .base import (
     combine_voice_prompts as _combine_voice_prompts,
     empty_device_cache,
@@ -57,9 +58,6 @@ logger = logging.getLogger(__name__)
 
 ZONOS3_MODEL_NAME = "zonos3-mini"
 ZONOS3_HF_REPO = "Zyphra/ZONOS3-Mini-hf"
-# Must match the revision backend/vendor/zonos3_mini was synced from
-# (scripts/sync-zonos3-mini.py): the weights and the vendored code are one unit.
-ZONOS3_HF_REVISION = "e39d30df560125d9c434acd5cb0e83e4c2d64e0d"
 
 ZONOS3_WEIGHT_FILES = [
     "config.json",

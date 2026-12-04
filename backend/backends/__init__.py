@@ -284,6 +284,15 @@ TTS_ENGINES = {
     "omnivoice": "OmniVoice",
 }
 
+# Repos a backend downloads at a fixed commit instead of main. Download
+# tracking (utils/download_state) verifies that commit's snapshot.
+# ZONOS3-Mini's weights must match the code vendored under
+# backend/vendor/zonos3_mini (scripts/sync-zonos3-mini.py).
+ZONOS3_HF_REVISION = "e39d30df560125d9c434acd5cb0e83e4c2d64e0d"
+PINNED_HF_REVISIONS: dict[str, str] = {
+    "Zyphra/ZONOS3-Mini-hf": ZONOS3_HF_REVISION,
+}
+
 # Engines under evaluation: listed, configured and buildable only while
 # VOICEBOX_EXPERIMENTAL_ENGINES names them (config.experimental_engines).
 EXPERIMENTAL_TTS_ENGINES = {

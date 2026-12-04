@@ -936,7 +936,8 @@
   },
   "generation": {
     "modelPicker": {
-      "vramHint": "Precisa de cerca de 6 GB de memória de GPU; esta GPU tem {{gb}} GB"
+      "vramHint": "Precisa de cerca de 6 GB de memória de GPU; esta GPU tem {{gb}} GB",
+      "experimental": "{{name}} (experimental)"
     },
     "placeholder": {
       "storyWithEffects": "Gerar fala para \"{{name}}\"… (digite / para efeitos)",
@@ -1535,7 +1536,8 @@
       "license": "Licença",
       "languagesCount": "{{count}} idiomas suportados",
       "languagesList": "Idiomas: {{list}}",
-      "onDisk": "{{size}} em disco"
+      "onDisk": "{{size}} em disco",
+      "zonos3Description": "ZONOS3-Mini da Zyphra (experimental). Clonagem de voz zero-shot a partir de um clipe de referência em 22 dos idiomas do Voicebox (o modelo cobre 43), saída em 44,1 kHz, sem fonemizador. Roda pela versão para transformers: sem streaming nem controle de emoção. Pesos Apache 2.0, código MIT."
     },
     "actions": {
       "download": "Baixar",
