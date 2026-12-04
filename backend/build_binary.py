@@ -22,6 +22,40 @@ def is_apple_silicon():
     return platform.system() == "Darwin" and platform.machine() == "arm64"
 
 
+def nvrtc_builtins_binaries():
+    """--add-binary args that bundle NVRTC's builtins library in a Linux CUDA build.
+
+    libnvrtc dlopen()s libnvrtc-builtins at runtime, so PyInstaller's binary
+    dependency analysis never sees it. torch 2.11+ declares its CUDA runtime
+    through the ``cuda-toolkit`` meta package, which the hooks-contrib torch hook
+    does not map to the ``nvidia.*`` hooks that used to collect every library in
+    the wheel. Without it, any kernel torch compiles at runtime (jiterator ops
+    such as ``abs()`` of a complex STFT in Kokoro) fails with "failed to open
+    libnvrtc-builtins.so.12.x" (#1377). It goes in the top-level directory,
+    which the bootloader puts on ``LD_LIBRARY_PATH``, next to libnvrtc.so.12.
+    """
+    import importlib.util
+
+    try:
+        spec = importlib.util.find_spec("nvidia.cuda_nvrtc")
+    except ModuleNotFoundError:
+        spec = None
+    if spec is None:
+        logger.warning("nvidia-cuda-nvrtc is not installed; no NVRTC builtins to bundle")
+        return []
+    lib_dirs = [Path(p) / "lib" for p in (spec.submodule_search_locations or [])]
+    libs = sorted(f for d in lib_dirs if d.is_dir() for f in d.glob("libnvrtc-builtins.so.*") if ".alt." not in f.name)
+    if not libs:
+        raise RuntimeError(
+            "libnvrtc-builtins.so not found in the installed nvidia-cuda-nvrtc package; "
+            "the CUDA build would fail every runtime-compiled kernel"
+        )
+    args = []
+    for lib in libs:
+        args.extend(["--add-binary", f"{lib}{os.pathsep}."])
+    return args
+
+
 def build_server(cuda=False, rocm=False):
     """Build Python server as standalone binary.
 
@@ -395,6 +429,8 @@ def build_server(cuda=False, rocm=False):
                 ]
             )
         args.extend(gpu_hidden)
+        if cuda and platform.system() == "Linux":
+            args.extend(nvrtc_builtins_binaries())
 
     if rocm and platform.system() == "Windows":
         # Windows delivers the ROCm runtime as separate rocm_sdk wheels (there is

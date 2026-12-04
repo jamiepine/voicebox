@@ -47,6 +47,12 @@ NVIDIA_DLL_PREFIXES = (
     "caffe2_nvrtc",
 )
 
+# NVIDIA libraries that ship in the server core rather than the libs archive.
+# libnvrtc-builtins was missing from cuda-libs cu128-v1 on Linux (#1377); in the
+# core, which every app update downloads, it reaches installs that already
+# have those libs without bumping CUDA_LIBS_VERSION and a 2.8 GB redownload.
+NVIDIA_LIB_PREFIXES_IN_CORE = ("libnvrtc-builtins",)
+
 # Files to keep in the server core even if they match NVIDIA prefixes.
 # These are small Python modules or stubs, not the large runtime DLLs.
 NVIDIA_KEEP_IN_CORE = {
@@ -66,6 +72,8 @@ def is_nvidia_file(rel_path: str) -> bool:
 
     # Never split out Python source files or small stubs
     if rel_lower in NVIDIA_KEEP_IN_CORE:
+        return False
+    if rel_lower.rsplit("/", 1)[-1].startswith(NVIDIA_LIB_PREFIXES_IN_CORE):
         return False
 
     # Files under nvidia/ subdirectory tree (older torch layout)
