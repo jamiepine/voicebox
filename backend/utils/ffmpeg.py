@@ -30,7 +30,7 @@ if sys.platform == "win32":
 MISSING_MESSAGE = (
     "ffmpeg is required for MP3/M4B export but was not found. Install it "
     "(macOS: brew install ffmpeg; Windows: winget install Gyan.FFmpeg; "
-    "Linux: apt install ffmpeg) and restart Voicebox, or export as WAV."
+    "Linux: apt or zypper install ffmpeg) and restart Voicebox, or export as WAV."
 )
 
 ENCODERS = {

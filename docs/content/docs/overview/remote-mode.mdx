@@ -59,6 +59,10 @@ In Remote Mode, the Voicebox desktop app (running on your local machine) communi
     # Ubuntu/Debian
     sudo ufw allow 17493
 
+    # openSUSE
+    sudo firewall-cmd --permanent --add-port=17493/tcp
+    sudo firewall-cmd --reload
+
     # Or use your cloud provider's firewall settings
     ```
   </Step>
