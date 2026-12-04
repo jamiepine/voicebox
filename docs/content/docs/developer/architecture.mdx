@@ -159,7 +159,7 @@ See [GPU Acceleration](/overview/gpu-acceleration) for platform-specific notes a
 
 Core tables (see `backend/database/models.py`):
 
-- **`profiles`** — Voice profiles with `voice_type` discriminator (`cloned` | `preset` | `designed`), `preset_engine`, `preset_voice_id`, and `default_engine`.
+- **`profiles`** — Voice profiles with `voice_type` discriminator (`cloned` | `preset` | `designed`), `preset_engine`, `preset_voice_id`, `default_engine`, and `default_model_size`.
 - **`profile_samples`** — Reference audio clips + transcripts for cloned profiles. Empty for preset profiles.
 - **`generations`** — Generated audio with text, engine, model, language, seed, and duration.
 - **`generation_versions`** — Processed variants of a generation with different effects chains applied.
