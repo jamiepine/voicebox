@@ -22,7 +22,7 @@ def is_apple_silicon():
     return platform.system() == "Darwin" and platform.machine() == "arm64"
 
 
-def nvrtc_builtins_binaries():
+def nvrtc_builtins_binaries() -> list[str]:
     """--add-binary args that bundle NVRTC's builtins library in a Linux CUDA build.
 
     libnvrtc dlopen()s libnvrtc-builtins at runtime, so PyInstaller's binary
