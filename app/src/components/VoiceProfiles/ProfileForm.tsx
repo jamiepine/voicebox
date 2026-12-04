@@ -37,6 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
 import type { EffectConfig, PresetVoice, VoiceType } from '@/lib/api/types';
+import { ttsModelName } from '@/lib/constants/engines';
 import { LANGUAGE_CODES, LANGUAGE_OPTIONS, type LanguageCode } from '@/lib/constants/languages';
 import { useAudioPlayer } from '@/lib/hooks/useAudioPlayer';
 import { useAudioRecording } from '@/lib/hooks/useAudioRecording';
@@ -84,6 +85,25 @@ const DEFAULT_ENGINE_OPTIONS = [
   { value: 'kokoro', label: 'Kokoro 82M' },
   { value: 'omnivoice', label: 'OmniVoice (non-commercial)' },
 ] as const;
+
+/**
+ * Size variants a profile can pin per engine. Model names come from
+ * ttsModelName so the download status matches /models/status exactly.
+ */
+const ENGINE_MODEL_VARIANTS: Record<string, ReadonlyArray<{ value: string; label: string }>> = {
+  qwen: [
+    { value: '0.6B', label: 'Qwen TTS 0.6B' },
+    { value: '1.7B', label: 'Qwen TTS 1.7B' },
+  ],
+  qwen_custom_voice: [
+    { value: '0.6B', label: 'Qwen CustomVoice 0.6B' },
+    { value: '1.7B', label: 'Qwen CustomVoice 1.7B' },
+  ],
+  tada: [
+    { value: '1B', label: 'TADA 1B' },
+    { value: '3B', label: 'TADA 3B Multilingual' },
+  ],
+};
 
 function makeProfileSchema(t: (key: string) => string) {
   const baseProfileSchema = z.object({
@@ -175,6 +195,21 @@ export function ProfileForm() {
   const [profileEffectsChain, setProfileEffectsChain] = useState<EffectConfig[]>([]);
   const [effectsDirty, setEffectsDirty] = useState(false);
   const [defaultEngine, setDefaultEngine] = useState<string>('');
+  const [defaultModelSize, setDefaultModelSize] = useState<string>('');
+
+  const { data: modelStatusData } = useQuery({
+    queryKey: ['modelStatus'],
+    queryFn: () => apiClient.getModelStatus(),
+    enabled: open,
+    staleTime: 10_000,
+  });
+
+  const activeVariants = defaultEngine ? ENGINE_MODEL_VARIANTS[defaultEngine] : undefined;
+  const modelDownloadedMap = new Map(
+    (modelStatusData?.models ?? []).map((m) => [m.model_name, m.downloaded]),
+  );
+  const isVariantDownloaded = (engine: string, size: string) =>
+    modelDownloadedMap.get(ttsModelName(engine, size));
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(makeProfileSchema(t)),
@@ -357,6 +392,7 @@ export function ProfileForm() {
       setProfileEffectsChain(editingProfile.effects_chain ?? []);
       setEffectsDirty(false);
       setDefaultEngine(editingProfile.default_engine ?? '');
+      setDefaultModelSize(editingProfile.default_model_size ?? '');
       setDesignPrompt(editingProfile.design_prompt ?? '');
     } else if (profileFormDraft && open) {
       // Restore from draft when opening in create mode
@@ -539,7 +575,8 @@ export function ProfileForm() {
             name: data.name,
             description: data.description,
             language: data.language,
-            default_engine: defaultEngine || undefined,
+            default_engine: defaultEngine || '',
+            default_model_size: defaultEngine && activeVariants ? defaultModelSize || '' : '',
             personality: data.personality?.trim() ? data.personality.trim() : undefined,
             ...(isDesigned && { design_prompt: trimmedDesign }),
           },
@@ -749,6 +786,8 @@ export function ProfileForm() {
           description: data.description,
           language: data.language,
           default_engine: defaultEngine || undefined,
+          default_model_size:
+            defaultEngine && activeVariants && defaultModelSize ? defaultModelSize : undefined,
           personality: data.personality?.trim() ? data.personality.trim() : undefined,
         });
 
@@ -1408,7 +1447,17 @@ export function ProfileForm() {
                     <Select
                       value={defaultEngine || '_none'}
                       onValueChange={(v) => {
-                        setDefaultEngine(v === '_none' ? '' : v);
+                        const nextEngine = v === '_none' ? '' : v;
+                        setDefaultEngine(nextEngine);
+                        const variants = nextEngine ? ENGINE_MODEL_VARIANTS[nextEngine] : undefined;
+                        if (!variants) {
+                          setDefaultModelSize('');
+                        } else {
+                          const downloaded = variants.find((opt) =>
+                            isVariantDownloaded(nextEngine, opt.value),
+                          );
+                          setDefaultModelSize(downloaded?.value ?? '');
+                        }
                       }}
                       disabled={
                         voiceSource === 'builtin' ||
@@ -1449,6 +1498,53 @@ export function ProfileForm() {
                       {t('profileForm.fields.defaultEngineHint')}
                     </p>
                   </FormItem>
+
+                  {activeVariants && (
+                    <FormItem>
+                      <FormLabel>{t('profileForm.fields.defaultModelSize')}</FormLabel>
+                      <Select
+                        value={defaultModelSize || '_none'}
+                        onValueChange={(v) => {
+                          setDefaultModelSize(v === '_none' ? '' : v);
+                        }}
+                        disabled={
+                          voiceSource === 'builtin' ||
+                          voiceSource === 'design' ||
+                          editingProfile?.voice_type === 'preset' ||
+                          editingProfile?.voice_type === 'designed'
+                        }
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('profileForm.fields.noPreference')} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="_none">
+                            {t('profileForm.fields.noPreference')}
+                          </SelectItem>
+                          {activeVariants.map((variant) => {
+                            const isDownloaded = isVariantDownloaded(defaultEngine, variant.value);
+                            const statusLabel =
+                              isDownloaded === undefined
+                                ? ''
+                                : isDownloaded
+                                  ? ` (${t('profileForm.fields.modelDownloaded')})`
+                                  : ` (${t('profileForm.fields.modelNotDownloaded')})`;
+                            return (
+                              <SelectItem key={variant.value} value={variant.value}>
+                                {variant.label}
+                                {statusLabel}
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        {t('profileForm.fields.defaultModelSizeHint')}
+                      </p>
+                    </FormItem>
+                  )}
 
                   {editingProfileId && (
                     <div className="space-y-2">

@@ -53,6 +53,25 @@ def _resolve_generation_engine(data: models.GenerationRequest, profile) -> str:
     return data.engine or profiles.default_engine_for_profile(profile)
 
 
+def _resolve_generation_model_size(
+    data: models.GenerationRequest,
+    profile,
+    engine: str,
+) -> str | None:
+    """Size for *engine*: the request's explicit size, else the profile's pinned
+    size when *engine* ships it, else the historical 1.7B default."""
+    from ..backends import engine_has_model_sizes
+
+    if not engine_has_model_sizes(engine):
+        return None
+    if "model_size" in data.model_fields_set and data.model_size:
+        return data.model_size
+    pinned = getattr(profile, "default_model_size", None)
+    if pinned and profiles.model_size_valid_for_engine(engine, pinned):
+        return pinned
+    return data.model_size or "1.7B"
+
+
 @router.post(
     "/generate",
     response_model=models.GenerationResponse,
@@ -109,7 +128,7 @@ async def generate_speech(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    model_size = (data.model_size or "1.7B") if engine_has_model_sizes(engine) else None
+    model_size = _resolve_generation_model_size(data, profile, engine)
 
     if strict_controls:
         _check_controls(data, profile, engine, model_size)
@@ -390,7 +409,8 @@ async def stream_speech(
         profiles.validate_profile_engine(profile, engine)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    model_size = data.model_size or "1.7B"
+    # Single-size engines keep receiving the historical "1.7B" placeholder.
+    model_size = _resolve_generation_model_size(data, profile, engine) or data.model_size or "1.7B"
     _check_controls(data, profile, engine, model_size)
     tts_model = get_tts_backend_for_engine(engine)
 
