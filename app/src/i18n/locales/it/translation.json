@@ -737,6 +737,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "Richiede circa 6 GB di memoria GPU; questa GPU ne ha {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "Genera testo parlato per \"{{name}}\"… (digita / per gli effetti)",
       "story": "Genera testo parlato per \"{{name}}\"…",

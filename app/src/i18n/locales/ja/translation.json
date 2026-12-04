@@ -737,6 +737,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "約 6 GB の GPU メモリが必要です。この GPU は {{gb}} GB です"
+    },
     "placeholder": {
       "storyWithEffects": "「{{name}}」用の音声を生成…(エフェクトは / を入力)",
       "story": "「{{name}}」用の音声を生成…",

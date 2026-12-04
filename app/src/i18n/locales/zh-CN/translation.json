@@ -737,6 +737,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "需要约 6 GB 显存；此 GPU 只有 {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "为 \"{{name}}\" 生成语音… (输入 / 使用效果)",
       "story": "为 \"{{name}}\" 生成语音…",
