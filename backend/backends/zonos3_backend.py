@@ -23,11 +23,14 @@ streaming, activation steering (emotion, style, accents), speech editing and
 the codec encoder. Cloning therefore goes through the 192-d speaker embedding
 of the reference clip, not reference codec codes.
 
-Device: CUDA when available, otherwise CPU. MPS is not used: the port has not
-been verified there, and the MLX route (mlx-audio >= 0.6.6) needs a newer
-mlx-audio than Voicebox pins. The language model runs in bfloat16 (the release
-dtype; on CPU it is also faster and smaller than float32), and the port keeps
-its codec decoder and speaker encoder in float32 by itself.
+Device: CUDA (or ROCm, which torch reports as CUDA) when available, otherwise
+CPU. MPS, XPU and DirectML are not used: the port has not been verified there,
+and the MLX route (mlx-audio >= 0.6.6) needs a newer mlx-audio than Voicebox
+pins. The language model runs in bfloat16, the release dtype, on CPU (faster
+and half the memory of float32 there) and on GPUs that support it; older GPUs
+without bfloat16 fall back to float32 rather than float16, which the release
+was never run in. The port keeps its codec decoder and speaker encoder in
+float32 by itself.
 """
 
 import asyncio
@@ -85,6 +88,15 @@ MAX_REFERENCE_SECONDS = 30
 _VOICE_PROMPT_FORMAT_VERSION = 1
 
 
+def model_dtype(device: str):
+    """The language model's dtype on *device*: bfloat16 where it is supported, else float32."""
+    import torch
+
+    if device == "cuda" and not torch.cuda.is_bf16_supported():
+        return torch.float32
+    return torch.bfloat16
+
+
 def zonos3_language(language: str) -> str:
     """The model's request code for a Voicebox language code."""
     return LANGUAGE_CODE_OVERRIDES.get(language, language)
@@ -100,6 +112,7 @@ class Zonos3Backend:
         self._model_load_lock = asyncio.Lock()
 
     def _get_device(self) -> str:
+        # Every accelerator flag stays off: only CUDA/ROCm or CPU.
         return get_torch_device()
 
     def is_loaded(self) -> bool:
@@ -123,13 +136,13 @@ class Zonos3Backend:
         is_cached = self._is_model_cached()
 
         with model_load_progress(ZONOS3_MODEL_NAME, is_cached):
-            import torch
             from huggingface_hub import snapshot_download
 
             from ..vendor.zonos3_mini import Zonos3MiniForTextToSpeech
 
             device = self._get_device()
-            logger.info("Loading ZONOS3-Mini on %s...", device)
+            dtype = model_dtype(device)
+            logger.info("Loading ZONOS3-Mini on %s (%s)...", device, dtype)
 
             local_path = snapshot_download(
                 repo_id=ZONOS3_HF_REPO,
@@ -137,7 +150,7 @@ class Zonos3Backend:
                 token=None,
                 allow_patterns=ZONOS3_WEIGHT_FILES,
             )
-            model = Zonos3MiniForTextToSpeech.from_pretrained(local_path, dtype=torch.bfloat16)
+            model = Zonos3MiniForTextToSpeech.from_pretrained(local_path, dtype=dtype)
             model = model.to(device).eval()
 
             self._device = device

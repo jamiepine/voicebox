@@ -181,6 +181,16 @@ jobs:
           cp "tauri/src-tauri/binaries/ffprobe-$FFMPEG_TRIPLE$EXT" "$FFDIR/ffprobe$EXT"
           VOICEBOX_FFMPEG_DIR="$FFDIR" "tauri/src-tauri/binaries/voicebox-server-$FFMPEG_TRIPLE$EXT" --self-test-runtimes
 
+      # Imports the experimental engines' bundled code (ZONOS3-Mini backend,
+      # its vendored model code and NOTICE, zyphra-textnorm) inside the frozen
+      # sidecar. Loads torch, no weights.
+      - name: Smoke-test the experimental engines bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXT=""; [[ "$FFMPEG_TRIPLE" == *windows* ]] && EXT=".exe"
+          "tauri/src-tauri/binaries/voicebox-server-$FFMPEG_TRIPLE$EXT" --self-test-engines
+
       - name: Install Apple API key
         if: matrix.platform == 'macos-latest' || matrix.platform == 'macos-15-intel'
         run: |
@@ -421,6 +431,7 @@ jobs:
           cp tauri/src-tauri/binaries/ffmpeg-x86_64-unknown-linux-gnu "$FFDIR/ffmpeg"
           cp tauri/src-tauri/binaries/ffprobe-x86_64-unknown-linux-gnu "$FFDIR/ffprobe"
           VOICEBOX_FFMPEG_DIR="$FFDIR" tauri/src-tauri/binaries/voicebox-server-x86_64-unknown-linux-gnu --self-test-runtimes
+          tauri/src-tauri/binaries/voicebox-server-x86_64-unknown-linux-gnu --self-test-engines
 
       - name: Setup Bun
         timeout-minutes: 5
@@ -609,6 +620,10 @@ jobs:
           TORCH_CUDA_ARCH_LIST: "8.0;8.6;8.9;9.0;12.0+PTX"
         run: python build_binary.py --cuda
 
+      - name: Smoke-test the experimental engines bundle
+        shell: bash
+        run: backend/dist/voicebox-server-cuda/voicebox-server-cuda.exe --self-test-engines
+
       - name: Package into server core + CUDA libs archives
         shell: bash
         run: |
@@ -725,6 +740,7 @@ jobs:
           mv "$FFDIR/ffmpeg-x86_64-unknown-linux-gnu" "$FFDIR/ffmpeg"
           mv "$FFDIR/ffprobe-x86_64-unknown-linux-gnu" "$FFDIR/ffprobe"
           VOICEBOX_FFMPEG_DIR="$FFDIR" backend/dist/voicebox-server-${{ matrix.backend }}/voicebox-server-${{ matrix.backend }} --self-test-runtimes
+          backend/dist/voicebox-server-${{ matrix.backend }}/voicebox-server-${{ matrix.backend }} --self-test-engines
 
       - name: Package into server core + GPU libs archives
         run: |
