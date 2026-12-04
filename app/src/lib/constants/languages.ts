@@ -71,6 +71,32 @@ export const ENGINE_LANGUAGES: Record<string, readonly LanguageCode[]> = {
   kokoro: ['en', 'es', 'fr', 'hi', 'it', 'pt', 'ja', 'zh'],
   qwen_custom_voice: ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it'],
   qwen_voice_design: ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it'],
+  // ZONOS3-Mini covers 43 languages; these are the ones ALL_LANGUAGES knows
+  // (all but Swahili).
+  zonos3: [
+    'ar',
+    'da',
+    'de',
+    'el',
+    'en',
+    'es',
+    'fi',
+    'fr',
+    'he',
+    'hi',
+    'it',
+    'ja',
+    'ko',
+    'ms',
+    'nl',
+    'no',
+    'pl',
+    'pt',
+    'ru',
+    'sv',
+    'tr',
+    'zh',
+  ],
   // OmniVoice covers 600+ languages. Listed here are the ones ALL_LANGUAGES
   // already knows -- widening that list is a separate change.
   omnivoice: [

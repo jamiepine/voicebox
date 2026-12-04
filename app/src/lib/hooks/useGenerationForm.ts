@@ -29,6 +29,7 @@ const generationSchema = z.object({
       'tada',
       'kokoro',
       'omnivoice',
+      'zonos3',
     ])
     .optional(),
   personality: z.boolean().optional(),

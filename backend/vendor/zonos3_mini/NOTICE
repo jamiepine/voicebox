@@ -1,0 +1,13 @@
+ZONOS3-Mini (transformers port)
+Copyright (c) 2026 Zyphra, Inc.
+
+The model weights are released under the Apache License 2.0. The remote code (configuration_zonos3.py,
+modeling_zonos3.py) is ported from github.com/Zyphra/ZONOS3-Mini (MIT, licenses/ZONOS3-MIT.txt) and includes:
+
+1. AntSpeaker (https://github.com/ant-research/AntSpeaker), Copyright (c) 2026 Ant Group Co., Ltd., Apache-2.0
+   (licenses/antspeaker-Apache-2.0.txt): the MECT-B2 speaker encoder model code, re-implemented.
+2. Hugging Face Transformers (https://github.com/huggingface/transformers), Copyright 2025 The Qwen team, Alibaba Group
+   and the HuggingFace Inc. team, Apache-2.0 (licenses/transformers-Apache-2.0.txt): torch_chunk_gated_delta_rule and
+   torch_recurrent_gated_delta_rule, adapted from the Qwen3-Next model.
+3. torchaudio (https://github.com/pytorch/audio), Copyright (c) 2017 Facebook Inc. (Soumith Chintala), BSD-2-Clause
+   (licenses/torchaudio-BSD-2-Clause.txt): the Kaldi fbank and the sinc resampling kernel, re-implemented.

@@ -62,7 +62,19 @@ const ENGINE_OPTIONS = [
     engine: 'omnivoice',
     modelName: 'omnivoice',
   },
+  {
+    value: 'zonos3',
+    label: 'ZONOS3-Mini',
+    engine: 'zonos3',
+    modelName: 'zonos3-mini',
+  },
 ] as const;
+
+/**
+ * Engines under evaluation. The server lists their models only while
+ * VOICEBOX_EXPERIMENTAL_ENGINES switches them on, so they stay hidden otherwise.
+ */
+const EXPERIMENTAL_ENGINES = new Set<string>(['zonos3']);
 
 const ENGINE_DESCRIPTIONS: Record<string, string> = {
   qwen: 'Multi-language, two sizes',
@@ -74,6 +86,7 @@ const ENGINE_DESCRIPTIONS: Record<string, string> = {
   tada: 'HumeAI, 700s+ coherent audio',
   kokoro: '82M params, CPU realtime, 8 langs',
   omnivoice: '23 languages, voice design. CC-BY-NC weights: non-commercial use only',
+  zonos3: 'Experimental. 22 languages, 44.1 kHz, Apache-2.0 weights',
 };
 
 /** Options that tend to run out of memory on GPUs under SMALL_GPU_VRAM_MB. */
@@ -94,6 +107,7 @@ const CLONING_ENGINES = new Set([
   'chatterbox_turbo',
   'tada',
   'omnivoice',
+  'zonos3',
 ]);
 
 /** Engines that synthesise a voice from a written description. */
@@ -172,7 +186,6 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   const engine = form.watch('engine') || 'qwen';
   const modelSize = form.watch('modelSize');
   const selectValue = getSelectValue(engine, modelSize);
-  const availableOptions = getAvailableOptions(selectedProfile);
   const unavailableEngines = useUnavailableEngines();
   const { data: modelStatus } = useQuery({
     queryKey: ['modelStatus'],
@@ -181,6 +194,10 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   const modelsByName = useMemo(
     () => new Map<string, ModelStatus>((modelStatus?.models ?? []).map((m) => [m.model_name, m])),
     [modelStatus],
+  );
+  // Experimental engines the server doesn't list are switched off there: hide them.
+  const availableOptions = getAvailableOptions(selectedProfile).filter(
+    (opt) => !EXPERIMENTAL_ENGINES.has(opt.engine) || modelsByName.has(opt.modelName),
   );
   const selectableOptions = availableOptions.filter((opt) => !unavailableEngines.has(opt.engine));
   const smallGpuVramMb = useSmallGpuVramMb();
@@ -239,7 +256,9 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
               disabled={unavailableReason !== undefined}
             >
               <span className="inline-flex items-center gap-1.5">
-                {opt.label}
+                {EXPERIMENTAL_ENGINES.has(opt.engine)
+                  ? t('generation.modelPicker.experimental', { name: opt.label })
+                  : opt.label}
                 <ModelLicenceBadge
                   licence={modelsByName.get(opt.modelName)?.licence}
                   commercialUse={modelsByName.get(opt.modelName)?.commercial_use}

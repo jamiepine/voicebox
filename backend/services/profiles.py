@@ -5,7 +5,6 @@ import logging
 import shutil
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -32,7 +31,7 @@ from . import history
 
 logger = logging.getLogger(__name__)
 
-CLONING_ENGINES = {"qwen", "luxtts", "chatterbox", "chatterbox_turbo", "tada", "omnivoice"}
+CLONING_ENGINES = {"qwen", "luxtts", "chatterbox", "chatterbox_turbo", "tada", "omnivoice", "zonos3"}
 
 # Engines that synthesise a voice from a natural-language description
 # (voice_type "designed") rather than from samples or a preset id.
@@ -126,10 +125,25 @@ def _validate_profile_fields(
     return None
 
 
+def _default_engine_switched_off_error(default_engine: str | None) -> str | None:
+    """Checked only when a request sets the default: an edit that keeps a saved one still saves."""
+    if default_engine and not _engine_enabled(default_engine):
+        return f"Engine '{default_engine}' is experimental and not switched on"
+    return None
+
+
+def _engine_enabled(engine: str) -> bool:
+    from ..backends import is_tts_engine_enabled
+
+    return is_tts_engine_enabled(engine)
+
+
 def default_engine_for_profile(profile) -> str:
     """The engine a request without an explicit one should use for this profile."""
     stored = getattr(profile, "default_engine", None) or getattr(profile, "preset_engine", None)
-    if stored:
+    # A default saved while an experimental engine was switched on falls back
+    # once it is off; only an explicit request for it is refused.
+    if stored and _engine_enabled(stored):
         return stored
     # Designed profiles created before the design engine existed carry no
     # default_engine; "qwen" would be rejected by validate_profile_engine.
@@ -207,7 +221,7 @@ async def create_profile(
         preset_voice_id=data.preset_voice_id,
         design_prompt=data.design_prompt,
         default_engine=default_engine,
-    )
+    ) or _default_engine_switched_off_error(default_engine)
     if validation_error:
         raise ValueError(validation_error)
 
@@ -446,6 +460,8 @@ async def update_profile(
         design_prompt=design_prompt,
         default_engine=default_engine,
     )
+    if not validation_error and default_engine != getattr(profile, "default_engine", None):
+        validation_error = _default_engine_switched_off_error(default_engine)
     if validation_error:
         raise ValueError(validation_error)
 

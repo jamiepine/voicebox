@@ -167,3 +167,13 @@ def get_cloud_api_url() -> str:
 def is_cloud_enabled() -> bool:
     """Whether Voicebox Cloud login/sync is enabled for this backend."""
     return os.environ.get("VOICEBOX_CLOUD_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+# Engines still under evaluation stay out of the app, the API and the model
+# list unless VOICEBOX_EXPERIMENTAL_ENGINES names them (comma-separated, e.g.
+# "zonos3"). Like VOICEBOX_CLOUD_ENABLED it is read per call, and the desktop
+# sidecar inherits it from the launcher's environment.
+def experimental_engines() -> frozenset[str]:
+    """Experimental TTS engines switched on for this backend."""
+    raw = os.environ.get("VOICEBOX_EXPERIMENTAL_ENGINES", "")
+    return frozenset(name.strip().lower() for name in raw.split(",") if name.strip())

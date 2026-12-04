@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import {
   ChevronDown,
   ChevronRight,
@@ -132,6 +133,16 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${(bytes / k ** i).toFixed(1)} ${sizes[i]}`;
+}
+
+/** Descriptions that go through i18n, keyed by model name. */
+const MODEL_DESCRIPTION_KEYS: Record<string, string> = {
+  'zonos3-mini': 'models.detail.zonos3Description',
+};
+
+function modelDescription(modelName: string, t: TFunction): string | undefined {
+  const key = MODEL_DESCRIPTION_KEYS[modelName];
+  return key ? t(key) : MODEL_DESCRIPTIONS[modelName];
 }
 
 export function ModelManagement({ capability }: { capability?: EngineCapabilityFilter } = {}) {
@@ -427,7 +438,8 @@ export function ModelManagement({ capability }: { capability?: EngineCapabilityF
         m.model_name.startsWith('chatterbox') ||
         m.model_name.startsWith('tada') ||
         m.model_name.startsWith('kokoro') ||
-        m.model_name.startsWith('omnivoice'),
+        m.model_name.startsWith('omnivoice') ||
+        m.model_name.startsWith('zonos3'),
     ) ?? [];
   // A capability filter (from the Generate box's "which engines can?" links)
   // narrows the list to voice models whose engine has it.
@@ -776,9 +788,9 @@ export function ModelManagement({ capability }: { capability?: EngineCapabilityF
                 )}
 
                 {/* Description */}
-                {MODEL_DESCRIPTIONS[freshSelectedModel.model_name] && (
+                {modelDescription(freshSelectedModel.model_name, t) && (
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    {MODEL_DESCRIPTIONS[freshSelectedModel.model_name]}
+                    {modelDescription(freshSelectedModel.model_name, t)}
                   </p>
                 )}
 

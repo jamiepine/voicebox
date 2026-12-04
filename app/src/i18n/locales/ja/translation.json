@@ -858,7 +858,8 @@
   },
   "generation": {
     "modelPicker": {
-      "vramHint": "約 6 GB の GPU メモリが必要です。この GPU は {{gb}} GB です"
+      "vramHint": "約 6 GB の GPU メモリが必要です。この GPU は {{gb}} GB です",
+      "experimental": "{{name}}（実験的）"
     },
     "placeholder": {
       "storyWithEffects": "「{{name}}」用の音声を生成…(エフェクトは / を入力)",
@@ -1472,7 +1473,8 @@
       "license": "ライセンス",
       "languagesCount": "{{count}} 言語に対応",
       "languagesList": "対応言語:{{list}}",
-      "onDisk": "ディスク使用量 {{size}}"
+      "onDisk": "ディスク使用量 {{size}}",
+      "zonos3Description": "Zyphra の ZONOS3-Mini（実験的）。参照音声から Voicebox の 22 言語（モデル自体は 43 言語に対応）でゼロショット音声クローンを行い、44.1 kHz で出力します。音素変換器は不要です。transformers 版で動作するため、ストリーミングと感情ステアリングには対応していません。重みは Apache 2.0、コードは MIT。"
     },
     "actions": {
       "download": "ダウンロード",
