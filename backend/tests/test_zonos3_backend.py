@@ -411,6 +411,14 @@ def test_fresh_pinned_download_is_verified_and_counts_as_cached(tmp_path, monkey
     # snapshot_download(revision=<sha>) leaves a snapshot for the commit and no refs/main.
     snapshot = download_state.repo_cache_dir(repo) / "snapshots" / ZONOS3_HF_REVISION
     snapshot.mkdir(parents=True)
+
+    # Files on disk without a verification record (e.g. an interrupted download
+    # whose marker an older build wrote under another name) are not installed.
+    for name in zonos3_backend.ZONOS3_WEIGHT_FILES:
+        (snapshot / name).write_text("x")
+    assert not is_model_cached(repo)
+    assert not is_model_cached(repo, required_files=zonos3_backend.ZONOS3_WEIGHT_FILES)
+
     download_state.mark_download_started(repo)
     assert download_state.is_download_in_progress(repo)
     assert not is_model_cached(repo, required_files=zonos3_backend.ZONOS3_WEIGHT_FILES)
@@ -445,19 +453,48 @@ def test_saved_default_is_used_when_the_flag_is_on(flag_on):
     assert profiles.default_engine_for_profile(profile) == "zonos3"
 
 
-def test_profiles_cannot_save_a_disabled_experimental_default(flag_off, monkeypatch):
+@pytest.fixture
+def profile_db(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from backend import config
+    from backend.database import Base
+
+    monkeypatch.setattr(config, "_data_dir", tmp_path)
+    engine = create_engine(f"sqlite:///{tmp_path / 'profiles.db'}")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    yield session
+    session.close()
+
+
+def test_a_disabled_experimental_default_is_refused_only_when_set(profile_db, monkeypatch):
+    from backend.models import VoiceProfileCreate
     from backend.services import profiles
 
-    error = profiles._validate_profile_fields(
-        voice_type="cloned", preset_engine=None, preset_voice_id=None, design_prompt=None, default_engine="zonos3"
-    )
-    assert error is not None
-    assert "experimental" in error
-
     monkeypatch.setenv("VOICEBOX_EXPERIMENTAL_ENGINES", "zonos3")
-    assert (
-        profiles._validate_profile_fields(
-            voice_type="cloned", preset_engine=None, preset_voice_id=None, design_prompt=None, default_engine="zonos3"
-        )
-        is None
+    saved = asyncio.run(
+        profiles.create_profile(VoiceProfileCreate(name="v", language="en", default_engine="zonos3"), profile_db)
     )
+    assert saved.default_engine == "zonos3"
+
+    monkeypatch.delenv("VOICEBOX_EXPERIMENTAL_ENGINES")
+    with pytest.raises(ValueError, match="experimental"):
+        asyncio.run(
+            profiles.create_profile(VoiceProfileCreate(name="w", language="en", default_engine="zonos3"), profile_db)
+        )
+
+    renamed = asyncio.run(
+        profiles.update_profile(saved.id, VoiceProfileCreate(name="renamed", language="en"), profile_db)
+    )
+    assert renamed.name == "renamed"
+    assert renamed.default_engine == "zonos3"
+
+    other = asyncio.run(profiles.create_profile(VoiceProfileCreate(name="x", language="en"), profile_db))
+    with pytest.raises(ValueError, match="experimental"):
+        asyncio.run(
+            profiles.update_profile(
+                other.id, VoiceProfileCreate(name="x", language="en", default_engine="zonos3"), profile_db
+            )
+        )

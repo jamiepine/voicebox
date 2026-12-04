@@ -123,6 +123,11 @@ def _validate_profile_fields(
         return "Cloned profiles cannot set design_prompt"
     if default_engine and default_engine not in CLONING_ENGINES:
         return f"Cloned profiles cannot use default engine '{default_engine}'"
+    return None
+
+
+def _default_engine_switched_off_error(default_engine: str | None) -> str | None:
+    """Checked only when a request sets the default: an edit that keeps a saved one still saves."""
     if default_engine and not _engine_enabled(default_engine):
         return f"Engine '{default_engine}' is experimental and not switched on"
     return None
@@ -248,7 +253,7 @@ async def create_profile(
         preset_voice_id=data.preset_voice_id,
         design_prompt=data.design_prompt,
         default_engine=default_engine,
-    )
+    ) or _default_engine_switched_off_error(default_engine)
     if validation_error:
         raise ValueError(validation_error)
 
@@ -490,6 +495,8 @@ async def update_profile(
         design_prompt=design_prompt,
         default_engine=default_engine,
     )
+    if not validation_error and default_engine != getattr(profile, "default_engine", None):
+        validation_error = _default_engine_switched_off_error(default_engine)
     if validation_error:
         raise ValueError(validation_error)
 
