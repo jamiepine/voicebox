@@ -892,7 +892,8 @@
   },
   "generation": {
     "modelPicker": {
-      "vramHint": "Cần khoảng 6 GB bộ nhớ GPU; GPU này có {{gb}} GB"
+      "vramHint": "Cần khoảng 6 GB bộ nhớ GPU; GPU này có {{gb}} GB",
+      "experimental": "{{name}} (thử nghiệm)"
     },
     "placeholder": {
       "storyWithEffects": "Tạo giọng nói cho \"{{name}}\"… (gõ / để chèn hiệu ứng)",
@@ -1539,7 +1540,8 @@
       "license": "Giấy phép",
       "languagesCount": "Hỗ trợ {{count}} ngôn ngữ",
       "languagesList": "Ngôn ngữ: {{list}}",
-      "onDisk": "{{size}} trên ổ đĩa"
+      "onDisk": "{{size}} trên ổ đĩa",
+      "zonos3Description": "ZONOS3-Mini của Zyphra (thử nghiệm). Nhân bản giọng zero-shot từ một đoạn ghi âm mẫu ở 22 ngôn ngữ của Voicebox (mô hình hỗ trợ 43), xuất âm thanh 44,1 kHz, không cần bộ chuyển âm vị. Chạy qua bản transformers: không có phát trực tuyến hay điều khiển cảm xúc. Trọng số Apache 2.0, mã nguồn MIT."
     },
     "actions": {
       "download": "Tải về",

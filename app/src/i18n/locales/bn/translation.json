@@ -893,7 +893,8 @@
   },
   "generation": {
     "modelPicker": {
-      "vramHint": "প্রায় 6 GB GPU মেমরি প্রয়োজন; এই GPU-তে আছে {{gb}} GB"
+      "vramHint": "প্রায় 6 GB GPU মেমরি প্রয়োজন; এই GPU-তে আছে {{gb}} GB",
+      "experimental": "{{name}} (পরীক্ষামূলক)"
     },
     "placeholder": {
       "storyWithEffects": "\"{{name}}\" এর জন্য বক্তৃতা তৈরি করুন… (ইফেক্টের জন্য / টাইপ করুন)",
@@ -1540,7 +1541,8 @@
       "license": "লাইসেন্স",
       "languagesCount": "{{count}}টি ভাষা সমর্থিত",
       "languagesList": "ভাষা: {{list}}",
-      "onDisk": "ডিস্কে {{size}}"
+      "onDisk": "ডিস্কে {{size}}",
+      "zonos3Description": "Zyphra-র ZONOS3-Mini (পরীক্ষামূলক)। একটি রেফারেন্স ক্লিপ থেকে Voicebox-এর ২২টি ভাষায় (মডেলটি ৪৩টি ভাষা সমর্থন করে) জিরো-শট ভয়েস ক্লোনিং, ৪৪.১ kHz আউটপুট, কোনো ফোনেমাইজার লাগে না। transformers সংস্করণে চলে: স্ট্রিমিং বা আবেগ নিয়ন্ত্রণ নেই। ওয়েট Apache 2.0, কোড MIT।"
     },
     "actions": {
       "download": "ডাউনলোড",
