@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: 15d48716001d025dad12bc346b35716ddd502d23427e93772a29ac9b3774f63f -->
+<!-- inputs-sha256: 01beaa25b0d9b45c189cc23d1e8f246fd4f62bf5fa67a1da71113ade13d15a8c -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
