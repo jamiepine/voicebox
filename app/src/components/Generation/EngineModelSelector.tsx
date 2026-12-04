@@ -14,7 +14,10 @@ import { apiClient } from '@/lib/api/client';
 import type { ModelStatus, VoiceProfileResponse } from '@/lib/api/types';
 import { getLanguageOptionsForEngine } from '@/lib/constants/languages';
 import type { GenerationFormValues } from '@/lib/hooks/useGenerationForm';
+import { useSmallGpuVramMb } from '@/lib/hooks/useGpuVram';
 import { useUnavailableEngines } from '@/lib/hooks/useUnavailableEngines';
+import { cn } from '@/lib/utils/cn';
+import { useUIStore } from '@/stores/uiStore';
 
 /**
  * Engine/model options and their display metadata.
@@ -71,6 +74,13 @@ const ENGINE_DESCRIPTIONS: Record<string, string> = {
   kokoro: '82M params, CPU realtime, 8 langs',
   omnivoice: '23 languages, voice design. CC-BY-NC weights: non-commercial use only',
 };
+
+/** Options that tend to run out of memory on GPUs under SMALL_GPU_VRAM_MB. */
+const LARGE_MODEL_VALUES = new Set<string>([
+  'qwen:1.7B',
+  'qwen_custom_voice:1.7B',
+  'qwen_voice_design',
+]);
 
 /** Engines that only support English and should force language to 'en' on select. */
 const ENGLISH_ONLY_ENGINES = new Set(['luxtts', 'chatterbox_turbo']);
@@ -171,6 +181,26 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
     [modelStatus],
   );
   const selectableOptions = availableOptions.filter((opt) => !unavailableEngines.has(opt.engine));
+  const smallGpuVramMb = useSmallGpuVramMb();
+  const chosenModelSize = useUIStore((state) => state.selectedModelSize);
+  const setChosenModelSize = useUIStore((state) => state.setSelectedModelSize);
+
+  // On a small GPU, start Qwen on 0.6B unless the user picked a size this session.
+  useEffect(() => {
+    if (smallGpuVramMb === null || chosenModelSize !== null) return;
+    if (
+      (engine === 'qwen' || engine === 'qwen_custom_voice') &&
+      (!modelSize || modelSize === '1.7B')
+    ) {
+      form.setValue('modelSize', '0.6B');
+    }
+  }, [smallGpuVramMb, chosenModelSize, engine, modelSize, form]);
+
+  function handleSelect(value: string) {
+    applyEngineSelection(form, value);
+    const [, size] = value.split(':');
+    if (size === '1.7B' || size === '0.6B') setChosenModelSize(size);
+  }
 
   const currentEngineAvailable = selectableOptions.some((opt) => opt.value === selectValue);
 
@@ -186,15 +216,19 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
     : undefined;
 
   return (
-    <Select value={selectValue} onValueChange={(v) => applyEngineSelection(form, v)}>
+    <Select value={selectValue} onValueChange={handleSelect}>
       <FormControl>
-        <SelectTrigger className={triggerClass}>
+        <SelectTrigger className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}>
           <SelectValue />
         </SelectTrigger>
       </FormControl>
       <SelectContent side={compact ? 'top' : undefined}>
         {availableOptions.map((opt) => {
           const unavailableReason = unavailableEngines.get(opt.engine);
+          const vramHint =
+            smallGpuVramMb !== null && !unavailableReason && LARGE_MODEL_VALUES.has(opt.value)
+              ? `Needs about 6 GB of GPU memory; this GPU has ${(smallGpuVramMb / 1024).toFixed(1)} GB`
+              : null;
           return (
             <SelectItem
               key={opt.value}
@@ -211,6 +245,11 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
               </span>
               {unavailableReason && (
                 <span className="block text-xs text-muted-foreground">{unavailableReason}</span>
+              )}
+              {vramHint && (
+                <span data-vram-hint className="block text-xs text-amber-600 dark:text-amber-400">
+                  {vramHint}
+                </span>
               )}
             </SelectItem>
           );
