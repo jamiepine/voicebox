@@ -117,6 +117,7 @@ from .utils.request_guard import configure_request_security
 # Re-exported for backwards compatibility with callers importing it from here.
 from .utils.http import safe_content_disposition as safe_content_disposition
 from .services.task_queue import create_background_task, init_queue
+from .services import idle_unload
 from .routes import register_routers
 
 
@@ -265,6 +266,7 @@ async def _run_startup(application: FastAPI) -> None:
     logger.info("Data directory: %s", config.get_data_dir())
 
     init_queue()
+    idle_unload.start()
 
     from .services.dub import jobs as dub_jobs, pipeline as dub_pipeline  # noqa: F401
 
