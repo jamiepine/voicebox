@@ -822,6 +822,9 @@
     "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "Cần khoảng 6 GB bộ nhớ GPU; GPU này có {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "Tạo giọng nói cho \"{{name}}\"… (gõ / để chèn hiệu ứng)",
       "story": "Tạo giọng nói cho \"{{name}}\"…",

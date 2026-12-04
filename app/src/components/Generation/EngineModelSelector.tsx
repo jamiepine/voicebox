@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { ModelLicenceBadge } from '@/components/ModelLicenceBadge';
 import { FormControl } from '@/components/ui/form';
 import {
@@ -167,6 +168,7 @@ interface EngineModelSelectorProps {
 }
 
 export function EngineModelSelector({ form, compact, selectedProfile }: EngineModelSelectorProps) {
+  const { t } = useTranslation();
   const engine = form.watch('engine') || 'qwen';
   const modelSize = form.watch('modelSize');
   const selectValue = getSelectValue(engine, modelSize);
@@ -185,9 +187,9 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   const chosenModelSize = useUIStore((state) => state.selectedModelSize);
   const setChosenModelSize = useUIStore((state) => state.setSelectedModelSize);
 
-  // On a small GPU, start Qwen on 0.6B unless the user picked a size this session.
+  // On a small GPU, keep Qwen on 0.6B unless the user picked 1.7B this session.
   useEffect(() => {
-    if (smallGpuVramMb === null || chosenModelSize !== null) return;
+    if (smallGpuVramMb === null || chosenModelSize === '1.7B') return;
     if (
       (engine === 'qwen' || engine === 'qwen_custom_voice') &&
       (!modelSize || modelSize === '1.7B')
@@ -227,7 +229,7 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
           const unavailableReason = unavailableEngines.get(opt.engine);
           const vramHint =
             smallGpuVramMb !== null && !unavailableReason && LARGE_MODEL_VALUES.has(opt.value)
-              ? `Needs about 6 GB of GPU memory; this GPU has ${(smallGpuVramMb / 1024).toFixed(1)} GB`
+              ? t('generation.modelPicker.vramHint', { gb: (smallGpuVramMb / 1024).toFixed(1) })
               : null;
           return (
             <SelectItem
