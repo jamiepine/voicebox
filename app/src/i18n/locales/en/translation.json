@@ -761,6 +761,9 @@
     }
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "Needs about 6 GB of GPU memory; this GPU has {{gb}} GB"
+    },
     "placeholder": {
       "storyWithEffects": "Generate speech for \"{{name}}\"… (type / for effects)",
       "story": "Generate speech for \"{{name}}\"…",
