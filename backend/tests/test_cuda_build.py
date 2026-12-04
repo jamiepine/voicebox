@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
-import build_binary
+from backend import build_binary
 
 
 def _fake_nvrtc_package(tmp_path, names):
@@ -46,10 +46,10 @@ def test_without_the_nvrtc_package_bundles_nothing():
 
 def _build_args(system):
     with (
-        patch("build_binary.PyInstaller.__main__.run") as mock_run,
-        patch("build_binary.platform.system", return_value=system),
-        patch("build_binary.os.chdir"),
-        patch("build_binary.nvrtc_builtins_binaries", return_value=["--add-binary", "builtins:."]),
+        patch.object(build_binary.PyInstaller.__main__, "run") as mock_run,
+        patch.object(build_binary.platform, "system", return_value=system),
+        patch.object(build_binary.os, "chdir"),
+        patch.object(build_binary, "nvrtc_builtins_binaries", return_value=["--add-binary", "builtins:."]),
     ):
         build_binary.build_server(cuda=True)
         return mock_run.call_args[0][0]
