@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: 01beaa25b0d9b45c189cc23d1e8f246fd4f62bf5fa67a1da71113ade13d15a8c -->
+<!-- inputs-sha256: b39594f7dc0d5410ec70a70e9a9b72efc5a8dcdbee810b9645306d635fcd6b12 -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -55,7 +55,7 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 
 **Rust:** cssparser 0.29.6 (MPL-2.0), cssparser-macros 0.6.1 (MPL-2.0), dtoa-short 0.3.5 (MPL-2.0), option-ext 0.2.0 (MPL-2.0), r-efi 5.3.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), r-efi 6.0.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), selectors 0.24.0 (MPL-2.0), symphonia 0.5.5 (MPL-2.0), symphonia-bundle-flac 0.5.5 (MPL-2.0), symphonia-bundle-mp3 0.5.5 (MPL-2.0), symphonia-codec-aac 0.5.5 (MPL-2.0), symphonia-codec-adpcm 0.5.5 (MPL-2.0), symphonia-codec-alac 0.5.5 (MPL-2.0), symphonia-codec-pcm 0.5.5 (MPL-2.0), symphonia-codec-vorbis 0.5.5 (MPL-2.0), symphonia-core 0.5.5 (MPL-2.0), symphonia-format-caf 0.5.5 (MPL-2.0), symphonia-format-isomp4 0.5.5 (MPL-2.0), symphonia-format-mkv 0.5.5 (MPL-2.0), symphonia-format-ogg 0.5.5 (MPL-2.0), symphonia-format-riff 0.5.5 (MPL-2.0), symphonia-metadata 0.5.5 (MPL-2.0), symphonia-utils-xiph 0.5.5 (MPL-2.0)
 
-## Python sidecar (235 packages)
+## Python sidecar (236 packages)
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
@@ -293,6 +293,7 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | Werkzeug | 3.1.9 | BSD-3-Clause | https://github.com/pallets/werkzeug/ |
 | wrapt | 2.5.2 | BSD-2-Clause | https://github.com/GrahamDumpleton/wrapt |
 | zipp | 4.1.2 | MIT | https://github.com/jaraco/zipp |
+| zyphra-textnorm | 0.3.2 | MIT AND Apache-2.0 AND Unicode-3.0 | https://github.com/Zyphra/zyphra-textnorm |
 | Zipvoice | 0.0.11 | UNKNOWN | - |
 
 ### Added in the Apple Silicon build (backend/requirements-mlx.txt)

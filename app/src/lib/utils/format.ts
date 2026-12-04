@@ -65,6 +65,7 @@ const ENGINE_DISPLAY_NAMES: Record<string, string> = {
   tada: 'TADA',
   kokoro: 'Kokoro 82M',
   omnivoice: 'OmniVoice',
+  zonos3: 'ZONOS3-Mini',
 };
 
 export function formatEngineName(engine?: string, modelSize?: string): string {

@@ -61,6 +61,12 @@ torchaudio>=2.2.0,<2.3; sys_platform == "darwin" and platform_machine == "x86_64
 # tensorboardX and webdataset are demo/training-only and deliberately skipped.
 pydub
 
+# ZONOS3-Mini (experimental engine) text normalization: reads numbers, dates,
+# currencies and units aloud in 9 languages. Rust extension, no FST runtime.
+# MIT AND Apache-2.0 AND Unicode-3.0. The model code is vendored under
+# backend/vendor/zonos3_mini and needs only torch and transformers.
+zyphra-textnorm>=0.3.2
+
 # Kokoro TTS (lightweight 82M-param engine)
 kokoro>=0.9.4
 misaki[en,ja,zh]>=0.9.4

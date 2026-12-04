@@ -64,11 +64,11 @@ def _voice_types(engine: str) -> list[str]:
 
 def build_engine_capabilities() -> list[dict[str, Any]]:
     """One entry per TTS engine, in the order the app lists them."""
-    from ..backends import TTS_ENGINES, engine_unavailable_reason, get_tts_model_configs
+    from ..backends import enabled_tts_engines, engine_unavailable_reason, get_tts_model_configs
 
     configs = get_tts_model_configs()
     engines = []
-    for engine, display_name in TTS_ENGINES.items():
+    for engine, display_name in enabled_tts_engines().items():
         models = [c for c in configs if c.engine == engine]
         instruct = any(c.supports_instruct for c in models)
         engines.append(
@@ -95,9 +95,9 @@ def build_engine_capabilities() -> list[dict[str, Any]]:
 
 
 def _engine_names(engines: list[str]) -> str:
-    from ..backends import TTS_ENGINES
+    from ..backends import enabled_tts_engines
 
-    return ", ".join(TTS_ENGINES.get(e, e) for e in engines)
+    return ", ".join(enabled_tts_engines().get(e, e) for e in engines)
 
 
 def check_generation_controls(
@@ -110,13 +110,19 @@ def check_generation_controls(
     profile,
 ) -> None:
     """Raise ``ValueError`` naming the fix when the request sets a control this engine would drop."""
-    from ..backends import TTS_ENGINES, get_tts_model_configs
+    from ..backends import EXPERIMENTAL_TTS_ENGINES, enabled_tts_engines, get_tts_model_configs, is_tts_engine_enabled
 
-    name = TTS_ENGINES.get(engine, engine)
+    if not is_tts_engine_enabled(engine):
+        name = EXPERIMENTAL_TTS_ENGINES.get(engine, engine)
+        raise ValueError(
+            f"{name} is not switched on. Start Voicebox with VOICEBOX_EXPERIMENTAL_ENGINES={engine} to try it."
+        )
+
+    name = enabled_tts_engines().get(engine, engine)
     models = [c for c in get_tts_model_configs() if c.engine == engine]
 
     if instruct and instruct.strip() and not any(c.supports_instruct for c in models):
-        takers = [e for e in TTS_ENGINES if e in INSTRUCT_STYLES]
+        takers = [e for e in enabled_tts_engines() if e in INSTRUCT_STYLES]
         raise ValueError(
             f"{name} doesn't follow delivery instructions, so 'instruct' would be ignored. "
             f"Leave it empty, or use an engine that follows them: {_engine_names(takers)}."
