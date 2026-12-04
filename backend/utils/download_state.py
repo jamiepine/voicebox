@@ -92,12 +92,15 @@ def verified_snapshot_complete(hf_repo: str, revision: str | None = None) -> boo
     """Whether every recorded file exists in the snapshot *revision* points at.
 
     Returns None when no record exists (e.g. a model downloaded by an older
-    Voicebox), so callers can fall back to their own heuristic.
+    Voicebox), so callers can fall back to their own heuristic. A pinned
+    commit has no older downloads to grandfather in, so without a record its
+    snapshot counts as incomplete (False) until a load verifies it.
     """
-    revision = revision or pinned_revision(hf_repo)
+    pinned = pinned_revision(hf_repo)
+    revision = revision or pinned
     record = _record_path(hf_repo, revision)
     if not record.exists():
-        return None
+        return False if pinned != DEFAULT_REVISION else None
     try:
         data = json.loads(record.read_text())
         commit = _resolve_commit(hf_repo, revision) or data["commit"]
