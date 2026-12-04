@@ -204,6 +204,8 @@ fn check_health(port: u16) -> bool {
 async fn running_server_version(port: u16) -> Option<String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(5))
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .ok()?;
     let body = client
@@ -231,7 +233,7 @@ fn running_server_matches_app(app_version: &str, server_version: Option<&str>) -
 }
 
 /// Stop a stale Voicebox server and wait for it to release `port`.
-async fn stop_stale_server(pid: u32, port: u16) {
+async fn stop_stale_server(pid: u32, port: u16) -> Result<(), String> {
     #[cfg(unix)]
     {
         let _ = std::process::Command::new("kill")
@@ -247,11 +249,15 @@ async fn stop_stale_server(pid: u32, port: u16) {
     let addr: std::net::SocketAddr = format!("127.0.0.1:{}", port).parse().unwrap();
     for _ in 0..50 {
         if std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(200)).is_err() {
-            return;
+            return Ok(());
         }
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
-    println!("Port {} still in use after stopping PID {}", port, pid);
+    Err(format!(
+        "A Voicebox server from an older version (PID {}) is still running on port {} and could not be stopped. \
+         End the voicebox-server process, then reopen Voicebox.",
+        pid, port
+    ))
 }
 
 struct ServerState {
@@ -367,7 +373,7 @@ async fn start_server(
                                 "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
                                 SERVER_PORT, pid, server_version.unwrap_or_default(), app_version
                             );
-                            stop_stale_server(pid, SERVER_PORT).await;
+                            stop_stale_server(pid, SERVER_PORT).await?;
                             break;
                         }
                     } else {
@@ -409,7 +415,7 @@ async fn start_server(
                     "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
                     SERVER_PORT, pid, server_version.unwrap_or_default(), app_version
                 );
-                stop_stale_server(pid, SERVER_PORT).await;
+                stop_stale_server(pid, SERVER_PORT).await?;
             } else {
                 // Process name doesn't match — could be an external Python/Docker server.
                 // Verify via HTTP health check before giving up.
