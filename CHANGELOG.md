@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-04
+
 Two fixes lead this patch. MCP tools no longer fail with "Error -3 while decompressing data" after an update when "Keep server running on close" is on, and Kokoro runs on the GPU again on the Linux CUDA backend. The rest is small: Windows machines whose driver reports AMD under its long name now get the ROCm download, 4 GB GPUs start on Qwen 0.6B, Intel Arc is detected with current PyTorch, the Linux dictate pill paints fully again, and every installer and backend archive now carries the GPL-3.0 text and a source offer.
 
 ### Fixes
@@ -1018,7 +1020,8 @@ The first public release of Voicebox — an open-source voice synthesis studio p
 
 Tauri v2, React, TypeScript, Tailwind CSS, FastAPI, Qwen3-TTS, Whisper, SQLite
 
-[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/jamiepine/voicebox/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/jamiepine/voicebox/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jamiepine/voicebox/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/jamiepine/voicebox/compare/v0.6.0...v0.6.1
