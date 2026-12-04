@@ -253,11 +253,18 @@ async fn stop_stale_server(pid: u32, port: u16) -> Result<(), String> {
         }
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
-    Err(format!(
-        "A Voicebox server from an older version (PID {}) is still running on port {} and could not be stopped. \
+    Err(stale_server_stop_error(pid, port))
+}
+
+/// Startup error for a stale server that would not stop. It avoids the words
+/// the frontend's `isPortInUseError` treats as a port conflict, so the app
+/// shows it instead of falling back to polling the stale server's `/health`.
+fn stale_server_stop_error(pid: u32, port: u16) -> String {
+    format!(
+        "A Voicebox server from an older version (PID {}) is still running at 127.0.0.1:{} and could not be stopped. \
          End the voicebox-server process, then reopen Voicebox.",
         pid, port
-    ))
+    )
 }
 
 struct ServerState {
@@ -1962,6 +1969,15 @@ mod tests {
         assert!(!running_server_matches_app("0.7.1", Some("0.8.0")));
         assert!(running_server_matches_app("0.7.1", None));
         assert!(running_server_matches_app("", Some("0.7.0")));
+    }
+
+    #[test]
+    fn stale_server_stop_error_is_not_a_port_conflict() {
+        let msg = stale_server_stop_error(1234, SERVER_PORT);
+        assert!(msg.contains("1234"));
+        for fallback in ["already in use", "port", "EADDRINUSE", "address already in use"] {
+            assert!(!msg.contains(fallback), "{msg:?} contains {fallback:?}");
+        }
     }
 
     #[tokio::test]
