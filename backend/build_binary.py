@@ -357,11 +357,15 @@ def build_server(cuda=False, rocm=False):
             # ZONOS3-Mini (experimental, behind VOICEBOX_EXPERIMENTAL_ENGINES).
             # Its modelling code is vendored under backend/vendor/zonos3_mini
             # (covered by the backend.vendor submodules above) and imported
-            # from inside a function. Ship its NOTICE and licence texts too.
+            # from inside a function. Ship its NOTICE and licence texts too:
+            # --collect-data can't resolve backend.* from backend_dir, so the
+            # files are added by relative path (see the runtime-hook note).
             "--hidden-import",
             "backend.backends.zonos3_backend",
-            "--collect-data",
-            "backend.vendor.zonos3_mini",
+            "--add-data",
+            f"vendor/zonos3_mini/NOTICE{os.pathsep}backend/vendor/zonos3_mini",
+            "--add-data",
+            f"vendor/zonos3_mini/licenses{os.pathsep}backend/vendor/zonos3_mini/licenses",
             # zyphra-textnorm: one Rust extension module, imported lazily by the
             # vendored model to read numbers, dates and currencies aloud.
             "--collect-all",

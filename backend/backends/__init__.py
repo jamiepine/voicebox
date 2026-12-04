@@ -582,6 +582,9 @@ def _get_experimental_tts_configs() -> list[ModelConfig]:
                 licence="Apache-2.0",
                 # model.safetensors (2.08 GB) plus tokenizer and release voices
                 size_mb=2250,
+                # Takes open with 0.4-0.8 s of silence; trimming it left the
+                # Whisper CER of every A/B render unchanged (VOIC-68).
+                needs_trim=True,
                 # ZONOS3 speaks 43 languages; these are the ones already in
                 # Voicebox's language enum (all but Swahili).
                 languages=[

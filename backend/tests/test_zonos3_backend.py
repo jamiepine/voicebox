@@ -100,6 +100,7 @@ def test_enabled_engine_registers(flag_on):
     assert cfg.hf_repo_id == zonos3_backend.ZONOS3_HF_REPO
     assert cfg.licence == "Apache-2.0"
     assert not cfg.supports_instruct
+    assert cfg.needs_trim
     assert "sw" not in cfg.languages
     assert {"en", "es", "ja", "de", "fr", "zh", "he", "ar"} <= set(cfg.languages)
 
@@ -225,3 +226,109 @@ def test_generate_needs_a_cloned_voice(backend_with_fake_model):
     backend, _ = backend_with_fake_model
     with pytest.raises(ValueError, match="speaker embedding"):
         asyncio.run(backend.generate("Hi.", {"voice_type": "preset"}, language="en"))
+
+
+# ── Device and dtype ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("device", "bf16_supported", "expected"),
+    [
+        ("cpu", False, torch.bfloat16),
+        ("cuda", True, torch.bfloat16),
+        ("cuda", False, torch.float32),
+    ],
+)
+def test_model_dtype(monkeypatch, device, bf16_supported, expected):
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda *a, **k: bf16_supported)
+    assert zonos3_backend.model_dtype(device) is expected
+
+
+def test_device_selection_never_opts_into_other_accelerators(monkeypatch):
+    calls = []
+
+    def fake_get_torch_device(**kwargs):
+        calls.append(kwargs)
+        return "cpu"
+
+    monkeypatch.setattr(zonos3_backend, "get_torch_device", fake_get_torch_device)
+    assert zonos3_backend.Zonos3Backend()._get_device() == "cpu"
+    assert calls == [{}]  # allow_mps / allow_xpu / allow_directml all left at False
+
+
+@pytest.mark.parametrize(
+    ("device", "bf16_supported", "expected_dtype"),
+    [("cuda", True, torch.bfloat16), ("cuda", False, torch.float32), ("cpu", True, torch.bfloat16)],
+)
+def test_load_pins_revision_and_places_model(monkeypatch, device, bf16_supported, expected_dtype):
+    import contextlib
+
+    import huggingface_hub
+
+    from backend.vendor import zonos3_mini
+
+    downloads, loads, moved = [], [], []
+
+    class _Loaded:
+        def to(self, target):
+            moved.append(target)
+            return self
+
+        def eval(self):
+            return self
+
+    def fake_from_pretrained(path, **kwargs):
+        loads.append((path, kwargs))
+        return _Loaded()
+
+    def fake_snapshot_download(**kwargs):
+        downloads.append(kwargs)
+        return "/snapshots/zonos3"
+
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda *a, **k: bf16_supported)
+    monkeypatch.setattr(zonos3_backend, "get_torch_device", lambda **kwargs: device)
+    monkeypatch.setattr(zonos3_backend, "model_load_progress", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr(zonos3_backend, "is_model_cached", lambda *a, **k: True)
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_snapshot_download)
+    monkeypatch.setattr(zonos3_mini.Zonos3MiniForTextToSpeech, "from_pretrained", fake_from_pretrained)
+
+    backend = zonos3_backend.Zonos3Backend()
+    asyncio.run(backend.load_model())
+
+    assert downloads == [
+        {
+            "repo_id": zonos3_backend.ZONOS3_HF_REPO,
+            "revision": zonos3_backend.ZONOS3_HF_REVISION,
+            "token": None,
+            "allow_patterns": zonos3_backend.ZONOS3_WEIGHT_FILES,
+        }
+    ]
+    assert loads == [("/snapshots/zonos3", {"dtype": expected_dtype})]
+    assert moved == [device]
+    assert backend._device == device
+
+
+def test_generate_returns_cpu_float32_from_a_gpu_tensor(backend_with_fake_model):
+    backend, clip = backend_with_fake_model
+    prompt, _ = asyncio.run(backend.create_voice_prompt(clip, "reference text"))
+
+    class _GpuLikeWaveform:
+        """Stands in for a CUDA tensor: numpy() only works after cpu()."""
+
+        def __init__(self):
+            self.on_cpu = False
+
+        def detach(self):
+            return self
+
+        def cpu(self):
+            self.on_cpu = True
+            return self
+
+        def numpy(self):
+            assert self.on_cpu, "waveform was not moved to the CPU before numpy()"
+            return np.zeros(441, dtype=np.float64)
+
+    backend.model.generate = lambda text, **kwargs: SimpleNamespace(waveform=_GpuLikeWaveform(), sampling_rate=44100)
+    audio, _ = asyncio.run(backend.generate("Hi.", prompt, language="en"))
+    assert audio.dtype == np.float32
