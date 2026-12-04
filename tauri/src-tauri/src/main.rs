@@ -200,6 +200,60 @@ fn check_health(port: u16) -> bool {
     }
 }
 
+/// Read the version a running Voicebox server reports at `GET /`.
+async fn running_server_version(port: u16) -> Option<String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()
+        .ok()?;
+    let body = client
+        .get(format!("http://127.0.0.1:{}/", port))
+        .send()
+        .await
+        .ok()?
+        .json::<serde_json::Value>()
+        .await
+        .ok()?;
+    body.get("version")?.as_str().map(String::from)
+}
+
+/// Whether a Voicebox server left running on our port can be reused by this
+/// app. A server from an earlier version (kept running on close, or one that
+/// outlived an update) still runs the old code while its executable on disk
+/// has been replaced, so its next lazy import reads the new PyInstaller
+/// archive at the old offsets and fails with zlib's "incorrect header check".
+/// Only a server that positively reports another version is replaced.
+fn running_server_matches_app(app_version: &str, server_version: Option<&str>) -> bool {
+    match server_version {
+        Some(server_version) => app_version.is_empty() || server_version == app_version,
+        None => true,
+    }
+}
+
+/// Stop a stale Voicebox server and wait for it to release `port`.
+async fn stop_stale_server(pid: u32, port: u16) {
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("kill")
+            .args(["-9", &pid.to_string()])
+            .output();
+    }
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .output();
+    }
+    let addr: std::net::SocketAddr = format!("127.0.0.1:{}", port).parse().unwrap();
+    for _ in 0..50 {
+        if std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(200)).is_err() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    println!("Port {} still in use after stopping PID {}", port, pid);
+}
+
 struct ServerState {
     child: Mutex<Option<tauri_plugin_shell::process::CommandChild>>,
     server_pid: Mutex<Option<u32>>,
@@ -286,6 +340,7 @@ async fn start_server(
 
     // Check if a voicebox server is already running on our port (from previous session with keep_running=true,
     // or an externally started server e.g. via `python`, `uvicorn`, Docker, etc.)
+    let app_version = app.config().version.clone().unwrap_or_default();
     #[cfg(unix)]
     {
         use std::process::Command;
@@ -301,10 +356,19 @@ async fn start_server(
                     let pid_str = parts[1];
                     if command.contains("voicebox") {
                         if let Ok(pid) = pid_str.parse::<u32>() {
-                            println!("Found existing voicebox-server on port {} (PID: {}), reusing it", SERVER_PORT, pid);
-                            // Store the PID so we can kill it on exit if needed
-                            *state.server_pid.lock().unwrap() = Some(pid);
-                            return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                            let server_version = running_server_version(SERVER_PORT).await;
+                            if running_server_matches_app(&app_version, server_version.as_deref()) {
+                                println!("Found existing voicebox-server on port {} (PID: {}), reusing it", SERVER_PORT, pid);
+                                // Store the PID so we can kill it on exit if needed
+                                *state.server_pid.lock().unwrap() = Some(pid);
+                                return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                            }
+                            println!(
+                                "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
+                                SERVER_PORT, pid, server_version.unwrap_or_default(), app_version
+                            );
+                            stop_stale_server(pid, SERVER_PORT).await;
+                            break;
                         }
                     } else {
                         // Process name doesn't contain "voicebox" — could be an external
@@ -335,22 +399,31 @@ async fn start_server(
         ).is_ok() {
             // Port is in use — check if it's a voicebox process by name first
             if let Some(pid) = find_voicebox_pid_on_port(SERVER_PORT) {
-                println!("Found existing voicebox-server on port {} (PID: {}), reusing it", SERVER_PORT, pid);
-                *state.server_pid.lock().unwrap() = Some(pid);
-                return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                let server_version = running_server_version(SERVER_PORT).await;
+                if running_server_matches_app(&app_version, server_version.as_deref()) {
+                    println!("Found existing voicebox-server on port {} (PID: {}), reusing it", SERVER_PORT, pid);
+                    *state.server_pid.lock().unwrap() = Some(pid);
+                    return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                }
+                println!(
+                    "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
+                    SERVER_PORT, pid, server_version.unwrap_or_default(), app_version
+                );
+                stop_stale_server(pid, SERVER_PORT).await;
+            } else {
+                // Process name doesn't match — could be an external Python/Docker server.
+                // Verify via HTTP health check before giving up.
+                println!("Port {} in use by unknown process, checking if it's a Voicebox server...", SERVER_PORT);
+                if check_health(SERVER_PORT) {
+                    println!("Health check passed — reusing external server on port {}", SERVER_PORT);
+                    return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                }
+                return Err(format!(
+                    "Port {} is already in use by another application. \
+                     Close the other application or change the Voicebox port.",
+                    SERVER_PORT
+                ));
             }
-            // Process name doesn't match — could be an external Python/Docker server.
-            // Verify via HTTP health check before giving up.
-            println!("Port {} in use by unknown process, checking if it's a Voicebox server...", SERVER_PORT);
-            if check_health(SERVER_PORT) {
-                println!("Health check passed — reusing external server on port {}", SERVER_PORT);
-                return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
-            }
-            return Err(format!(
-                "Port {} is already in use by another application. \
-                 Close the other application or change the Voicebox port.",
-                SERVER_PORT
-            ));
         }
     }
 
@@ -1874,6 +1947,39 @@ mod tests {
         );
         assert_eq!(microphone_settings_uri("linux"), None);
         assert_eq!(microphone_settings_uri(""), None);
+    }
+
+    #[test]
+    fn running_server_from_another_version_is_replaced() {
+        assert!(running_server_matches_app("0.7.1", Some("0.7.1")));
+        assert!(!running_server_matches_app("0.7.1", Some("0.7.0")));
+        assert!(!running_server_matches_app("0.7.1", Some("0.8.0")));
+        assert!(running_server_matches_app("0.7.1", None));
+        assert!(running_server_matches_app("", Some("0.7.0")));
+    }
+
+    #[tokio::test]
+    async fn running_server_version_reads_root_endpoint() {
+        use std::io::{Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 1024];
+            let n = stream.read(&mut buf).unwrap();
+            assert!(String::from_utf8_lossy(&buf[..n]).starts_with("GET / HTTP/1.1"));
+            let body = r#"{"message":"voicebox API","version":"0.7.0"}"#;
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+        });
+        assert_eq!(running_server_version(port).await.as_deref(), Some("0.7.0"));
+        server.join().unwrap();
     }
 
     #[test]
