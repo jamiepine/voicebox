@@ -284,7 +284,16 @@ const settingsGeneralRoute = createRoute({
     command: {
       labelKey: 'settings.tabs.general',
       icon: Settings,
-      keywords: ['theme', 'language', 'appearance', 'dark mode', 'server', 'startup', 'sidebar', 'labels'],
+      keywords: [
+        'theme',
+        'language',
+        'appearance',
+        'dark mode',
+        'server',
+        'startup',
+        'sidebar',
+        'labels',
+      ],
     },
   },
 });
