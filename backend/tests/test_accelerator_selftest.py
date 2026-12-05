@@ -50,6 +50,7 @@ def make_torch(
     free_mb=20000,
     op=None,
     mps_available=False,
+    gcn_arch="gfx1100",
 ):
     """A torch stand-in. ``op(device)`` replaces torch.ones (raise to fail the probe)."""
     calls = []
@@ -68,7 +69,7 @@ def make_torch(
         is_bf16_supported=lambda: capability[0] >= 8,
         mem_get_info=lambda _i=0: (free_mb * 1024 * 1024, 24000 * 1024 * 1024),
         synchronize=lambda: None,
-        get_device_properties=lambda _i=0: types.SimpleNamespace(gcnArchName="gfx1100"),
+        get_device_properties=lambda _i=0: types.SimpleNamespace(gcnArchName=gcn_arch),
     )
     torch = types.SimpleNamespace(
         cuda=cuda,
@@ -148,6 +149,36 @@ def test_no_nvidia_driver_falls_back_to_cpu(monkeypatch):
     assert report["selected"] == "cpu"
     assert report["fallback_to_cpu"] is True
     assert get_torch_device() == "cpu"
+
+
+ROCM_7_2_ARCHS = ("gfx900", "gfx906", "gfx908", "gfx90a", "gfx942", "gfx1030", "gfx1100", "gfx1101", "gfx1102", "gfx1200", "gfx1201")
+
+
+def test_rocm_gpu_without_kernels_falls_back_before_any_kernel_launch(monkeypatch):
+    # #1398: on RDNA 1 the first kernel launch page-faults the GPU and aborts
+    # the process, so the probe must decide from the arch list alone.
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
+    torch = use_torch(monkeypatch, built_cuda=None, hip="7.2", arch_list=ROCM_7_2_ARCHS, gcn_arch="gfx1010:xnack-")
+    report = accelerator.run_self_test()
+
+    assert torch.probe_calls == []
+    assert report["status"] == "failed"
+    assert report["reason_code"] == "unsupported_arch"
+    assert "RX 5000-series" in report["reason"]
+    assert "HIP_VISIBLE_DEVICES" in report["suggested_fix"]
+    assert report["fallback_to_cpu"] is True
+    assert get_torch_device() == "cpu"
+
+
+def test_supported_rocm_arch_runs_the_probe(monkeypatch):
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
+    torch = use_torch(monkeypatch, built_cuda=None, hip="7.2", arch_list=ROCM_7_2_ARCHS, gcn_arch="gfx1030")
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "passed"
+    assert report["self_tests"][0]["kind"] == "rocm"
+    assert torch.probe_calls == ["cuda"]
+    assert get_torch_device() == "cuda"
 
 
 def test_no_rocm_driver_reports_rocm(monkeypatch):
