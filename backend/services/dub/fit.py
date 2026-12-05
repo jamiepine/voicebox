@@ -168,11 +168,12 @@ def stretch(audio: np.ndarray, sr: int, factor: float) -> np.ndarray:
 
 
 def _atempo(audio: np.ndarray, sr: int, factor: float) -> np.ndarray:
+    from ...utils.ffmpeg import tool_env
     from ...utils.media import require
 
     cmd = [require(), "-hide_banner", "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
            "-filter:a", f"atempo={factor:.4f}", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-"]
-    result = subprocess.run(cmd, input=audio.astype(np.float32).tobytes(), capture_output=True, check=True)
+    result = subprocess.run(cmd, input=audio.astype(np.float32).tobytes(), capture_output=True, check=True, env=tool_env())
     return np.frombuffer(result.stdout, dtype=np.float32).copy()
 
 

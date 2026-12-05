@@ -19,7 +19,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .ffmpeg import find_ffmpeg
+from .ffmpeg import find_ffmpeg, tool_env
 from .redact import redact_secrets
 
 logger = logging.getLogger(__name__)
@@ -104,7 +104,7 @@ def available() -> bool:
 
 def _run(cmd: list[str], timeout: float, what: str) -> subprocess.CompletedProcess:
     try:
-        result = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout)
+        result = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout, env=tool_env())
     except subprocess.TimeoutExpired as exc:
         raise MediaError(f"{what} timed out after {int(timeout)} s", code="timeout") from exc
     except OSError as exc:
