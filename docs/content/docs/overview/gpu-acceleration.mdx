@@ -133,7 +133,7 @@ Common values:
 
 ### RX 5000 series (RDNA 1) is not supported
 
-The ROCm backend has no kernels for RDNA 1 GPUs (`gfx1010`–`gfx1012`: RX 5500, 5600 and 5700), and no override makes them work: `10.3.0` presents the card as RDNA 2, whose instructions it can't run, and the GPU crashes the server with `HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION`. On these cards Voicebox skips the override, its GPU self-test reports the card as unsupported, and it runs on CPU. If the machine also has a supported AMD GPU, set `HIP_VISIBLE_DEVICES` to that GPU's index before launching Voicebox.
+The ROCm backend has no kernels for RDNA 1 GPUs (`gfx1010`–`gfx1012`: RX 5500, 5600 and 5700), and no override makes them work: `10.3.0` presents the card as RDNA 2, whose instructions it can't run, and the GPU crashes the server with `HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION`. On these cards Voicebox skips the override, its GPU self-test reports the card as unsupported, and it runs on CPU. If the machine also has a supported AMD GPU, set `ROCR_VISIBLE_DEVICES` to that GPU's index before launching Voicebox; unlike `HIP_VISIBLE_DEVICES`, it also hides the RX 5000 card from `rocminfo`, so Voicebox picks the override for the remaining GPU.
 
 ## GPU Compatibility Warnings
 
