@@ -164,9 +164,13 @@ function RailItem({
       });
     };
     place();
+    // The row changes size while the rail animates between compact and labelled.
+    const observer = new ResizeObserver(place);
+    if (wrapperRef.current) observer.observe(wrapperRef.current);
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
