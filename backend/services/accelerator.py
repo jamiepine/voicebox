@@ -250,7 +250,7 @@ def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
     import torch
 
     try:
-        arch_list = list(torch.cuda._get_arch_list() or [])
+        arch_list = list(torch.cuda.get_arch_list() or [])
     except Exception:
         arch_list = []
     result.details["arch_list"] = arch_list
@@ -263,11 +263,14 @@ def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
         )
     else:
         reason = f"GPU architecture {arch} isn't supported by this ROCm build (built for {', '.join(arch_list)})."
+    # ROCR_VISIBLE_DEVICES also hides the GPU from rocminfo, so the startup
+    # HSA override is then chosen for the remaining GPU alone.
+    visible_var = "HIP_VISIBLE_DEVICES" if platform.system() == "Windows" else "ROCR_VISIBLE_DEVICES"
     raise ProbeFailure(
         "unsupported_arch",
         reason,
         "Voicebox runs on CPU on this GPU. If the machine has another, supported AMD GPU, "
-        "set HIP_VISIBLE_DEVICES to its index before starting Voicebox.",
+        f"set {visible_var} to its index before starting Voicebox.",
     )
 
 
