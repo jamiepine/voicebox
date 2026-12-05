@@ -3,12 +3,12 @@
 import asyncio
 import logging
 import os
-import re
 import subprocess
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from .utils.platform_detect import hsa_gfx_override, rocminfo_gpu_archs
 from .utils.redact import install_log_redaction
 
 
@@ -48,10 +48,9 @@ logger = logging.getLogger(__name__)
 if not os.environ.get("HSA_OVERRIDE_GFX_VERSION"):
     os.environ.pop("HSA_OVERRIDE_GFX_VERSION", None)
 
-# AMD GPU environment variables must be set before torch import
-# Only set HSA_OVERRIDE_GFX_VERSION for older GPUs that need it.
-# RDNA 3+ (gfx1100+) and RDNA 4 (gfx1200+) are natively supported by ROCm
-# and the override can cause suboptimal performance or errors.
+# AMD GPU environment variables must be set before torch import.
+# Only RDNA 2 parts without their own kernels need HSA_OVERRIDE_GFX_VERSION;
+# see hsa_gfx_override for when it would break another GPU instead.
 if not os.environ.get("HSA_OVERRIDE_GFX_VERSION") and Path("/dev/kfd").exists():
     try:
         result = subprocess.run(
@@ -61,42 +60,21 @@ if not os.environ.get("HSA_OVERRIDE_GFX_VERSION") and Path("/dev/kfd").exists():
             timeout=5,
         )
         if result.returncode == 0:
-            # Collect all GPUs found in rocminfo output
-            gfx_versions = []
-            for line in result.stdout.splitlines():
-                line_lower = line.lower()
-                if "gfx" in line_lower:
-                    match = re.search(r"(gfx\d+)", line_lower)
-                    if match:
-                        gfx_versions.append(match.group(1))
-
+            gfx_versions = rocminfo_gpu_archs(result.stdout)
             if gfx_versions:
-                # Check if any GPU needs the override (RDNA 2 and older)
-                # Use the oldest GPU (lowest gfx number) for the decision
-                try:
-                    gfx_nums = []
-                    for v in gfx_versions:
-                        m = re.search(r"\d+", v)
-                        if m:
-                            gfx_nums.append(int(m.group()))
-                    if gfx_nums:
-                        oldest_num = min(gfx_nums)
-                        oldest_gfx = gfx_versions[gfx_nums.index(oldest_num)]
-                        if oldest_num < 1100:
-                            os.environ["HSA_OVERRIDE_GFX_VERSION"] = "10.3.0"
-                            logger.info(
-                                "AMD GPU detected (%s), setting HSA_OVERRIDE_GFX_VERSION=10.3.0 for compatibility. All GPUs: %s",
-                                oldest_gfx,
-                                ", ".join(gfx_versions),
-                            )
-                        else:
-                            logger.info(
-                                "AMD GPU detected (%s), native ROCm support available, skipping HSA_OVERRIDE_GFX_VERSION. All GPUs: %s",
-                                oldest_gfx,
-                                ", ".join(gfx_versions),
-                            )
-                except (ValueError, AttributeError) as e:
-                    logger.info("Could not parse GPU version from rocminfo output: %s", e)
+                override = hsa_gfx_override(gfx_versions)
+                if override:
+                    os.environ["HSA_OVERRIDE_GFX_VERSION"] = override
+                    logger.info(
+                        "AMD GPU detected, setting HSA_OVERRIDE_GFX_VERSION=%s for compatibility. All GPUs: %s",
+                        override,
+                        ", ".join(gfx_versions),
+                    )
+                else:
+                    logger.info(
+                        "AMD GPU detected, not setting HSA_OVERRIDE_GFX_VERSION. All GPUs: %s",
+                        ", ".join(gfx_versions),
+                    )
     except (FileNotFoundError, subprocess.TimeoutExpired, Exception) as e:
         logger.info(
             "Could not detect AMD GPU via rocminfo, skipping automatic HSA_OVERRIDE_GFX_VERSION configuration: %s",
