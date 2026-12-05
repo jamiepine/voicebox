@@ -22,6 +22,14 @@
     "banner": {
       "downloading": "{{capability}} : téléchargement de {{model}}…"
     },
+    "reason": {
+      "notDownloaded": "{{capability}} : le modèle {{model}} n'est pas encore téléchargé.",
+      "notDownloadedSize": "{{capability}} : le modèle {{model}} n'est pas encore téléchargé ({{size}}).",
+      "loading": "Chargement de {{model}}…",
+      "unavailable": "{{capability}} : {{model}} ne peut pas s'exécuter sur cette machine.",
+      "unknownModel": "{{capability}} : modèle {{model}} introuvable.",
+      "error": "{{capability}} : {{model}} a rencontré une erreur. Réessayez."
+    },
     "status": {
       "title": "État du moteur",
       "allReady": "Tout est prêt",

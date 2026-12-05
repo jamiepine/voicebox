@@ -67,7 +67,7 @@ import type { LanguageCode } from '@/lib/constants/languages';
 import { BOTTOM_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
-import { isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
+import { describeCapability, isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { cn } from '@/lib/utils/cn';
 import { formatAbsoluteDate, formatDate } from '@/lib/utils/format';
@@ -134,7 +134,7 @@ function SourceBadge({ source }: { source: CaptureSource }) {
 type PlaybackState = 'idle' | 'generating' | 'playing';
 
 export function CapturesTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { filesystem } = usePlatform();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -170,10 +170,16 @@ export function CapturesTab() {
   const toggleToTalkKeys = captureSettings?.chord_toggle_to_talk_keys ?? [];
   const readiness = useDictationReadiness();
   const capabilityReadiness = useReadiness();
+  const blockingCapability = readiness.canRecord
+    ? undefined
+    : [
+        capabilityReadiness.get('dictation'),
+        readiness.autoRefine ? capabilityReadiness.get('writing_help') : undefined,
+      ].find((c) => c && !isCapabilityUsable(c));
   const dictateBlockedReason = readiness.canRecord
     ? null
-    : ([capabilityReadiness.get('dictation'), readiness.autoRefine ? capabilityReadiness.get('writing_help') : undefined]
-        .find((c) => c && !isCapabilityUsable(c))?.reason ?? t('readiness.dictate.needsSetup'));
+    : ((blockingCapability && describeCapability(t, i18n.language, blockingCapability)) ??
+      t('readiness.dictate.needsSetup'));
 
   const session = useCaptureRecordingSession({
     onCaptureCreated: (capture) => setSelectedId(capture.id),

@@ -4,13 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import type { CapabilityId, CapabilityReadiness } from '@/lib/api/types';
-import { isCapabilityUsable, useReadiness, useReadinessDownload } from '@/lib/hooks/useReadiness';
+import {
+  describeCapability,
+  isCapabilityUsable,
+  useReadiness,
+  useReadinessDownload,
+} from '@/lib/hooks/useReadiness';
 import { useServerHealth } from '@/lib/hooks/useServer';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { cn } from '@/lib/utils/cn';
 
 function CapabilityBanner({ capability }: { capability: CapabilityReadiness }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const download = useReadinessDownload();
   const isError = capability.state === 'error';
   const isDownloading = capability.state === 'downloading' || download.isPending;
@@ -30,13 +35,19 @@ function CapabilityBanner({ capability }: { capability: CapabilityReadiness }) {
           className={cn('h-4 w-4 shrink-0', isError ? 'text-destructive' : 'text-amber-500')}
         />
       )}
-      <span className="min-w-0 flex-1">
-        {isDownloading
-          ? t('readiness.banner.downloading', {
-              capability: t(`readiness.capability.${capability.id}`),
-              model: capability.display_name,
-            })
-          : capability.reason}
+      <span
+        className="min-w-0 flex-1"
+        title={
+          isError || capability.state === 'needs_setup'
+            ? (capability.reason ?? undefined)
+            : undefined
+        }
+      >
+        {describeCapability(
+          t,
+          i18n.language,
+          isDownloading ? { ...capability, state: 'downloading' } : capability,
+        )}
       </span>
       {isDownloading ? (
         <div className="flex items-center gap-2">

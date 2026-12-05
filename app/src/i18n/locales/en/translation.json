@@ -22,6 +22,14 @@
     "banner": {
       "downloading": "{{capability}}: downloading {{model}}…"
     },
+    "reason": {
+      "notDownloaded": "{{capability}} isn't ready: {{model}} isn't downloaded.",
+      "notDownloadedSize": "{{capability}} isn't ready: {{model}} isn't downloaded ({{size}}).",
+      "loading": "{{model}} is loading.",
+      "unavailable": "{{capability}} isn't ready: {{model}} can't run on this machine.",
+      "unknownModel": "{{capability}} isn't ready: model {{model}} wasn't found.",
+      "error": "{{capability}} isn't ready: {{model}} ran into an error. Try again."
+    },
     "status": {
       "title": "Engine status",
       "allReady": "Everything is ready",

@@ -2021,5 +2021,49 @@
       "download": "Download",
       "failed": "Export failed"
     }
+  },
+  "readiness": {
+    "capability": {
+      "speech": "Giọng nói",
+      "dictation": "Đọc chính tả",
+      "transcription": "Chép lời",
+      "writing_help": "Hỗ trợ viết"
+    },
+    "state": {
+      "ready": "Sẵn sàng",
+      "not_downloaded": "Chưa tải về",
+      "downloading": "Đang tải về",
+      "loading": "Đang nạp",
+      "needs_setup": "Cần thiết lập",
+      "error": "Lỗi"
+    },
+    "actions": {
+      "download": "Tải về",
+      "retry": "Thử lại",
+      "chooseAnother": "Chọn mô hình khác"
+    },
+    "banner": {
+      "downloading": "{{capability}}: đang tải về {{model}}…"
+    },
+    "reason": {
+      "notDownloaded": "{{capability}}: chưa tải về mô hình {{model}}.",
+      "notDownloadedSize": "{{capability}}: chưa tải về mô hình {{model}} ({{size}}).",
+      "loading": "Đang nạp {{model}}…",
+      "unavailable": "{{capability}}: {{model}} không thể chạy trên máy này.",
+      "unknownModel": "{{capability}}: không tìm thấy mô hình {{model}}.",
+      "error": "{{capability}}: {{model}} gặp lỗi. Hãy thử lại."
+    },
+    "status": {
+      "title": "Trạng thái công cụ",
+      "allReady": "Mọi thứ đã sẵn sàng",
+      "needsAttention": "Có mục cần chú ý"
+    },
+    "serverDown": {
+      "title": "Công cụ Voicebox chưa chạy.",
+      "openLogs": "Mở nhật ký"
+    },
+    "dictate": {
+      "needsSetup": "Đọc chính tả cần được thiết lập. Hãy làm theo danh sách kiểm tra trên trang này."
+    }
   }
 }
