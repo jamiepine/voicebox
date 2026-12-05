@@ -31,6 +31,28 @@ MISSING_MESSAGE = (
     "Linux: apt install ffmpeg) and restart Voicebox, or export as WAV."
 )
 
+
+def tool_env() -> dict[str, str] | None:
+    """Environment for running an external tool such as ffmpeg.
+
+    A frozen Linux build starts with ``LD_LIBRARY_PATH`` pointing at its own
+    ``_internal`` folder, and a child process inherits it. A system ffmpeg then
+    loads the bundled libraries (libtinfo, libstdc++ and friends) instead of the
+    distro's, and fails when they need a newer glibc than the host has (#1400).
+    PyInstaller saves the original value as ``LD_LIBRARY_PATH_ORIG``; restore it,
+    or drop the variable when there was none. Returns None (inherit) elsewhere.
+    """
+    if not getattr(sys, "frozen", False) or "LD_LIBRARY_PATH" not in os.environ:
+        return None
+    env = dict(os.environ)
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original:
+        env["LD_LIBRARY_PATH"] = original
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
 ENCODERS = {
     # The 'ipod' muxer is ffmpeg's name for the .m4b container.
     "m4b": ["-c:a", "aac", "-b:a", "128k", "-f", "ipod"],
@@ -85,7 +107,7 @@ def encode_audio(
     try:
         # Hard ceiling so a stuck ffmpeg can't pin server resources forever;
         # ten minutes covers a multi-hour audiobook on slow hardware.
-        result = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout)
+        result = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout, env=tool_env())
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("ffmpeg timed out during audio export") from exc
     if result.returncode != 0:
