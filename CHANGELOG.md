@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-05
+
 Six fixes for problems reported against 0.7.2, led by MP3 export on Linux: it no longer fails with "GLIBC_2.42 not found" on distros with an older glibc. The rest: LuxTTS generates on NVIDIA GPUs again after a CPU session, model download errors say why Hugging Face couldn't be reached, RX 5000-series (RDNA 1) GPUs fall back to CPU instead of crashing the ROCm backend, the app no longer risks crashing at launch when a server is already running, and builds no longer pull in an OpenTelemetry release that breaks fastapi.
 
 ### Fixes
@@ -1033,7 +1035,8 @@ The first public release of Voicebox — an open-source voice synthesis studio p
 
 Tauri v2, React, TypeScript, Tailwind CSS, FastAPI, Qwen3-TTS, Whisper, SQLite
 
-[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/jamiepine/voicebox/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/jamiepine/voicebox/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/jamiepine/voicebox/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jamiepine/voicebox/compare/v0.6.1...v0.7.0
