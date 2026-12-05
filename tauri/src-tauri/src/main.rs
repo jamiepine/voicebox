@@ -293,6 +293,26 @@ fn running_server_matches_app(app_version: &str, server_version: Option<&str>) -
     }
 }
 
+/// A voicebox-named process on `port` reports another version but isn't one
+/// of our sidecars, so it is never force-stopped. Reuse it like any external
+/// server, but only when `/health` answers with the Voicebox schema.
+async fn reuse_external_server(port: u16, pid: u32, server_version: Option<&str>) -> Result<String, String> {
+    if check_health(port).await {
+        println!(
+            "Server on port {} (PID: {}) is v{} and not a Voicebox sidecar; reusing it as an external server",
+            port,
+            pid,
+            server_version.unwrap_or_default()
+        );
+        return Ok(format!("http://127.0.0.1:{}", port));
+    }
+    Err(format!(
+        "Port {} is already in use by another application (PID {}). \
+         Close it or change the Voicebox server port.",
+        port, pid
+    ))
+}
+
 /// Stop a stale Voicebox server and wait for it to release `port`.
 async fn stop_stale_server(pid: u32, port: u16) -> Result<(), String> {
     #[cfg(unix)]
@@ -457,11 +477,7 @@ async fn start_server(
                                 return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                             }
                             if !is_voicebox_sidecar(pid) {
-                                println!(
-                                    "Server on port {} (PID: {}, CMD: {}) is v{} but not a Voicebox sidecar; reusing it as an external server",
-                                    SERVER_PORT, pid, command, server_version.unwrap_or_default()
-                                );
-                                return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                                return reuse_external_server(SERVER_PORT, pid, server_version.as_deref()).await;
                             }
                             println!(
                                 "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
@@ -506,11 +522,7 @@ async fn start_server(
                     return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                 }
                 if !is_voicebox_sidecar(pid) {
-                    println!(
-                        "Server on port {} (PID: {}) is v{} but not a Voicebox sidecar; reusing it as an external server",
-                        SERVER_PORT, pid, server_version.unwrap_or_default()
-                    );
-                    return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                    return reuse_external_server(SERVER_PORT, pid, server_version.as_deref()).await;
                 }
                 println!(
                     "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
@@ -2130,6 +2142,30 @@ mod tests {
             .unwrap();
         });
         assert!(check_health(port).await);
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn unhealthy_external_server_is_not_reused() {
+        use std::io::{Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 1024];
+            let _ = stream.read(&mut buf).unwrap();
+            let body = r#"{"status":"ok"}"#;
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+        });
+        let err = reuse_external_server(port, 4242, Some("0.6.0")).await.unwrap_err();
+        assert!(err.contains("already in use"), "{err}");
         server.join().unwrap();
     }
 
