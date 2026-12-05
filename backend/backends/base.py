@@ -358,12 +358,12 @@ def hub_error_message(exc: BaseException) -> str:
     if not any(type(item).__name__ == "LocalEntryNotFoundError" for item in chain):
         return message
     root = chain[-1]
-    detail = " ".join(str(root).split())[:400]
-    if not detail or detail in message:
-        return message
     from ..utils.redact import redact_secrets
 
-    return f"{message}\nCause: {type(root).__name__}: {redact_secrets(detail)}"
+    detail = " ".join(str(root).split())
+    if not detail or detail in message:
+        return message
+    return f"{message}\nCause: {type(root).__name__}: {redact_secrets(detail)[:400]}"
 
 
 @contextmanager

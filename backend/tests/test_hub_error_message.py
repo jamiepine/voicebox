@@ -39,6 +39,16 @@ def test_network_failure_appends_the_innermost_cause():
     assert message.endswith("Cause: ConnectionError: HTTPSConnectionPool(host='huggingface.co', port=443): SSLError")
 
 
+def test_credentials_are_redacted_before_the_cause_is_shortened():
+    # The 400-character cap lands inside the password: cut first, the URL no
+    # longer has its "@" and redaction would not recognise the credentials.
+    prefix = "Unable to connect to proxy".ljust(400 - len("https://user:hunt") - 1, ".") + " "
+    exc = _hub_failure(ConnectionError(prefix + "https://user:hunter2@proxy.example.com:8080/"))
+    message = hub_error_message(exc)
+    assert "user:hunt" not in message
+    assert "Cause: ConnectionError:" in message
+
+
 def test_offline_miss_says_outgoing_traffic_was_disabled():
     try:
         try:
