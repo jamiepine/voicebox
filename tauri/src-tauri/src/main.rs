@@ -296,7 +296,11 @@ fn running_server_matches_app(app_version: &str, server_version: Option<&str>) -
 /// A voicebox-named process on `port` reports another version but isn't one
 /// of our sidecars, so it is never force-stopped. Reuse it like any external
 /// server, but only when `/health` answers with the Voicebox schema.
-async fn reuse_external_server(port: u16, pid: u32, server_version: Option<&str>) -> Result<String, String> {
+async fn reuse_external_server(
+    port: u16,
+    pid: u32,
+    server_version: Option<&str>,
+) -> Result<String, String> {
     if check_health(port).await {
         println!(
             "Server on port {} (PID: {}) is v{} and not a Voicebox sidecar; reusing it as an external server",
@@ -458,7 +462,12 @@ async fn start_server(
                                 return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                             }
                             if !is_voicebox_sidecar(pid) {
-                                return reuse_external_server(SERVER_PORT, pid, server_version.as_deref()).await;
+                                return reuse_external_server(
+                                    SERVER_PORT,
+                                    pid,
+                                    server_version.as_deref(),
+                                )
+                                .await;
                             }
                             println!(
                                 "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
