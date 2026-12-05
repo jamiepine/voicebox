@@ -6,7 +6,7 @@ to be on the same device". The ``meta`` device stands in for the GPU so this
 runs on a CPU-only torch.
 """
 
-from typing import Any, Optional
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
@@ -17,7 +17,7 @@ from backend.backends.luxtts_backend import LuxTTSBackend
 
 class _RecordingModel:
     def __init__(self) -> None:
-        self.encode_dict: Optional[dict[str, Any]] = None
+        self.encode_dict: dict[str, Any] | None = None
 
     def generate_speech(self, **kwargs: Any) -> torch.Tensor:
         self.encode_dict = kwargs["encode_dict"]
