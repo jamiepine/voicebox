@@ -702,7 +702,9 @@ async def track_model_download(config: ModelConfig, load, *, force: bool = False
     A model that looked cached but has no verified record (downloaded by an
     older Voicebox, possibly partially) gets one online retry if the load
     fails with a file or network error (OSError) and left nothing resident,
-    so missing files are fetched instead of failing offline forever.
+    so missing files are fetched instead of failing offline forever. When
+    the retry fails too, its error is raised: it is the attempt that went
+    online, so it names the real problem rather than the offline miss.
     """
     from .base import ANY_WEIGHT_EXTENSIONS, is_model_cached
     from ..utils.download_state import (
@@ -738,10 +740,7 @@ async def track_model_download(config: ModelConfig, load, *, force: bool = False
         logger.warning("Loading %s failed with an unverified snapshot, retrying online: %s", config.model_name, exc)
         for repo in unverified:
             mark_download_started(repo)
-        try:
-            await run_load()
-        except Exception as retry_exc:
-            raise exc from retry_exc
+        await run_load()
 
     for repo in repos:
         mark_download_verified(repo)
