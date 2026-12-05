@@ -75,6 +75,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..database import get_db
 from ..services import voices as voices_service
+from ..utils.ffmpeg import tool_env
 from ..utils.speakable import to_speakable
 from ..utils.transcript import TimedTranscript, single_segment, to_srt, to_vtt
 
@@ -324,6 +325,7 @@ def encode_audio(audio: np.ndarray, sample_rate: int, response_format: str) -> t
             capture_output=True,
             timeout=120,
             check=False,
+            env=tool_env(),
         )
     except subprocess.TimeoutExpired as exc:
         raise OpenAIError(500, "ffmpeg timed out while encoding.", error_type="server_error") from exc
