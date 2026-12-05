@@ -2022,5 +2022,49 @@
       "download": "Download",
       "failed": "Export failed"
     }
+  },
+  "readiness": {
+    "capability": {
+      "speech": "কণ্ঠস্বর",
+      "dictation": "বক্তৃতা",
+      "transcription": "ট্রান্সক্রিপশন",
+      "writing_help": "লেখায় সহায়তা"
+    },
+    "state": {
+      "ready": "প্রস্তুত",
+      "not_downloaded": "ডাউনলোড করা হয়নি",
+      "downloading": "ডাউনলোড হচ্ছে",
+      "loading": "লোড হচ্ছে",
+      "needs_setup": "সেটআপ প্রয়োজন",
+      "error": "ত্রুটি"
+    },
+    "actions": {
+      "download": "ডাউনলোড",
+      "retry": "আবার চেষ্টা করুন",
+      "chooseAnother": "অন্যটি বেছে নিন"
+    },
+    "banner": {
+      "downloading": "{{capability}}: {{model}} ডাউনলোড হচ্ছে…"
+    },
+    "reason": {
+      "notDownloaded": "{{capability}}: {{model}} মডেলটি এখনও ডাউনলোড করা হয়নি।",
+      "notDownloadedSize": "{{capability}}: {{model}} মডেলটি এখনও ডাউনলোড করা হয়নি ({{size}})।",
+      "loading": "{{model}} লোড হচ্ছে…",
+      "unavailable": "{{capability}}: {{model}} এই মেশিনে চালানো যাবে না।",
+      "unknownModel": "{{capability}}: {{model}} মডেলটি পাওয়া যায়নি।",
+      "error": "{{capability}}: {{model}}-এ একটি ত্রুটি হয়েছে। আবার চেষ্টা করুন।"
+    },
+    "status": {
+      "title": "ইঞ্জিনের অবস্থা",
+      "allReady": "সবকিছু প্রস্তুত",
+      "needsAttention": "কিছু বিষয়ে মনোযোগ প্রয়োজন"
+    },
+    "serverDown": {
+      "title": "Voicebox ইঞ্জিন চলছে না।",
+      "openLogs": "লগ খুলুন"
+    },
+    "dictate": {
+      "needsSetup": "বক্তৃতার জন্য সেটআপ প্রয়োজন। এই পৃষ্ঠার চেকলিস্ট অনুসরণ করুন।"
+    }
   }
 }

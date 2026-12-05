@@ -25,7 +25,7 @@ import {
 import { useEngineCapabilities } from '@/lib/hooks/useEngineCapabilities';
 import { useGenerationForm } from '@/lib/hooks/useGenerationForm';
 import { useProfile, useProfiles } from '@/lib/hooks/useProfiles';
-import { isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
+import { describeCapability, isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useStory } from '@/lib/hooks/useStories';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -56,7 +56,7 @@ export function FloatingGenerateBox({
   isPlayerOpen = false,
   showVoiceSelector = false,
 }: FloatingGenerateBoxProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selectedProfileId = useUIStore((state) => state.selectedProfileId);
   const setSelectedProfileId = useUIStore((state) => state.setSelectedProfileId);
   const setSelectedEngine = useUIStore((state) => state.setSelectedEngine);
@@ -340,7 +340,8 @@ export function FloatingGenerateBox({
       : profileUnsupported
         ? t('generation.button.unsupportedProfile')
         : speechBlocked
-          ? speech?.reason || t('readiness.status.needsAttention')
+          ? (speech && describeCapability(t, i18n.language, speech)) ||
+            t('readiness.status.needsAttention')
           : activeCount > 0
             ? t('generation.button.addToQueue', { count: activeCount })
             : t('generation.button.generate');
