@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { apiClient } from '@/lib/api/client';
 import type { CapabilityId, CapabilityReadiness } from '@/lib/api/types';
@@ -10,6 +11,53 @@ export const READINESS_QUERY_KEY = ['readiness'] as const;
 /** A capability that can be used now: on disk (it loads on first use) or loading. */
 export function isCapabilityUsable(capability: CapabilityReadiness | undefined): boolean {
   return !capability || capability.state === 'ready' || capability.state === 'loading';
+}
+
+function formatModelSize(sizeMb: number, language: string): string {
+  const gb = sizeMb >= 1024;
+  const value = new Intl.NumberFormat(language, { maximumFractionDigits: gb ? 1 : 0 }).format(
+    gb ? sizeMb / 1024 : sizeMb,
+  );
+  return `${value} ${gb ? 'GB' : 'MB'}`;
+}
+
+/**
+ * Translated sentence for a capability that isn't ready, built from the
+ * structured readiness fields. The server's own ``reason`` is English (it also
+ * serves API and MCP clients), so the UI only falls back to it as a technical
+ * detail; null when the capability is ready.
+ */
+export function describeCapability(
+  t: TFunction,
+  language: string,
+  capability: CapabilityReadiness,
+): string | null {
+  const params = {
+    capability: t(`readiness.capability.${capability.id}`),
+    model: capability.display_name ?? capability.model_name ?? '',
+  };
+  switch (capability.state) {
+    case 'not_downloaded':
+      return capability.size_mb
+        ? t('readiness.reason.notDownloadedSize', {
+            ...params,
+            size: formatModelSize(capability.size_mb, language),
+          })
+        : t('readiness.reason.notDownloaded', params);
+    case 'downloading':
+      return t('readiness.banner.downloading', params);
+    case 'loading':
+      return t('readiness.reason.loading', params);
+    case 'needs_setup':
+      // No engine means the configured model name matched no known model.
+      return capability.engine
+        ? t('readiness.reason.unavailable', params)
+        : t('readiness.reason.unknownModel', params);
+    case 'error':
+      return t('readiness.reason.error', params);
+    default:
+      return null;
+  }
 }
 
 /**

@@ -22,6 +22,14 @@
     "banner": {
       "downloading": "{{capability}}: descargando {{model}}…"
     },
+    "reason": {
+      "notDownloaded": "{{capability}}: el modelo {{model}} aún no se ha descargado.",
+      "notDownloadedSize": "{{capability}}: el modelo {{model}} aún no se ha descargado ({{size}}).",
+      "loading": "Cargando {{model}}…",
+      "unavailable": "{{capability}}: {{model}} no puede ejecutarse en este equipo.",
+      "unknownModel": "{{capability}}: no se encontró el modelo {{model}}.",
+      "error": "{{capability}}: {{model}} tuvo un error. Inténtalo de nuevo."
+    },
     "status": {
       "title": "Estado del motor",
       "allReady": "Todo está listo",
