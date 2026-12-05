@@ -340,6 +340,32 @@ def model_load_error(model_name: str) -> Optional[str]:
     return _model_load_errors.get(model_name)
 
 
+def hub_error_message(exc: BaseException) -> str:
+    """``str(exc)``, plus the underlying cause when the Hugging Face hub couldn't be reached.
+
+    transformers reports every failed hub lookup as "We couldn't connect to
+    'https://huggingface.co' to load the files, and couldn't find them in the
+    cached files", whether the load ran offline or the network failed. The
+    actual reason (offline mode, a DNS, proxy or TLS error, a timeout) is only
+    in the exception chain, so append its innermost link (#1379).
+    """
+    message = str(exc)
+    chain = []
+    link: Optional[BaseException] = exc
+    while link is not None and link not in chain:
+        chain.append(link)
+        link = link.__cause__
+    if not any(type(item).__name__ == "LocalEntryNotFoundError" for item in chain):
+        return message
+    root = chain[-1]
+    detail = " ".join(str(root).split())[:400]
+    if not detail or detail in message:
+        return message
+    from ..utils.redact import redact_secrets
+
+    return f"{message}\nCause: {type(root).__name__}: {redact_secrets(detail)}"
+
+
 @contextmanager
 def model_load_progress(
     model_name: str,
@@ -393,10 +419,13 @@ def model_load_progress(
         with force_offline_if_cached(is_cached, model_name):
             yield tracker_context
     except Exception as e:
-        _model_load_errors[model_name] = str(e)
+        message = hub_error_message(e)
+        _model_load_errors[model_name] = message
         # Report error to both managers
-        progress_manager.mark_error(model_name, str(e))
-        task_manager.error_download(model_name, str(e))
+        progress_manager.mark_error(model_name, message)
+        task_manager.error_download(model_name, message)
+        if message != str(e):
+            raise OSError(message) from e
         raise
     else:
         _model_load_errors.pop(model_name, None)
