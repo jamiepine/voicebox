@@ -239,6 +239,38 @@ def _detect_candidates() -> list[SelfTestResult]:
 # -- probes ------------------------------------------------------------------
 
 
+def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
+    """Fail before any kernel launch when the ROCm build has no kernels for ``arch``.
+
+    On CUDA a missing arch is a catchable "no kernel image" error. On ROCm the
+    first kernel launch can instead page-fault the GPU and abort the whole
+    process (HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION on RDNA 1, #1398), so
+    the matmul probe below never gets to fall back to CPU.
+    """
+    import torch
+
+    try:
+        arch_list = list(torch.cuda._get_arch_list() or [])
+    except Exception:
+        arch_list = []
+    result.details["arch_list"] = arch_list
+    if not arch_list or arch in arch_list or any("generic" in a for a in arch_list):
+        return
+    if arch.startswith("gfx101"):
+        reason = (
+            f"AMD RX 5000-series GPUs ({arch}, RDNA 1) aren't supported by the ROCm backend "
+            f"(built for {', '.join(arch_list)})."
+        )
+    else:
+        reason = f"GPU architecture {arch} isn't supported by this ROCm build (built for {', '.join(arch_list)})."
+    raise ProbeFailure(
+        "unsupported_arch",
+        reason,
+        "Voicebox runs on CPU on this GPU. If the machine has another, supported AMD GPU, "
+        "set HIP_VISIBLE_DEVICES to its index before starting Voicebox.",
+    )
+
+
 def _probe_cuda(result: SelfTestResult) -> None:
     import torch
 
@@ -283,9 +315,12 @@ def _probe_cuda(result: SelfTestResult) -> None:
             )
     else:
         try:
-            result.details["gcn_arch"] = torch.cuda.get_device_properties(0).gcnArchName
+            gcn_arch = torch.cuda.get_device_properties(0).gcnArchName
         except Exception:
-            pass
+            gcn_arch = None
+        if gcn_arch:
+            result.details["gcn_arch"] = gcn_arch
+            _check_rocm_arch(gcn_arch.split(":")[0], result)
 
     try:
         result.details["bf16_supported"] = bool(torch.cuda.is_bf16_supported())

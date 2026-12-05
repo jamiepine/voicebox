@@ -5,6 +5,7 @@ Platform detection for backend selection.
 import logging
 import os
 import platform
+import re
 import subprocess
 from functools import lru_cache
 from typing import Literal
@@ -139,6 +140,41 @@ def is_amd_rocm_capable() -> bool:
     if system == "Linux":
         return os.path.exists("/dev/kfd")
     return False
+
+
+_GFX_NAME = re.compile(r"\bgfx[0-9a-f]+(?:-[0-9a-z]+)*")
+
+
+def rocminfo_gpu_archs(rocminfo_output: str) -> list[str]:
+    """GPU architectures named in ``rocminfo`` output, in order, without duplicates.
+
+    ROCm 6.3+ also lists generic ISA targets such as ``gfx10-1-generic`` and
+    ``gfx11-generic``. They aren't devices, so they're skipped; read as
+    ``gfx10`` or ``gfx11`` they looked older than every real GPU.
+    """
+    archs: list[str] = []
+    for name in _GFX_NAME.findall(rocminfo_output.lower()):
+        if "generic" in name or "-" in name or name in archs:
+            continue
+        archs.append(name)
+    return archs
+
+
+def hsa_gfx_override(archs: list[str]) -> str | None:
+    """The ``HSA_OVERRIDE_GFX_VERSION`` to set for these GPUs, or None to set none.
+
+    10.3.0 lets RDNA 2 parts without their own kernels (gfx1031-gfx1036, the
+    RX 6000 series and recent iGPUs) run the gfx1030 kernels. The override
+    applies to every GPU in the process, so it's skipped when it would break
+    another one: RDNA 1 (gfx101x, RX 5000 series) isn't ISA-compatible with
+    gfx1030 and page-faults the GPU (#1398), and RDNA 3/4 (gfx11xx, gfx12xx)
+    have native kernels that the override would replace (#1123).
+    """
+    if not any(a.startswith("gfx103") for a in archs):
+        return None
+    if any(a.startswith(("gfx101", "gfx11", "gfx12")) for a in archs):
+        return None
+    return "10.3.0"
 
 
 def server_asset_platform() -> str:
