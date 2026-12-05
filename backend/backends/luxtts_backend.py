@@ -37,7 +37,7 @@ def _prompt_on_device(voice_prompt: dict, device: str) -> dict:
     a newly installed CUDA backend). LuxTTS reads the dict positionally, so
     key order is preserved.
     """
-    import torch
+    import torch  # lazy: heavy import
 
     return {
         key: value.to(device) if isinstance(value, torch.Tensor) else value
