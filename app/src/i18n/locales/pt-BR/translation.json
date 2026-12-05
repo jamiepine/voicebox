@@ -22,6 +22,14 @@
     "banner": {
       "downloading": "{{capability}}: baixando {{model}}…"
     },
+    "reason": {
+      "notDownloaded": "{{capability}}: o modelo {{model}} ainda não foi baixado.",
+      "notDownloadedSize": "{{capability}}: o modelo {{model}} ainda não foi baixado ({{size}}).",
+      "loading": "Carregando {{model}}…",
+      "unavailable": "{{capability}}: {{model}} não pode ser executado nesta máquina.",
+      "unknownModel": "{{capability}}: o modelo {{model}} não foi encontrado.",
+      "error": "{{capability}}: {{model}} encontrou um erro. Tente novamente."
+    },
     "status": {
       "title": "Status do mecanismo",
       "allReady": "Tudo pronto",

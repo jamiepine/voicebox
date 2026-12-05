@@ -22,6 +22,14 @@
     "banner": {
       "downloading": "{{capability}}：正在下载 {{model}}…"
     },
+    "reason": {
+      "notDownloaded": "{{capability}}：尚未下载 {{model}}。",
+      "notDownloadedSize": "{{capability}}：尚未下载 {{model}}（{{size}}）。",
+      "loading": "正在加载 {{model}}…",
+      "unavailable": "{{capability}}：{{model}} 无法在此设备上运行。",
+      "unknownModel": "{{capability}}：找不到模型 {{model}}。",
+      "error": "{{capability}}：{{model}} 出错了，请重试。"
+    },
     "status": {
       "title": "引擎状态",
       "allReady": "全部就绪",

@@ -22,6 +22,14 @@
     "banner": {
       "downloading": "{{capability}}: {{model}} をダウンロード中…"
     },
+    "reason": {
+      "notDownloaded": "{{capability}}: {{model}} はまだダウンロードされていません。",
+      "notDownloadedSize": "{{capability}}: {{model}} はまだダウンロードされていません（{{size}}）。",
+      "loading": "{{model}} を読み込み中…",
+      "unavailable": "{{capability}}: {{model}} はこのマシンでは実行できません。",
+      "unknownModel": "{{capability}}: モデル {{model}} が見つかりません。",
+      "error": "{{capability}}: {{model}} でエラーが発生しました。もう一度お試しください。"
+    },
     "status": {
       "title": "エンジンの状態",
       "allReady": "すべて準備完了",
