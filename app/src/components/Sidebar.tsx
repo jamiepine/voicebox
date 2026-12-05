@@ -121,7 +121,7 @@ function RailItem({
   const flyoutRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const [open, setOpen] = useState(false);
-  const [offset, setOffset] = useState(0);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
 
   const label = t(item.labelKey);
   const Icon = item.icon;
@@ -146,16 +146,30 @@ function RailItem({
   }, []);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Keep a tall flyout (Settings) inside the window.
+  // The flyout is fixed to the viewport so the scrollable rail can't clip it.
+  // It sits beside its item and moves up when it would run past the bottom.
   useLayoutEffect(() => {
-    if (!showFlyout || !flyoutRef.current || !wrapperRef.current) {
-      setOffset(0);
+    if (!showFlyout) {
+      setPosition(null);
       return;
     }
-    const top = wrapperRef.current.getBoundingClientRect().top;
-    const height = flyoutRef.current.offsetHeight;
-    const overflow = top + height - (window.innerHeight - VIEWPORT_MARGIN_PX);
-    setOffset(overflow > 0 ? -Math.min(overflow, top - VIEWPORT_MARGIN_PX) : 0);
+    const place = () => {
+      if (!wrapperRef.current) return;
+      const rect = wrapperRef.current.getBoundingClientRect();
+      const height = flyoutRef.current?.offsetHeight ?? 0;
+      const maxTop = window.innerHeight - VIEWPORT_MARGIN_PX - height;
+      setPosition({
+        top: Math.max(VIEWPORT_MARGIN_PX, Math.min(rect.top, maxTop)),
+        left: rect.right,
+      });
+    };
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
   }, [showFlyout]);
 
   const accentOpacity = Math.max(0.08, 0.5 - index * 0.07);
@@ -219,8 +233,12 @@ function RailItem({
         <div
           ref={flyoutRef}
           id={flyoutId}
-          className="absolute left-full top-0 z-50 pl-3"
-          style={{ transform: offset ? `translateY(${offset}px)` : undefined }}
+          className="fixed z-50 pl-3"
+          style={{
+            top: position?.top ?? 0,
+            left: position?.left ?? 0,
+            visibility: position ? undefined : 'hidden',
+          }}
           data-nav-flyout={item.id}
         >
           <div className="min-w-44 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95 duration-100">
@@ -311,7 +329,12 @@ export function Sidebar({ isMacOS, labelled }: SidebarProps) {
         {labelled && <span className="text-base font-semibold tracking-tight">Voicebox</span>}
       </Link>
 
-      <div className={cn('flex flex-col', labelled ? 'gap-1' : 'gap-3')}>
+      <div
+        className={cn(
+          'flex min-h-0 flex-col overflow-y-auto overflow-x-hidden py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          labelled ? 'gap-1 -mx-3 px-3' : 'gap-3 px-4',
+        )}
+      >
         {NAV_ITEMS.map((item, index) => (
           <RailItem
             key={item.id}
