@@ -172,32 +172,93 @@ fn find_voicebox_pid_on_port(port: u16) -> Option<u32> {
 /// `status` must be `"healthy"`, and both `model_loaded` and `gpu_available`
 /// must be present as booleans. This prevents misidentifying an unrelated
 /// service that happens to expose a `/health` endpoint.
+///
+/// Async because it runs inside the async `start_server` command:
+/// `reqwest::blocking` panics when it is used on a Tokio runtime thread.
 #[allow(dead_code)] // Used in platform-specific cfg blocks
-fn check_health(port: u16) -> bool {
-    let url = format!("http://127.0.0.1:{}/health", port);
-    match reqwest::blocking::Client::builder()
+async fn check_health(port: u16) -> bool {
+    let Ok(client) = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(3))
+        .no_proxy()
         .build()
-    {
-        Ok(client) => match client.get(&url).send() {
-            Ok(resp) => {
-                if !resp.status().is_success() {
-                    return false;
-                }
-                // Parse as JSON and validate Voicebox-specific fields
-                match resp.json::<serde_json::Value>() {
-                    Ok(body) => {
-                        body.get("status").and_then(|v| v.as_str()) == Some("healthy")
-                            && body.get("model_loaded").map(|v| v.is_boolean()).unwrap_or(false)
-                            && body.get("gpu_available").map(|v| v.is_boolean()).unwrap_or(false)
-                    }
-                    Err(_) => false,
-                }
-            }
-            Err(_) => false,
-        },
+    else {
+        return false;
+    };
+    let Ok(resp) = client.get(format!("http://127.0.0.1:{}/health", port)).send().await else {
+        return false;
+    };
+    if !resp.status().is_success() {
+        return false;
+    }
+    // Parse as JSON and validate Voicebox-specific fields
+    match resp.json::<serde_json::Value>().await {
+        Ok(body) => is_voicebox_health(&body),
         Err(_) => false,
     }
+}
+
+fn is_voicebox_health(body: &serde_json::Value) -> bool {
+    body.get("status").and_then(|v| v.as_str()) == Some("healthy")
+        && body.get("model_loaded").map(|v| v.is_boolean()).unwrap_or(false)
+        && body.get("gpu_available").map(|v| v.is_boolean()).unwrap_or(false)
+}
+
+/// Whether an executable path or image name is one of the server sidecars
+/// this app ships: `voicebox-server` and the downloadable
+/// `voicebox-server-cuda` / `voicebox-server-rocm`, with `.exe` on Windows.
+/// Linux reports a replaced executable as `<path> (deleted)`, which is
+/// exactly the stale server an update leaves behind.
+fn is_sidecar_executable(path_or_name: &str) -> bool {
+    let trimmed = path_or_name.trim().trim_end_matches(" (deleted)");
+    let name = trimmed
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(trimmed)
+        .to_ascii_lowercase();
+    let stem = name.strip_suffix(".exe").unwrap_or(&name);
+    matches!(stem, "voicebox-server" | "voicebox-server-cuda" | "voicebox-server-rocm")
+}
+
+/// Executable path (or image name on Windows) of a running process.
+fn process_executable(pid: u32) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_link(format!("/proc/{}/exe", pid))
+            .ok()
+            .map(|p| p.to_string_lossy().into_owned())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let output = std::process::Command::new("ps")
+            .args(["-p", &pid.to_string(), "-o", "comm="])
+            .output()
+            .ok()?;
+        let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        (!path.is_empty()).then_some(path)
+    }
+    #[cfg(windows)]
+    {
+        let output = std::process::Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {}", pid), "/FO", "CSV", "/NH"])
+            .output()
+            .ok()?;
+        let line = String::from_utf8_lossy(&output.stdout).lines().next()?.to_string();
+        let image = line.split(',').next()?.trim_matches('"').to_string();
+        (!image.is_empty()).then_some(image)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    {
+        let _ = pid;
+        None
+    }
+}
+
+/// Whether `pid` is one of our server sidecars, so it is safe to force-stop
+/// when it runs another version. A process that merely has "voicebox" in its
+/// name (a source checkout run as `voicebox-dev`, a wrapper script) is left
+/// alone and treated like any external server.
+fn is_voicebox_sidecar(pid: u32) -> bool {
+    process_executable(pid).is_some_and(|exe| is_sidecar_executable(&exe))
 }
 
 /// Read the version a running Voicebox server reports at `GET /`.
@@ -376,6 +437,13 @@ async fn start_server(
                                 *state.server_pid.lock().unwrap() = Some(pid);
                                 return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                             }
+                            if !is_voicebox_sidecar(pid) {
+                                println!(
+                                    "Server on port {} (PID: {}, CMD: {}) is v{} but not a Voicebox sidecar; reusing it as an external server",
+                                    SERVER_PORT, pid, command, server_version.unwrap_or_default()
+                                );
+                                return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                            }
                             println!(
                                 "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
                                 SERVER_PORT, pid, server_version.unwrap_or_default(), app_version
@@ -387,7 +455,7 @@ async fn start_server(
                         // Process name doesn't contain "voicebox" — could be an external
                         // Python/uvicorn/Docker server. Verify via HTTP health check.
                         println!("Port {} in use by '{}' (PID: {}), checking if it's a Voicebox server...", SERVER_PORT, command, pid_str);
-                        if check_health(SERVER_PORT) {
+                        if check_health(SERVER_PORT).await {
                             println!("Health check passed — reusing external server on port {}", SERVER_PORT);
                             return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                         }
@@ -418,6 +486,13 @@ async fn start_server(
                     *state.server_pid.lock().unwrap() = Some(pid);
                     return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                 }
+                if !is_voicebox_sidecar(pid) {
+                    println!(
+                        "Server on port {} (PID: {}) is v{} but not a Voicebox sidecar; reusing it as an external server",
+                        SERVER_PORT, pid, server_version.unwrap_or_default()
+                    );
+                    return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                }
                 println!(
                     "Existing voicebox-server on port {} (PID: {}) is v{}, app is v{}; replacing it",
                     SERVER_PORT, pid, server_version.unwrap_or_default(), app_version
@@ -427,7 +502,7 @@ async fn start_server(
                 // Process name doesn't match — could be an external Python/Docker server.
                 // Verify via HTTP health check before giving up.
                 println!("Port {} in use by unknown process, checking if it's a Voicebox server...", SERVER_PORT);
-                if check_health(SERVER_PORT) {
+                if check_health(SERVER_PORT).await {
                     println!("Health check passed — reusing external server on port {}", SERVER_PORT);
                     return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
                 }
@@ -947,14 +1022,16 @@ async fn stop_server(state: State<'_, ServerState>) -> Result<(), String> {
             // Send graceful shutdown via HTTP — the server's parent-pid watchdog
             // will also handle cleanup if this app process exits.
             println!("Sending graceful shutdown via HTTP...");
-            let client = reqwest::blocking::Client::builder()
+            if let Ok(client) = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(2))
+                .no_proxy()
                 .build()
-                .unwrap();
-
-            let _ = client
-                .post(&format!("http://127.0.0.1:{}/shutdown", SERVER_PORT))
-                .send();
+            {
+                let _ = client
+                    .post(format!("http://127.0.0.1:{}/shutdown", SERVER_PORT))
+                    .send()
+                    .await;
+            }
 
             println!("Shutdown request sent (server watchdog will handle cleanup)");
         }
@@ -1969,6 +2046,64 @@ mod tests {
         assert!(!running_server_matches_app("0.7.1", Some("0.8.0")));
         assert!(running_server_matches_app("0.7.1", None));
         assert!(running_server_matches_app("", Some("0.7.0")));
+    }
+
+    #[test]
+    fn only_shipped_sidecars_count_as_ours() {
+        for ours in [
+            "/Applications/Voicebox.app/Contents/MacOS/voicebox-server",
+            "/home/me/.local/share/sh.voicebox.app/backends/cuda/voicebox-server-cuda",
+            "/home/me/.local/share/sh.voicebox.app/backends/rocm/voicebox-server-rocm (deleted)",
+            "/usr/bin/voicebox-server (deleted)",
+            "voicebox-server.exe",
+            "C:\\Users\\me\\AppData\\Roaming\\sh.voicebox.app\\backends\\cuda\\voicebox-server-cuda.exe",
+        ] {
+            assert!(is_sidecar_executable(ours), "{ours:?}");
+        }
+        for theirs in [
+            "/usr/bin/python3.12",
+            "/home/me/bin/voicebox-dev",
+            "/opt/voicebox/voicebox",
+            "voicebox-server-old.exe",
+            "",
+        ] {
+            assert!(!is_sidecar_executable(theirs), "{theirs:?}");
+        }
+    }
+
+    #[test]
+    fn health_body_must_match_the_voicebox_schema() {
+        assert!(is_voicebox_health(&serde_json::json!({
+            "status": "healthy", "model_loaded": false, "gpu_available": true
+        })));
+        assert!(!is_voicebox_health(&serde_json::json!({ "status": "healthy" })));
+        assert!(!is_voicebox_health(&serde_json::json!({
+            "status": "ok", "model_loaded": false, "gpu_available": true
+        })));
+    }
+
+    #[tokio::test]
+    async fn check_health_runs_inside_the_async_runtime() {
+        use std::io::{Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 1024];
+            let n = stream.read(&mut buf).unwrap();
+            assert!(String::from_utf8_lossy(&buf[..n]).starts_with("GET /health HTTP/1.1"));
+            let body = r#"{"status":"healthy","model_loaded":false,"gpu_available":false}"#;
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+        });
+        assert!(check_health(port).await);
+        server.join().unwrap();
     }
 
     #[test]
