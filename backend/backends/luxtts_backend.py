@@ -28,6 +28,23 @@ logger = logging.getLogger(__name__)
 LUXTTS_HF_REPO = "YatharthS/LuxTTS"
 
 
+def _prompt_on_device(voice_prompt: dict, device: str) -> dict:
+    """Move a voice prompt's tensors onto the model's device.
+
+    The prompt cache is keyed on the reference audio only, so a prompt encoded
+    while LuxTTS ran on one device comes back from disk on that device after
+    the model reloads on another (GPU self-test fallback, device setting,
+    a newly installed CUDA backend). LuxTTS reads the dict positionally, so
+    key order is preserved.
+    """
+    import torch
+
+    return {
+        key: value.to(device) if isinstance(value, torch.Tensor) else value
+        for key, value in voice_prompt.items()
+    }
+
+
 class LuxTTSBackend:
     """LuxTTS backend for zero-shot voice cloning."""
 
@@ -175,7 +192,7 @@ class LuxTTSBackend:
                 try:
                     wav = self.model.generate_speech(
                         text=text,
-                        encode_dict=voice_prompt,
+                        encode_dict=_prompt_on_device(voice_prompt, self.device),
                         num_steps=4,
                         guidance_scale=3.0,
                         t_shift=0.5,
