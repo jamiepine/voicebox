@@ -276,8 +276,8 @@ export function FloatingGenerateBox({
           const sessionSize = useUIStore.getState().selectedModelSize;
           const currentSize = form.getValues('modelSize');
           const nextSize =
-            currentSize && currentSize !== outgoingPin.size
-              ? currentSize
+            currentSize === '0.6B' && outgoingPin.size !== '0.6B'
+              ? '0.6B'
               : sessionSize === '0.6B'
                 ? '0.6B'
                 : '1.7B';
