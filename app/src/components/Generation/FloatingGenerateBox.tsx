@@ -234,7 +234,9 @@ export function FloatingGenerateBox({
           selectedProfile.default_model_size,
           selectedProfile.voice_type,
         ].join('|')
-      : '';
+      : selectedProfileId
+        ? appliedDefaultsKeyRef.current
+        : '';
     if (defaultsKey !== appliedDefaultsKeyRef.current) {
       appliedDefaultsKeyRef.current = defaultsKey;
       if (selectedProfile?.language) {
@@ -319,7 +321,7 @@ export function FloatingGenerateBox({
     if (selectedProfile && !selectedProfile.personality?.trim()) {
       form.setValue('personality', false);
     }
-  }, [selectedProfile, effectPresets, form]);
+  }, [selectedProfile, selectedProfileId, effectPresets, form]);
 
   // Auto-resize textarea based on content (only when expanded)
   useEffect(() => {
