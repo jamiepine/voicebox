@@ -881,6 +881,7 @@ export function FloatingGenerateBox({
                       form={form}
                       compact
                       selectedProfile={selectedProfile}
+                      suspendAutoSize={profileLoading}
                       onManualSelect={() => {
                         appliedPinRef.current = null;
                       }}
