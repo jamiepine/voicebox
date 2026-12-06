@@ -350,15 +350,17 @@ def _probe_cuda(result: SelfTestResult) -> None:
         )
 
     if not rocm:
+        from ..utils.platform_detect import cuda_arch_supported
+
         major, minor = torch.cuda.get_device_capability(0)
         result.details["compute_capability"] = f"{major}.{minor}"
         try:
-            arch_list = list(torch.cuda._get_arch_list() or [])
+            arch_list = list(torch.cuda.get_arch_list() or [])
         except Exception:
             arch_list = []
         result.details["arch_list"] = arch_list
         sm_archs = sorted(int(a[3:]) for a in arch_list if a.startswith("sm_") and a[3:].isdigit())
-        if arch_list and f"sm_{major}{minor}" not in arch_list and f"compute_{major}{minor}" not in arch_list:
+        if not cuda_arch_supported(major, minor, arch_list):
             cc = major * 10 + minor
             if sm_archs and cc < sm_archs[0]:
                 fix = (

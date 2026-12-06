@@ -211,23 +211,20 @@ def check_cuda_compatibility() -> tuple[bool, str | None]:
     device_name = torch.cuda.get_device_name(0)
     sm_tag = f"sm_{major}{minor}"
 
-    # torch.cuda._get_arch_list() returns the SM architectures this build
-    # was compiled for (e.g. ["sm_50", "sm_60", ..., "sm_90"]).
+    from ..utils.platform_detect import cuda_arch_supported
+
     try:
-        arch_list = torch.cuda._get_arch_list()
-        if arch_list:
-            # Check for both sm_XX and compute_XX (JIT-compiled) entries
-            compute_tag = f"compute_{major}{minor}"
-            if sm_tag not in arch_list and compute_tag not in arch_list:
-                return False, (
-                    f"{device_name} (compute capability {capability} / {sm_tag}) "
-                    f"is not supported by this PyTorch build. "
-                    f"Supported architectures: {', '.join(arch_list)}. "
-                    f"Install PyTorch nightly (cu128) for newer GPU support: "
-                    f"pip install torch --index-url https://download.pytorch.org/whl/nightly/cu128"
-                )
-    except AttributeError:
-        pass
+        arch_list = list(torch.cuda.get_arch_list() or [])
+    except Exception:
+        arch_list = []
+    if not cuda_arch_supported(major, minor, arch_list):
+        return False, (
+            f"{device_name} (compute capability {capability} / {sm_tag}) "
+            f"is not supported by this PyTorch build. "
+            f"Supported architectures: {', '.join(arch_list)}. "
+            f"Install PyTorch nightly (cu128) for newer GPU support: "
+            f"pip install torch --index-url https://download.pytorch.org/whl/nightly/cu128"
+        )
 
     return True, None
 
