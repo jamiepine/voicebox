@@ -313,13 +313,13 @@ def _check_rocm_arch(gcn_arch: str, result: SelfTestResult) -> None:
     arch = gcn_arch.split(":")[0]
     if arch.startswith("gfx101"):
         reason = (
-            f"AMD RX 5000-series GPUs ({arch}, RDNA 1) aren't supported by the ROCm backend "
+            f"AMD RX 5000-series GPUs ({gcn_arch}, RDNA 1) aren't supported by the ROCm backend "
             f"(built for {', '.join(arch_list)})."
         )
     else:
         reason = f"GPU architecture {gcn_arch} isn't supported by this ROCm build (built for {', '.join(arch_list)})."
-        if _rocm_arch_covered(arch, arch_list):
-            reason += " The build has kernels for this GPU only in another XNACK/SRAMECC mode."
+    if _rocm_arch_covered(arch, arch_list):
+        reason += " The build has kernels for this GPU only in another XNACK/SRAMECC mode."
     # ROCR_VISIBLE_DEVICES also hides the GPU from rocminfo, so the startup
     # HSA override is then chosen for the remaining GPU alone.
     visible_var = "HIP_VISIBLE_DEVICES" if platform.system() == "Windows" else "ROCR_VISIBLE_DEVICES"

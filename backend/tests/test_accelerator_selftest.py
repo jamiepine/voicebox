@@ -228,6 +228,7 @@ def test_matching_or_unknown_generic_target_runs_the_probe(monkeypatch, gcn_arch
     [
         ("gfx90a:sramecc+:xnack+", ("gfx90a:xnack-",)),
         ("gfx942:sramecc-:xnack-", ("gfx942:sramecc+", "gfx9-4-generic:sramecc+")),
+        ("gfx1010:xnack+", ("gfx1010:xnack-",)),
     ],
 )
 def test_target_built_for_another_feature_mode_is_not_coverage(monkeypatch, gcn_arch, arch_list):
