@@ -167,6 +167,7 @@ interface EngineModelSelectorProps {
   compact?: boolean;
   selectedProfile?: VoiceProfileResponse | null;
   onManualSelect?: () => void;
+  suspendAutoSize?: boolean;
 }
 
 export function EngineModelSelector({
@@ -174,6 +175,7 @@ export function EngineModelSelector({
   compact,
   selectedProfile,
   onManualSelect,
+  suspendAutoSize,
 }: EngineModelSelectorProps) {
   const { t } = useTranslation();
   const engine = form.watch('engine') || 'qwen';
@@ -203,22 +205,32 @@ export function EngineModelSelector({
 
   // On a small GPU, keep Qwen on 0.6B unless the user picked 1.7B this session.
   useEffect(() => {
-    if (smallGpuVramMb === null || chosenModelSize === '1.7B' || profilePinsSize) return;
+    if (suspendAutoSize || smallGpuVramMb === null || chosenModelSize === '1.7B' || profilePinsSize)
+      return;
     if (onDefaultQwenSize) {
       form.setValue('modelSize', '0.6B');
     }
-  }, [smallGpuVramMb, chosenModelSize, profilePinsSize, onDefaultQwenSize, form]);
+  }, [suspendAutoSize, smallGpuVramMb, chosenModelSize, profilePinsSize, onDefaultQwenSize, form]);
 
   // With no size pinned or picked, don't start a 1.7B download when the 0.6B
   // variant of the same engine is already on disk.
   useEffect(() => {
-    if (!onDefaultQwenSize || chosenModelSize === '1.7B' || profilePinsSize) return;
+    if (suspendAutoSize || !onDefaultQwenSize || chosenModelSize === '1.7B' || profilePinsSize)
+      return;
     const large = modelsByName.get(ttsModelName(engine, '1.7B'));
     const small = modelsByName.get(ttsModelName(engine, '0.6B'));
     if (large && small && !large.downloaded && small.downloaded) {
       form.setValue('modelSize', '0.6B');
     }
-  }, [onDefaultQwenSize, chosenModelSize, profilePinsSize, engine, modelsByName, form]);
+  }, [
+    suspendAutoSize,
+    onDefaultQwenSize,
+    chosenModelSize,
+    profilePinsSize,
+    engine,
+    modelsByName,
+    form,
+  ]);
 
   function handleSelect(value: string) {
     onManualSelect?.();
