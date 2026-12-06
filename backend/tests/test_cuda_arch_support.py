@@ -121,7 +121,7 @@ def test_startup_check_flags_an_unsupported_gpu(monkeypatch: pytest.MonkeyPatch)
 
     assert compatible is False
     assert "sm_120" in warning
-    assert "runs on CPU" in warning
+    assert "CUDA can't use this GPU" in warning
     assert "older than every" not in warning
     assert "pip install" not in warning
 
