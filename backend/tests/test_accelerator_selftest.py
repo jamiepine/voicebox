@@ -237,7 +237,8 @@ def test_target_built_for_another_feature_mode_is_not_coverage(monkeypatch, gcn_
 
     assert torch.probe_calls == []
     assert report["reason_code"] == "unsupported_arch"
-    assert gcn_arch.split(":")[0] in report["reason"]
+    assert gcn_arch in report["reason"]
+    assert "another XNACK/SRAMECC mode" in report["reason"]
 
 
 def test_no_rocm_driver_reports_rocm(monkeypatch):
