@@ -239,6 +239,49 @@ def _detect_candidates() -> list[SelfTestResult]:
 # -- probes ------------------------------------------------------------------
 
 
+# Device ISAs each LLVM generic target runs on (AMDGPUUsage, "Generic Processor
+# Versions"). A build that ships only gfx11-generic has kernels for RDNA 3 but
+# none for an RDNA 1 card.
+_ROCM_GENERIC_TARGETS = {
+    "gfx9-generic": {"gfx900", "gfx902", "gfx904", "gfx906", "gfx909", "gfx90c"},
+    "gfx9-4-generic": {"gfx942", "gfx950"},
+    "gfx10-1-generic": {"gfx1010", "gfx1011", "gfx1012", "gfx1013"},
+    "gfx10-3-generic": {"gfx1030", "gfx1031", "gfx1032", "gfx1033", "gfx1034", "gfx1035", "gfx1036"},
+    "gfx11-generic": {
+        "gfx1100",
+        "gfx1101",
+        "gfx1102",
+        "gfx1103",
+        "gfx1150",
+        "gfx1151",
+        "gfx1152",
+        "gfx1153",
+        "gfx1154",
+    },
+    "gfx11-7-generic": {"gfx1170", "gfx1171", "gfx1172"},
+    "gfx12-generic": {"gfx1200", "gfx1201"},
+    "gfx12-5-generic": {"gfx1250", "gfx1251"},
+    "gfx13-generic": {"gfx1310"},
+}
+
+
+def _rocm_arch_covered(arch: str, arch_list: list[str]) -> bool:
+    """Whether a build compiled for ``arch_list`` has kernels that run on ``arch``.
+
+    A generic target this table doesn't know yet is given the benefit of the
+    doubt, so a newer ROCm build never sends a GPU it supports to CPU.
+    """
+    for target in arch_list:
+        name = target.split(":")[0]
+        if name == arch:
+            return True
+        if name.endswith("-generic"):
+            covered = _ROCM_GENERIC_TARGETS.get(name)
+            if covered is None or arch in covered:
+                return True
+    return False
+
+
 def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
     """Fail before any kernel launch when the ROCm build has no kernels for ``arch``.
 
@@ -254,7 +297,7 @@ def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
     except Exception:
         arch_list = []
     result.details["arch_list"] = arch_list
-    if not arch_list or arch in arch_list or any("generic" in a for a in arch_list):
+    if not arch_list or _rocm_arch_covered(arch, arch_list):
         return
     if arch.startswith("gfx101"):
         reason = (
