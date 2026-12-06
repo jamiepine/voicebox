@@ -218,7 +218,7 @@ export function FloatingGenerateBox({
     | 'qwen_custom_voice'
     | 'qwen_voice_design'
     | 'omnivoice';
-  const pinnedProfileRef = useRef(false);
+  const appliedPinRef = useRef<{ engine: string; size: string } | null>(null);
   useEffect(() => {
     if (selectedProfile?.language) {
       form.setValue('language', selectedProfile.language as LanguageCode);
@@ -247,20 +247,31 @@ export function FloatingGenerateBox({
         form.setValue('engine', 'qwen');
       }
     }
-    if (pinApplied) {
-      pinnedProfileRef.current = true;
-    } else if (pinnedProfileRef.current) {
-      pinnedProfileRef.current = false;
-      const activeEngine = form.getValues('engine');
-      if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
-        form.setValue(
-          'modelSize',
-          (useUIStore.getState().selectedModelSize ?? '1.7B') as GenerationFormValues['modelSize'],
-        );
-      } else if (activeEngine === 'tada') {
-        applyEngineSelection(form, form.getValues('language') === 'en' ? 'tada:1B' : 'tada:3B');
-      } else {
-        form.setValue('modelSize', undefined as unknown as GenerationFormValues['modelSize']);
+    if (pinApplied && engine && pinnedSize) {
+      appliedPinRef.current = { engine, size: pinnedSize };
+    } else if (appliedPinRef.current && selectedProfile) {
+      const applied = appliedPinRef.current;
+      appliedPinRef.current = null;
+      const stillPinned =
+        form.getValues('engine') === applied.engine && form.getValues('modelSize') === applied.size;
+      if (stillPinned) {
+        const activeEngine = form.getValues('engine');
+        if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
+          form.setValue(
+            'modelSize',
+            (useUIStore.getState().selectedModelSize ??
+              '1.7B') as GenerationFormValues['modelSize'],
+          );
+        } else if (activeEngine === 'tada') {
+          applyEngineSelection(
+            form,
+            (selectedProfile.language ?? form.getValues('language')) === 'en'
+              ? 'tada:1B'
+              : 'tada:3B',
+          );
+        } else {
+          form.setValue('modelSize', undefined as unknown as GenerationFormValues['modelSize']);
+        }
       }
     }
     // Pre-fill effects from profile defaults
