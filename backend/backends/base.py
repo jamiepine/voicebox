@@ -218,12 +218,14 @@ def check_cuda_compatibility() -> tuple[bool, str | None]:
     except Exception:
         arch_list = []
     if not cuda_arch_supported(major, minor, arch_list):
+        sm_archs = sorted(int(a[3:]) for a in arch_list if a.startswith("sm_") and a[3:].isdigit())
+        if sm_archs and major * 10 + minor < sm_archs[0]:
+            fix = "This GPU is older than every architecture in this build, so Voicebox runs on CPU."
+        else:
+            fix = "Update the CUDA backend in Settings → GPU to get a build with kernels for this GPU."
         return False, (
             f"{device_name} (compute capability {capability} / {sm_tag}) "
-            f"is not supported by this PyTorch build. "
-            f"Supported architectures: {', '.join(arch_list)}. "
-            f"Install PyTorch nightly (cu128) for newer GPU support: "
-            f"pip install torch --index-url https://download.pytorch.org/whl/nightly/cu128"
+            f"is not supported by this PyTorch build (built for {', '.join(arch_list)}). {fix}"
         )
 
     return True, None

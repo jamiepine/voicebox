@@ -151,8 +151,8 @@ def cuda_arch_supported(major: int, minor: int, arch_list: list[str]) -> bool:
     ``arch_list`` is ``torch.cuda.get_arch_list()``. A GPU is covered by
     SASS for its own major version at an equal or lower minor (``sm_80`` runs
     on 8.6), or by PTX for any equal or lower capability (``compute_90`` is
-    JIT-compiled on 12.0). Arch-specific entries (``sm_90a``) run only on
-    their exact capability. An empty list can't be judged and counts as
+    JIT-compiled on 12.0). Arch-specific entries (``sm_90a``, ``compute_90a``)
+    run only on their exact capability. An empty list can't be judged and counts as
     supported.
     """
     if not arch_list:
@@ -164,7 +164,7 @@ def cuda_arch_supported(major: int, minor: int, arch_list: list[str]) -> bool:
             continue
         kind, number, suffix = match.group(1), int(match.group(2)), match.group(3)
         if suffix:
-            if kind == "sm" and number == capability:
+            if number == capability:
                 return True
         elif kind == "sm":
             if number // 10 == major and number <= capability:

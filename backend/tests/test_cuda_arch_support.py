@@ -34,14 +34,15 @@ CU128_ARCHS = ["sm_75", "sm_80", "sm_86", "sm_90", "sm_100", "sm_120", "compute_
         ((9, 0), ["sm_90a"], True),
         ((10, 0), ["sm_90a"], False),  # arch-specific SASS doesn't carry forward
         ((10, 0), ["compute_90a"], False),
+        ((9, 0), ["sm_80", "compute_90a"], True),  # arch-specific PTX on its own GPU
         ((8, 6), [], True),  # nothing to judge
     ],
 )
-def test_cuda_arch_supported(capability, arch_list, supported):
+def test_cuda_arch_supported(capability: tuple[int, int], arch_list: list[str], supported: bool) -> None:
     assert cuda_arch_supported(*capability, arch_list) is supported
 
 
-def fake_torch(capability, arch_list):
+def fake_torch(capability: tuple[int, int], arch_list: list[str]) -> types.SimpleNamespace:
     """A torch stand-in exposing only the public arch getter, like torch 2.x."""
     cuda = types.SimpleNamespace(
         is_available=lambda: True,
@@ -81,7 +82,7 @@ def fake_torch(capability, arch_list):
 
 
 @pytest.fixture(autouse=True)
-def clean_state(monkeypatch):
+def clean_state(monkeypatch: pytest.MonkeyPatch):
     accelerator.reset()
     for var in ("VOICEBOX_FORCE_CPU", "VOICEBOX_DEVICE", "VOICEBOX_BACKEND_VARIANT"):
         monkeypatch.delenv(var, raising=False)
@@ -92,7 +93,7 @@ def clean_state(monkeypatch):
     accelerator.reset()
 
 
-def test_self_test_flags_an_unsupported_gpu_through_the_public_getter(monkeypatch):
+def test_self_test_flags_an_unsupported_gpu_through_the_public_getter(monkeypatch: pytest.MonkeyPatch) -> None:
     torch = fake_torch((6, 1), CU128_ARCHS)
     monkeypatch.setitem(sys.modules, "torch", torch)
     report = accelerator.run_self_test()
@@ -103,7 +104,7 @@ def test_self_test_flags_an_unsupported_gpu_through_the_public_getter(monkeypatc
     assert torch.probe_calls == []
 
 
-def test_self_test_runs_a_gpu_covered_only_by_ptx(monkeypatch):
+def test_self_test_runs_a_gpu_covered_only_by_ptx(monkeypatch: pytest.MonkeyPatch) -> None:
     torch = fake_torch((12, 1), ["sm_80", "sm_90", "compute_90"])
     monkeypatch.setitem(sys.modules, "torch", torch)
     report = accelerator.run_self_test()
@@ -112,7 +113,7 @@ def test_self_test_runs_a_gpu_covered_only_by_ptx(monkeypatch):
     assert torch.probe_calls == ["cuda"]
 
 
-def test_startup_check_flags_an_unsupported_gpu(monkeypatch):
+def test_startup_check_flags_an_unsupported_gpu(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.backends.base import check_cuda_compatibility
 
     monkeypatch.setitem(sys.modules, "torch", fake_torch((12, 0), ["sm_80", "sm_86", "sm_90"]))
@@ -120,9 +121,11 @@ def test_startup_check_flags_an_unsupported_gpu(monkeypatch):
 
     assert compatible is False
     assert "sm_120" in warning
+    assert "Settings → GPU" in warning
+    assert "pip install" not in warning
 
 
-def test_startup_check_accepts_a_gpu_covered_only_by_ptx(monkeypatch):
+def test_startup_check_accepts_a_gpu_covered_only_by_ptx(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.backends.base import check_cuda_compatibility
 
     monkeypatch.setitem(sys.modules, "torch", fake_torch((12, 0), ["sm_80", "sm_90", "compute_90"]))
