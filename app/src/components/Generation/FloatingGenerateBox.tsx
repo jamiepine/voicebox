@@ -68,6 +68,7 @@ export function FloatingGenerateBox({
   const setSelectedProfileId = useUIStore((state) => state.setSelectedProfileId);
   const setSelectedEngine = useUIStore((state) => state.setSelectedEngine);
   const { data: selectedProfile } = useProfile(selectedProfileId || '');
+  const profileLoading = !!selectedProfileId && !selectedProfile;
   const { data: profiles } = useProfiles();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isInstructExpanded, setIsInstructExpanded] = useState(false);
@@ -223,6 +224,11 @@ export function FloatingGenerateBox({
     if (selectedProfile?.language) {
       form.setValue('language', selectedProfile.language as LanguageCode);
     }
+    const outgoingPin = selectedProfile ? appliedPinRef.current : null;
+    const outgoingOwnsSelection =
+      !!outgoingPin &&
+      form.getValues('engine') === outgoingPin.engine &&
+      form.getValues('modelSize') === outgoingPin.size;
     // Auto-switch engine to match the profile
     const engine = selectedProfile?.default_engine ?? selectedProfile?.preset_engine;
     const pinnedSize = selectedProfile?.default_model_size;
@@ -249,12 +255,9 @@ export function FloatingGenerateBox({
     }
     if (pinApplied && engine && pinnedSize) {
       appliedPinRef.current = { engine, size: pinnedSize };
-    } else if (appliedPinRef.current && selectedProfile) {
-      const applied = appliedPinRef.current;
+    } else if (outgoingPin) {
       appliedPinRef.current = null;
-      const stillPinned =
-        form.getValues('engine') === applied.engine && form.getValues('modelSize') === applied.size;
-      if (stillPinned) {
+      if (outgoingOwnsSelection) {
         const activeEngine = form.getValues('engine');
         if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
           form.setValue(
@@ -265,7 +268,7 @@ export function FloatingGenerateBox({
         } else if (activeEngine === 'tada') {
           applyEngineSelection(
             form,
-            (selectedProfile.language ?? form.getValues('language')) === 'en'
+            (selectedProfile?.language ?? form.getValues('language')) === 'en'
               ? 'tada:1B'
               : 'tada:3B',
           );
@@ -395,11 +398,12 @@ export function FloatingGenerateBox({
             : t('generation.button.generate');
 
   async function onSubmit(data: Parameters<typeof handleSubmit>[0]) {
-    if (profileUnsupported || speechBlocked) return;
+    if (profileUnsupported || speechBlocked || profileLoading) return;
     await handleSubmit(data, selectedProfileId);
   }
 
-  const submitEnabled = !isPending && !!selectedProfileId && !profileUnsupported && !speechBlocked;
+  const submitEnabled =
+    !isPending && !!selectedProfileId && !profileUnsupported && !speechBlocked && !profileLoading;
   const showGenerateHint = submitEnabled && isExpanded;
   const generateHint = shortcutHint(SHORTCUTS.generate);
   const generateKeyShortcut = isMacPlatform() ? 'Meta+Enter' : 'Control+Enter';
@@ -699,7 +703,13 @@ export function FloatingGenerateBox({
                 <div className="group relative">
                   <Button
                     type="submit"
-                    disabled={isPending || !selectedProfileId || profileUnsupported || speechBlocked}
+                    disabled={
+                      isPending ||
+                      !selectedProfileId ||
+                      profileUnsupported ||
+                      speechBlocked ||
+                      profileLoading
+                    }
                     className={cn(
                       'h-10 rounded-full bg-accent hover:bg-accent/90 hover:scale-105 text-accent-foreground shadow-lg hover:shadow-accent/50 transition-all duration-200',
                       showGenerateHint ? 'gap-2 px-3.5' : 'w-10',
