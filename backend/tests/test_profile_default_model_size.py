@@ -119,3 +119,24 @@ def test_openai_compat_alias_uses_pinned_size():
     assert resolve_model("qwen-tts-1.7B", pinned) == ("qwen", "1.7B")
     # A pin for another engine doesn't leak into a bare engine name.
     assert resolve_model("tada", pinned) == ("tada", "1B")
+
+
+@pytest.mark.asyncio
+async def test_update_distinguishes_omitted_size_from_explicit_null(db_session):
+    created = await profiles.create_profile(
+        VoiceProfileCreate(name="Null", language="en", default_engine="qwen", default_model_size="0.6B"),
+        db_session,
+    )
+    kept = await profiles.update_profile(
+        created.id,
+        VoiceProfileCreate(name="Null", language="en"),
+        db_session,
+    )
+    assert kept.default_model_size == "0.6B"
+
+    cleared = await profiles.update_profile(
+        created.id,
+        VoiceProfileCreate(name="Null", language="en", default_model_size=None),
+        db_session,
+    )
+    assert cleared.default_model_size is None

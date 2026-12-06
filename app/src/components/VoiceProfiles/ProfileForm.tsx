@@ -101,7 +101,7 @@ const ENGINE_MODEL_VARIANTS: Record<string, ReadonlyArray<{ value: string; label
   ],
   tada: [
     { value: '1B', label: 'TADA 1B' },
-    { value: '3B', label: 'TADA 3B Multilingual' },
+    { value: '3B', label: 'TADA 3B' },
   ],
 };
 
@@ -437,6 +437,8 @@ export function ProfileForm() {
       setSampleMode('record');
       setAvatarPreview(null);
       setDesignPrompt('');
+      setDefaultEngine('');
+      setDefaultModelSize('');
     }
   }, [editingProfile, profileFormDraft, open, form]);
 
@@ -869,6 +871,8 @@ export function ProfileForm() {
       setProfileFormDraft(null);
       form.reset();
       setDesignPrompt('');
+      setDefaultEngine('');
+      setDefaultModelSize('');
       setEditingProfileId(null);
       setOpen(false);
     } catch (error) {
