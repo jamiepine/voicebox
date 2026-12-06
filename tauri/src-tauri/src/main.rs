@@ -177,24 +177,59 @@ fn find_voicebox_pid_on_port(port: u16) -> Option<u32> {
 /// `reqwest::blocking` panics when it is used on a Tokio runtime thread.
 #[allow(dead_code)] // Used in platform-specific cfg blocks
 async fn check_health(port: u16) -> bool {
+    matches!(probe_health(port).await, HealthProbe::Voicebox)
+}
+
+/// What answered on a port's `/health`.
+#[derive(Debug, PartialEq)]
+enum HealthProbe {
+    /// A Voicebox server ready to reuse.
+    Voicebox,
+    /// An HTTP service that isn't Voicebox; waiting won't change that.
+    NotVoicebox,
+    /// No HTTP answer yet (refused, reset, timed out, or a 5xx): possibly a
+    /// Voicebox server that is still starting.
+    NoAnswer,
+}
+
+async fn probe_health(port: u16) -> HealthProbe {
     let Ok(client) = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(3))
         .no_proxy()
         .build()
     else {
-        return false;
+        return HealthProbe::NoAnswer;
     };
-    let Ok(resp) = client.get(format!("http://127.0.0.1:{}/health", port)).send().await else {
-        return false;
+    let Ok(resp) = client
+        .get(format!("http://127.0.0.1:{}/health", port))
+        .send()
+        .await
+    else {
+        return HealthProbe::NoAnswer;
     };
+    if resp.status().is_server_error() {
+        return HealthProbe::NoAnswer;
+    }
     if !resp.status().is_success() {
-        return false;
+        return HealthProbe::NotVoicebox;
     }
-    // Parse as JSON and validate Voicebox-specific fields
-    match resp.json::<serde_json::Value>().await {
-        Ok(body) => is_voicebox_health(&body),
-        Err(_) => false,
+    let Ok(bytes) = resp.bytes().await else {
+        return HealthProbe::NoAnswer;
+    };
+    match serde_json::from_slice::<serde_json::Value>(&bytes) {
+        Ok(body) if is_voicebox_health(&body) => HealthProbe::Voicebox,
+        _ => HealthProbe::NotVoicebox,
     }
+}
+
+/// The error for a port held by a listener that hasn't answered `/health`.
+/// It keeps "already in use" but not "by another application", so the app
+/// keeps polling instead of failing fast.
+fn port_not_answering_error(port: u16) -> String {
+    format!(
+        "Port {} is already in use, but the server on it isn't answering /health yet.",
+        port
+    )
 }
 
 fn is_voicebox_health(body: &serde_json::Value) -> bool {
@@ -301,14 +336,18 @@ async fn reuse_external_server(
     pid: u32,
     server_version: Option<&str>,
 ) -> Result<String, String> {
-    if check_health(port).await {
-        println!(
-            "Server on port {} (PID: {}) is v{} and not a Voicebox sidecar; reusing it as an external server",
-            port,
-            pid,
-            server_version.unwrap_or_default()
-        );
-        return Ok(format!("http://127.0.0.1:{}", port));
+    match probe_health(port).await {
+        HealthProbe::Voicebox => {
+            println!(
+                "Server on port {} (PID: {}) is v{} and not a Voicebox sidecar; reusing it as an external server",
+                port,
+                pid,
+                server_version.unwrap_or_default()
+            );
+            return Ok(format!("http://127.0.0.1:{}", port));
+        }
+        HealthProbe::NoAnswer => return Err(port_not_answering_error(port)),
+        HealthProbe::NotVoicebox => {}
     }
     Err(format!(
         "Port {} is already in use by another application (PID {}). \
@@ -499,9 +538,13 @@ async fn start_server(
                         // Process name doesn't contain "voicebox" — could be an external
                         // Python/uvicorn/Docker server. Verify via HTTP health check.
                         println!("Port {} in use by '{}' (PID: {}), checking if it's a Voicebox server...", SERVER_PORT, command, pid_str);
-                        if check_health(SERVER_PORT).await {
-                            println!("Health check passed — reusing external server on port {}", SERVER_PORT);
-                            return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                        match probe_health(SERVER_PORT).await {
+                            HealthProbe::Voicebox => {
+                                println!("Health check passed — reusing external server on port {}", SERVER_PORT);
+                                return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                            }
+                            HealthProbe::NoAnswer => return Err(port_not_answering_error(SERVER_PORT)),
+                            HealthProbe::NotVoicebox => {}
                         }
                         println!("Health check failed — port is occupied by a non-Voicebox process");
                         return Err(format!(
@@ -542,9 +585,13 @@ async fn start_server(
                 // Process name doesn't match — could be an external Python/Docker server.
                 // Verify via HTTP health check before giving up.
                 println!("Port {} in use by unknown process, checking if it's a Voicebox server...", SERVER_PORT);
-                if check_health(SERVER_PORT).await {
-                    println!("Health check passed — reusing external server on port {}", SERVER_PORT);
-                    return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                match probe_health(SERVER_PORT).await {
+                    HealthProbe::Voicebox => {
+                        println!("Health check passed — reusing external server on port {}", SERVER_PORT);
+                        return Ok(format!("http://127.0.0.1:{}", SERVER_PORT));
+                    }
+                    HealthProbe::NoAnswer => return Err(port_not_answering_error(SERVER_PORT)),
+                    HealthProbe::NotVoicebox => {}
                 }
                 return Err(format!(
                     "Port {} is already in use by another application. \
@@ -2174,7 +2221,22 @@ mod tests {
             .unwrap();
         });
         let err = reuse_external_server(port, 4242, Some("0.6.0")).await.unwrap_err();
+        assert!(err.contains("already in use by another application"), "{err}");
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn silent_listener_is_not_reported_as_another_application() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            drop(stream);
+        });
+        assert_eq!(probe_health(port).await, HealthProbe::NoAnswer);
+        let err = reuse_external_server(port, 4242, Some("0.6.0")).await.unwrap_err();
         assert!(err.contains("already in use"), "{err}");
+        assert!(!err.contains("in use by another application"), "{err}");
         server.join().unwrap();
     }
 
