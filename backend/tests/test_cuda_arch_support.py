@@ -121,8 +121,19 @@ def test_startup_check_flags_an_unsupported_gpu(monkeypatch: pytest.MonkeyPatch)
 
     assert compatible is False
     assert "sm_120" in warning
-    assert "Settings → GPU" in warning
+    assert "runs on CPU" in warning
+    assert "older than every" not in warning
     assert "pip install" not in warning
+
+
+def test_startup_check_does_not_call_a_gpu_between_targets_old(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.backends.base import check_cuda_compatibility
+
+    monkeypatch.setitem(sys.modules, "torch", fake_torch((10, 0), ["sm_90a", "sm_120"]))
+    compatible, warning = check_cuda_compatibility()
+
+    assert compatible is False
+    assert "older than every" not in warning
 
 
 def test_startup_check_accepts_a_gpu_covered_only_by_ptx(monkeypatch: pytest.MonkeyPatch) -> None:
