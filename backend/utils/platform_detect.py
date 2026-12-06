@@ -142,6 +142,38 @@ def is_amd_rocm_capable() -> bool:
     return False
 
 
+_CUDA_ARCH = re.compile(r"(sm|compute)_(\d+)([a-z]*)")
+
+
+def cuda_arch_supported(major: int, minor: int, arch_list: list[str]) -> bool:
+    """Whether a CUDA build compiled for ``arch_list`` can run on compute capability ``major.minor``.
+
+    ``arch_list`` is ``torch.cuda.get_arch_list()``. A GPU is covered by
+    SASS for its own major version at an equal or lower minor (``sm_80`` runs
+    on 8.6), or by PTX for any equal or lower capability (``compute_90`` is
+    JIT-compiled on 12.0). Arch-specific entries (``sm_90a``) run only on
+    their exact capability. An empty list can't be judged and counts as
+    supported.
+    """
+    if not arch_list:
+        return True
+    capability = major * 10 + minor
+    for entry in arch_list:
+        match = _CUDA_ARCH.fullmatch(entry)
+        if not match:
+            continue
+        kind, number, suffix = match.group(1), int(match.group(2)), match.group(3)
+        if suffix:
+            if kind == "sm" and number == capability:
+                return True
+        elif kind == "sm":
+            if number // 10 == major and number <= capability:
+                return True
+        elif number <= capability:
+            return True
+    return False
+
+
 _GFX_NAME = re.compile(r"\bgfx[0-9a-f]+(?:-[0-9a-z]+)*")
 
 
