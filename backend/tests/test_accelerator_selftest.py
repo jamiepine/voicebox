@@ -185,6 +185,41 @@ def test_supported_rocm_arch_runs_the_probe(monkeypatch):
     assert get_torch_device() == "cuda"
 
 
+def test_rdna1_is_not_covered_by_another_generation_s_generic_target(monkeypatch):
+    # A build with only gfx11-generic has no kernels for gfx1010; any "generic"
+    # entry used to wave every arch through.
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
+    monkeypatch.setattr(accelerator.platform, "system", lambda: "Linux")
+    torch = use_torch(
+        monkeypatch, built_cuda=None, hip="7.2", arch_list=("gfx1100", "gfx11-generic"), gcn_arch="gfx1010:xnack-"
+    )
+    report = accelerator.run_self_test()
+
+    assert torch.probe_calls == []
+    assert report["status"] == "failed"
+    assert report["reason_code"] == "unsupported_arch"
+    assert "RX 5000-series" in report["reason"]
+    assert get_torch_device() == "cpu"
+
+
+@pytest.mark.parametrize(
+    "gcn_arch, arch_list",
+    [
+        ("gfx1010:xnack-", ("gfx1030", "gfx10-1-generic")),
+        ("gfx1151", ("gfx1100", "gfx11-generic")),
+        ("gfx1031", ("gfx10-3-generic:xnack-",)),
+        ("gfx1201", ("gfx1100", "gfx13-9-generic")),
+    ],
+)
+def test_matching_or_unknown_generic_target_runs_the_probe(monkeypatch, gcn_arch, arch_list):
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
+    torch = use_torch(monkeypatch, built_cuda=None, hip="7.2", arch_list=arch_list, gcn_arch=gcn_arch)
+    report = accelerator.run_self_test()
+
+    assert report["status"] == "passed"
+    assert torch.probe_calls == ["cuda"]
+
+
 def test_no_rocm_driver_reports_rocm(monkeypatch):
     monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
     use_torch(monkeypatch, cuda_available=False, built_cuda=None, hip="7.2")
