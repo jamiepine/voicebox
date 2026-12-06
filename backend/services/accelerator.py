@@ -265,14 +265,25 @@ _ROCM_GENERIC_TARGETS = {
 }
 
 
-def _rocm_arch_covered(arch: str, arch_list: list[str]) -> bool:
-    """Whether a build compiled for ``arch_list`` has kernels that run on ``arch``.
+def _target_features(target_id: str) -> tuple[str, dict[str, str]]:
+    """Split a ROCm target id like ``gfx90a:sramecc+:xnack-`` into its ISA and feature modes."""
+    name, *features = target_id.split(":")
+    return name, {f[:-1]: f[-1] for f in features if f[-1:] in ("+", "-")}
 
-    A generic target this table doesn't know yet is given the benefit of the
-    doubt, so a newer ROCm build never sends a GPU it supports to CPU.
+
+def _rocm_arch_covered(device: str, arch_list: list[str]) -> bool:
+    """Whether a build compiled for ``arch_list`` has kernels that run on ``device``.
+
+    ``device`` is the full ``gcnArchName``. A target that sets a feature mode
+    (``xnack-``) only runs on a device in that mode; an unset feature runs on
+    either. A generic target this table doesn't know yet is given the benefit
+    of the doubt, so a newer ROCm build never sends a GPU it supports to CPU.
     """
+    arch, device_features = _target_features(device)
     for target in arch_list:
-        name = target.split(":")[0]
+        name, features = _target_features(target)
+        if any(device_features.get(f, mode) != mode for f, mode in features.items()):
+            continue
         if name == arch:
             return True
         if name.endswith("-generic"):
@@ -282,8 +293,8 @@ def _rocm_arch_covered(arch: str, arch_list: list[str]) -> bool:
     return False
 
 
-def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
-    """Fail before any kernel launch when the ROCm build has no kernels for ``arch``.
+def _check_rocm_arch(gcn_arch: str, result: SelfTestResult) -> None:
+    """Fail before any kernel launch when the ROCm build has no kernels for ``gcn_arch``.
 
     On CUDA a missing arch is a catchable "no kernel image" error. On ROCm the
     first kernel launch can instead page-fault the GPU and abort the whole
@@ -297,8 +308,9 @@ def _check_rocm_arch(arch: str, result: SelfTestResult) -> None:
     except Exception:
         arch_list = []
     result.details["arch_list"] = arch_list
-    if not arch_list or _rocm_arch_covered(arch, arch_list):
+    if not arch_list or _rocm_arch_covered(gcn_arch, arch_list):
         return
+    arch = gcn_arch.split(":")[0]
     if arch.startswith("gfx101"):
         reason = (
             f"AMD RX 5000-series GPUs ({arch}, RDNA 1) aren't supported by the ROCm backend "
@@ -366,7 +378,7 @@ def _probe_cuda(result: SelfTestResult) -> None:
             gcn_arch = None
         if gcn_arch:
             result.details["gcn_arch"] = gcn_arch
-            _check_rocm_arch(gcn_arch.split(":")[0], result)
+            _check_rocm_arch(gcn_arch, result)
 
     try:
         result.details["bf16_supported"] = bool(torch.cuda.is_bf16_supported())

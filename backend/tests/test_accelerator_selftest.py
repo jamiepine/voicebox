@@ -203,12 +203,15 @@ def test_rdna1_is_not_covered_by_another_generation_s_generic_target(monkeypatch
 
 
 @pytest.mark.parametrize(
-    "gcn_arch, arch_list",
+    ("gcn_arch", "arch_list"),
     [
         ("gfx1010:xnack-", ("gfx1030", "gfx10-1-generic")),
         ("gfx1151", ("gfx1100", "gfx11-generic")),
-        ("gfx1031", ("gfx10-3-generic:xnack-",)),
+        ("gfx1031", ("gfx10-3-generic",)),
         ("gfx1201", ("gfx1100", "gfx13-9-generic")),
+        ("gfx90a:sramecc+:xnack-", ("gfx90a:xnack-",)),
+        ("gfx90a:sramecc+:xnack+", ("gfx90a",)),
+        ("gfx906:sramecc-:xnack-", ("gfx9-generic:xnack-",)),
     ],
 )
 def test_matching_or_unknown_generic_target_runs_the_probe(monkeypatch, gcn_arch, arch_list):
@@ -218,6 +221,23 @@ def test_matching_or_unknown_generic_target_runs_the_probe(monkeypatch, gcn_arch
 
     assert report["status"] == "passed"
     assert torch.probe_calls == ["cuda"]
+
+
+@pytest.mark.parametrize(
+    ("gcn_arch", "arch_list"),
+    [
+        ("gfx90a:sramecc+:xnack+", ("gfx90a:xnack-",)),
+        ("gfx942:sramecc-:xnack-", ("gfx942:sramecc+", "gfx9-4-generic:sramecc+")),
+    ],
+)
+def test_target_built_for_another_feature_mode_is_not_coverage(monkeypatch, gcn_arch, arch_list):
+    monkeypatch.setenv("VOICEBOX_BACKEND_VARIANT", "rocm")
+    torch = use_torch(monkeypatch, built_cuda=None, hip="7.2", arch_list=arch_list, gcn_arch=gcn_arch)
+    report = accelerator.run_self_test()
+
+    assert torch.probe_calls == []
+    assert report["reason_code"] == "unsupported_arch"
+    assert gcn_arch.split(":")[0] in report["reason"]
 
 
 def test_no_rocm_driver_reports_rocm(monkeypatch):
