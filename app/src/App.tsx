@@ -43,9 +43,16 @@ function isVoiceboxHealthResponse(health: HealthResponse): boolean {
  * Check whether a startup error indicates the port is occupied by an external
  * server (which we should try to reuse via health-check polling) vs. a real
  * failure (missing sidecar, signing issue, etc.) that should surface immediately.
+ *
+ * "in use by another application" comes from the Tauri side after it has
+ * already health-checked the listener and found it isn't a Voicebox server,
+ * so polling it again could only time out.
  */
 function isPortInUseError(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
+  if (msg.includes('in use by another application')) {
+    return false;
+  }
   return (
     msg.includes('already in use') ||
     msg.includes('port') ||
