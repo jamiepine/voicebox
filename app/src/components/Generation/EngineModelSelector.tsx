@@ -166,9 +166,15 @@ interface EngineModelSelectorProps {
   form: UseFormReturn<GenerationFormValues>;
   compact?: boolean;
   selectedProfile?: VoiceProfileResponse | null;
+  onManualSelect?: () => void;
 }
 
-export function EngineModelSelector({ form, compact, selectedProfile }: EngineModelSelectorProps) {
+export function EngineModelSelector({
+  form,
+  compact,
+  selectedProfile,
+  onManualSelect,
+}: EngineModelSelectorProps) {
   const { t } = useTranslation();
   const engine = form.watch('engine') || 'qwen';
   const modelSize = form.watch('modelSize');
@@ -215,6 +221,7 @@ export function EngineModelSelector({ form, compact, selectedProfile }: EngineMo
   }, [onDefaultQwenSize, chosenModelSize, profilePinsSize, engine, modelsByName, form]);
 
   function handleSelect(value: string) {
+    onManualSelect?.();
     applyEngineSelection(form, value);
     const [, size] = value.split(':');
     if (size === '1.7B' || size === '0.6B') setChosenModelSize(size);
