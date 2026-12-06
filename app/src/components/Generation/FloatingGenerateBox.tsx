@@ -67,9 +67,11 @@ export function FloatingGenerateBox({
   const selectedProfileId = useUIStore((state) => state.selectedProfileId);
   const setSelectedProfileId = useUIStore((state) => state.setSelectedProfileId);
   const setSelectedEngine = useUIStore((state) => state.setSelectedEngine);
-  const { data: selectedProfile } = useProfile(selectedProfileId || '');
-  const profileLoading = !!selectedProfileId && !selectedProfile;
+  const { data: profileDetail } = useProfile(selectedProfileId || '');
   const { data: profiles } = useProfiles();
+  const selectedProfile =
+    profileDetail ?? (profiles?.find((profile) => profile.id === selectedProfileId) || undefined);
+  const profileLoading = !!selectedProfileId && !selectedProfile;
   const [isExpanded, setIsExpanded] = useState(false);
   const [isInstructExpanded, setIsInstructExpanded] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
@@ -225,10 +227,7 @@ export function FloatingGenerateBox({
       form.setValue('language', selectedProfile.language as LanguageCode);
     }
     const outgoingPin = selectedProfile ? appliedPinRef.current : null;
-    const outgoingOwnsSelection =
-      !!outgoingPin &&
-      form.getValues('engine') === outgoingPin.engine &&
-      form.getValues('modelSize') === outgoingPin.size;
+    const outgoingOwnsSelection = !!outgoingPin && form.getValues('engine') === outgoingPin.engine;
     // Auto-switch engine to match the profile
     const engine = selectedProfile?.default_engine ?? selectedProfile?.preset_engine;
     const pinnedSize = selectedProfile?.default_model_size;
@@ -260,10 +259,10 @@ export function FloatingGenerateBox({
       if (outgoingOwnsSelection) {
         const activeEngine = form.getValues('engine');
         if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
-          form.setValue(
-            'modelSize',
-            (useUIStore.getState().selectedModelSize ??
-              '1.7B') as GenerationFormValues['modelSize'],
+          const sessionSize = useUIStore.getState().selectedModelSize;
+          applyEngineSelection(
+            form,
+            `${activeEngine}:${sessionSize === '0.6B' ? '0.6B' : '1.7B'}`,
           );
         } else if (activeEngine === 'tada') {
           applyEngineSelection(
