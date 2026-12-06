@@ -410,6 +410,8 @@ export function ProfileForm() {
       // draft comes back as a clone with its description dropped.
       setVoiceSource(profileFormDraft.voiceSource ?? 'clone');
       setDesignPrompt(profileFormDraft.designPrompt ?? '');
+      setDefaultEngine(profileFormDraft.defaultEngine ?? '');
+      setDefaultModelSize(profileFormDraft.defaultModelSize ?? '');
       // Restore the file if we have it saved
       if (
         profileFormDraft.sampleFileData &&
@@ -437,8 +439,10 @@ export function ProfileForm() {
       setSampleMode('record');
       setAvatarPreview(null);
       setDesignPrompt('');
-      setDefaultEngine('');
-      setDefaultModelSize('');
+      if (!profileFormDraft) {
+        setDefaultEngine('');
+        setDefaultModelSize('');
+      }
     }
   }, [editingProfile, profileFormDraft, open, form]);
 
@@ -905,6 +909,8 @@ export function ProfileForm() {
           sampleMode,
           voiceSource,
           designPrompt,
+          defaultEngine,
+          defaultModelSize,
         };
 
         // Save file as base64 if present

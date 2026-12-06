@@ -26,6 +26,8 @@ export interface ProfileFormDraft {
   voiceSource?: 'clone' | 'builtin' | 'design';
   /** Voice description for a designed profile. */
   designPrompt?: string;
+  defaultEngine?: string;
+  defaultModelSize?: string;
   // Note: File objects can't be persisted, so we store metadata
   sampleFileName?: string;
   sampleFileType?: string;

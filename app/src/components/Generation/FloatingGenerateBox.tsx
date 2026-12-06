@@ -225,20 +225,13 @@ export function FloatingGenerateBox({
     }
     // Auto-switch engine to match the profile
     const engine = selectedProfile?.default_engine ?? selectedProfile?.preset_engine;
+    const pinnedSize = selectedProfile?.default_model_size;
+    let pinApplied = false;
     if (engine) {
       form.setValue('engine', engine as EngineValue);
-      const pinnedSize = selectedProfile?.default_model_size;
       if (pinnedSize && SIZED_ENGINES.has(engine)) {
         applyEngineSelection(form, `${engine}:${pinnedSize}`);
-        pinnedProfileRef.current = true;
-      } else if (pinnedProfileRef.current) {
-        pinnedProfileRef.current = false;
-        form.setValue(
-          'modelSize',
-          (QWEN_ENGINES.has(engine)
-            ? (useUIStore.getState().selectedModelSize ?? '1.7B')
-            : undefined) as GenerationFormValues['modelSize'],
-        );
+        pinApplied = true;
       }
     } else if (
       selectedProfile &&
@@ -252,6 +245,22 @@ export function FloatingGenerateBox({
       const presetEngines = new Set(['kokoro', 'qwen_custom_voice', 'qwen_voice_design']);
       if (currentEngine && presetEngines.has(currentEngine)) {
         form.setValue('engine', 'qwen');
+      }
+    }
+    if (pinApplied) {
+      pinnedProfileRef.current = true;
+    } else if (pinnedProfileRef.current) {
+      pinnedProfileRef.current = false;
+      const activeEngine = form.getValues('engine');
+      if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
+        form.setValue(
+          'modelSize',
+          (useUIStore.getState().selectedModelSize ?? '1.7B') as GenerationFormValues['modelSize'],
+        );
+      } else if (activeEngine === 'tada') {
+        applyEngineSelection(form, form.getValues('language') === 'en' ? 'tada:1B' : 'tada:3B');
+      } else {
+        form.setValue('modelSize', undefined as unknown as GenerationFormValues['modelSize']);
       }
     }
     // Pre-fill effects from profile defaults
