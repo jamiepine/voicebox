@@ -139,6 +139,7 @@ def _resolve_default_model_size(
     requested: str | None,
     *,
     current: str | None = None,
+    omitted: bool = True,
 ) -> str | None:
     """Pick the size a profile keeps alongside its default engine.
 
@@ -152,7 +153,7 @@ def _resolve_default_model_size(
         if not model_size_valid_for_engine(engine, requested):
             raise ValueError(f"Model size '{requested}' is not available for engine '{engine}'")
         return requested
-    if requested is None and current and model_size_valid_for_engine(engine, current):
+    if requested is None and omitted and current and model_size_valid_for_engine(engine, current):
         return current
     return None
 
@@ -493,6 +494,7 @@ async def update_profile(
         next_engine,
         data.default_model_size,
         current=getattr(profile, "default_model_size", None),
+        omitted="default_model_size" not in data.model_fields_set,
     )
 
     profile.name = data.name

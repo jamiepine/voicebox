@@ -41,7 +41,11 @@ import { useGenerationStore } from '@/stores/generationStore';
 import { useStoryStore } from '@/stores/storyStore';
 import { useUIStore } from '@/stores/uiStore';
 import { ComposerNotice, PresetVoicePicker, TagMenu, UnsupportedControl } from './ComposerControls';
-import { EngineModelSelector, isProfileCompatibleWithEngine } from './EngineModelSelector';
+import {
+  applyEngineSelection,
+  EngineModelSelector,
+  isProfileCompatibleWithEngine,
+} from './EngineModelSelector';
 import { GenerationQueue, useGenerationQueue } from './GenerationQueue';
 import { PARALINGUISTIC_TAGS, ParalinguisticInput } from './ParalinguisticInput';
 
@@ -51,6 +55,9 @@ interface FloatingGenerateBoxProps {
   isPlayerOpen?: boolean;
   showVoiceSelector?: boolean;
 }
+
+const SIZED_ENGINES = new Set<string>(['qwen', 'qwen_custom_voice', 'tada']);
+const QWEN_ENGINES = new Set<string>(['qwen', 'qwen_custom_voice']);
 
 export function FloatingGenerateBox({
   isPlayerOpen = false,
@@ -211,6 +218,7 @@ export function FloatingGenerateBox({
     | 'qwen_custom_voice'
     | 'qwen_voice_design'
     | 'omnivoice';
+  const pinnedProfileRef = useRef(false);
   useEffect(() => {
     if (selectedProfile?.language) {
       form.setValue('language', selectedProfile.language as LanguageCode);
@@ -219,10 +227,17 @@ export function FloatingGenerateBox({
     const engine = selectedProfile?.default_engine ?? selectedProfile?.preset_engine;
     if (engine) {
       form.setValue('engine', engine as EngineValue);
-      if (selectedProfile?.default_model_size) {
+      const pinnedSize = selectedProfile?.default_model_size;
+      if (pinnedSize && SIZED_ENGINES.has(engine)) {
+        applyEngineSelection(form, `${engine}:${pinnedSize}`);
+        pinnedProfileRef.current = true;
+      } else if (pinnedProfileRef.current) {
+        pinnedProfileRef.current = false;
         form.setValue(
           'modelSize',
-          selectedProfile.default_model_size as GenerationFormValues['modelSize'],
+          (QWEN_ENGINES.has(engine)
+            ? (useUIStore.getState().selectedModelSize ?? '1.7B')
+            : undefined) as GenerationFormValues['modelSize'],
         );
       }
     } else if (
@@ -781,7 +796,6 @@ export function FloatingGenerateBox({
                       </Select>
                     </div>
                   )}
-
 
                   <FormField
                     control={form.control}
