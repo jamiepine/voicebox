@@ -221,10 +221,10 @@ def check_cuda_compatibility() -> tuple[bool, str | None]:
     if not cuda_arch_supported(major, minor, arch_list):
         built = [int(m.group(1)) for a in arch_list if (m := re.match(r"(?:sm|compute)_(\d+)", a))]
         if built and major * 10 + minor < min(built):
-            fix = "This GPU is older than every architecture in this build, so Voicebox runs on CPU."
+            fix = "This GPU is older than every architecture in this build, so CUDA can't use it."
         else:
             fix = (
-                "Voicebox runs on CPU on this GPU until a Voicebox release (or, from source, "
+                "CUDA can't use this GPU until a Voicebox release (or, from source, "
                 "a PyTorch install) with kernels for it is used."
             )
         return False, (
