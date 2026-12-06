@@ -274,7 +274,14 @@ export function FloatingGenerateBox({
         const activeEngine = form.getValues('engine');
         if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
           const sessionSize = useUIStore.getState().selectedModelSize;
-          applyEngineSelection(form, `${activeEngine}:${sessionSize === '0.6B' ? '0.6B' : '1.7B'}`);
+          const currentSize = form.getValues('modelSize');
+          const nextSize =
+            currentSize && currentSize !== outgoingPin.size
+              ? currentSize
+              : sessionSize === '0.6B'
+                ? '0.6B'
+                : '1.7B';
+          applyEngineSelection(form, `${activeEngine}:${nextSize}`);
         } else if (activeEngine === 'tada') {
           applyEngineSelection(
             form,
