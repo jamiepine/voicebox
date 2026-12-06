@@ -66,6 +66,34 @@ NUM_DIFFUSION_STEPS = 32
 _VOICE_CLONE_PROMPT_FORMAT_VERSION = 1
 
 
+def _apply_checkpoint_rope_theta(model: Any) -> bool:
+    """Recompute rotary frequencies if ``rope_theta`` missed ``rope_parameters``.
+
+    ``transformers5_compat.patch_rope_parameters()`` promotes ``rope_parameters``
+    during config construction. This post-load guard handles any path where a
+    config was instantiated beforehand and ensures ``llm.rotary_emb.inv_freq``
+    matches the checkpoint's ``rope_parameters["rope_theta"]`` (issue #1240).
+    No-op when ``cfg.rope_theta`` already matches.
+    """
+    llm = getattr(model, "llm", None)
+    cfg = getattr(llm, "config", None)
+    params = getattr(cfg, "rope_parameters", None)
+    theta = params.get("rope_theta") if isinstance(params, dict) else None
+    rotary = getattr(llm, "rotary_emb", None)
+    if theta is None or rotary is None or not hasattr(rotary, "rope_init_fn"):
+        return False
+    if float(getattr(cfg, "rope_theta", theta)) == float(theta):
+        return False
+
+    cfg.rope_theta = float(theta)
+    inv_freq, attention_scaling = rotary.rope_init_fn(cfg, rotary.inv_freq.device)
+    rotary.register_buffer("inv_freq", inv_freq.to(rotary.inv_freq.dtype), persistent=False)
+    rotary.original_inv_freq = rotary.inv_freq
+    rotary.attention_scaling = attention_scaling
+    logger.info("OmniVoice: RoPE base set to %s from checkpoint config", cfg.rope_theta)
+    return True
+
+
 def _clear_codec_layer_cache() -> None:
     """Release the Higgs codec's per-instance layer cache.
 
@@ -176,6 +204,7 @@ class OmniVoiceBackend:
                 device_map=device,
                 dtype=dtype,
             )
+            _apply_checkpoint_rope_theta(self.model)
 
         logger.info("OmniVoice loaded successfully")
 
