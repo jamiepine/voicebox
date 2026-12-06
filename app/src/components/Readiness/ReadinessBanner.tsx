@@ -20,6 +20,8 @@ function CapabilityBanner({ capability }: { capability: CapabilityReadiness }) {
   const isError = capability.state === 'error';
   const isDownloading = capability.state === 'downloading' || download.isPending;
   const progress = capability.progress ?? null;
+  const showServerReason =
+    !isDownloading && (isError || capability.state === 'needs_setup') && !!capability.reason;
 
   return (
     <output
@@ -35,14 +37,7 @@ function CapabilityBanner({ capability }: { capability: CapabilityReadiness }) {
           className={cn('h-4 w-4 shrink-0', isError ? 'text-destructive' : 'text-amber-500')}
         />
       )}
-      <span
-        className="min-w-0 flex-1"
-        title={
-          isError || capability.state === 'needs_setup'
-            ? (capability.reason ?? undefined)
-            : undefined
-        }
-      >
+      <span className="min-w-0 flex-1">
         {describeCapability(
           t,
           i18n.language,
@@ -74,6 +69,11 @@ function CapabilityBanner({ capability }: { capability: CapabilityReadiness }) {
             <Link to="/models">{t('readiness.actions.chooseAnother')}</Link>
           </Button>
         </div>
+      )}
+      {showServerReason && (
+        <span className="w-full break-words text-xs text-muted-foreground">
+          {capability.reason}
+        </span>
       )}
       {download.isError && (
         <span className="w-full text-xs text-destructive">{(download.error as Error).message}</span>
