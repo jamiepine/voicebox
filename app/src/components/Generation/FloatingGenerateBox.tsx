@@ -67,8 +67,11 @@ export function FloatingGenerateBox({
   const selectedProfileId = useUIStore((state) => state.selectedProfileId);
   const setSelectedProfileId = useUIStore((state) => state.setSelectedProfileId);
   const setSelectedEngine = useUIStore((state) => state.setSelectedEngine);
-  const { data: selectedProfile, isError: profileFailed } = useProfile(selectedProfileId || '');
+  const { data: profileDetail, isError: profileFailed } = useProfile(selectedProfileId || '');
   const { data: profiles } = useProfiles();
+  const selectedProfile =
+    profileDetail ??
+    (profileFailed ? profiles?.find((profile) => profile.id === selectedProfileId) : undefined);
   const profileLoading = !!selectedProfileId && !selectedProfile && !profileFailed;
   const [isExpanded, setIsExpanded] = useState(false);
   const [isInstructExpanded, setIsInstructExpanded] = useState(false);
@@ -267,6 +270,13 @@ export function FloatingGenerateBox({
       } else {
         form.setValue('modelSize', undefined as unknown as GenerationFormValues['modelSize']);
       }
+    }
+    if (
+      form.getValues('engine') === 'tada' &&
+      form.getValues('modelSize') === '1B' &&
+      form.getValues('language') !== 'en'
+    ) {
+      applyEngineSelection(form, 'tada:3B');
     }
     // Pre-fill effects from profile defaults
     if (
