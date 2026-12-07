@@ -33,6 +33,7 @@ each half no-ops when the running transformers already handles the case.
 
 import logging
 import sys
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +224,7 @@ def patch_rope_parameters() -> bool:
     if getattr(original, "_voicebox_rope_patched", False):
         return False
 
-    def patched(self, *args, **kwargs):
+    def patched(self: Any, *args: Any, **kwargs: Any) -> None:
         original(self, *args, **kwargs)
         rope_params = getattr(self, "rope_parameters", None)
         if not isinstance(rope_params, dict):

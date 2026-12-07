@@ -199,12 +199,13 @@ class OmniVoiceBackend:
 
             logger.info("Loading OmniVoice on %s (%s)...", device, dtype)
 
-            self.model = OmniVoice.from_pretrained(
+            model = OmniVoice.from_pretrained(
                 OMNIVOICE_HF_REPO,
                 device_map=device,
                 dtype=dtype,
             )
-            _apply_checkpoint_rope_theta(self.model)
+            _apply_checkpoint_rope_theta(model)
+            self.model = model
 
         logger.info("OmniVoice loaded successfully")
 
