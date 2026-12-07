@@ -78,6 +78,11 @@ if getattr(sys, 'frozen', False):
     if os.path.isdir(_espeak_data):
         os.environ.setdefault('ESPEAK_DATA_PATH', _espeak_data)
 
+    # The bundled OpenSSL looks for CA certificates at the build machine's path,
+    # which is missing on most machines, so point it at certifi's bundle.
+    import certifi
+    os.environ.setdefault('SSL_CERT_FILE', certifi.where())
+
 # Fast path: handle --version before any heavy imports so the Rust
 # version check doesn't block for 30+ seconds loading torch etc.
 if "--version" in sys.argv:
