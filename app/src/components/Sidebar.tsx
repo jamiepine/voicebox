@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import voiceboxLogo from '@/assets/voicebox-logo.png';
+import { PreviewBadge } from '@/components/PreviewBadge';
 import { ReadinessStatusButton } from '@/components/Readiness/ReadinessStatusButton';
 import { useNewVoice } from '@/lib/hooks/useNewVoice';
 import { cn } from '@/lib/utils/cn';
@@ -58,6 +59,7 @@ interface NavItem {
   icon: LucideIcon;
   labelKey: string;
   exact?: boolean;
+  preview?: boolean;
   subPages?: SubPage[];
 }
 
@@ -65,7 +67,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'home', path: '/', icon: House, labelKey: 'nav.home', exact: true },
   { id: 'generate', path: '/generate', icon: Volume2, labelKey: 'nav.generate' },
   { id: 'stories', path: '/stories', icon: AudioLines, labelKey: 'nav.stories' },
-  { id: 'dubbing', path: '/dubbing', icon: Film, labelKey: 'nav.dubbing' },
+  { id: 'dubbing', path: '/dubbing', icon: Film, labelKey: 'nav.dubbing', preview: true },
   { id: 'captures', path: '/captures', icon: Captions, labelKey: 'nav.captures' },
   {
     id: 'voices',
@@ -231,6 +233,7 @@ function RailItem({
         )}
         <Icon className="h-5 w-5 shrink-0 relative z-10" />
         {labelled && <span className="relative z-10 truncate">{label}</span>}
+        {labelled && item.preview && <PreviewBadge className="relative z-10 ml-auto" />}
       </Link>
 
       {showFlyout && (
@@ -248,11 +251,12 @@ function RailItem({
           <div className="min-w-44 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-xl animate-in fade-in-0 zoom-in-95 duration-100">
             <div
               className={cn(
-                'px-2.5 text-sm font-semibold',
+                'flex items-center gap-2 px-2.5 text-sm font-semibold',
                 subPages.length > 0 ? 'pt-1 pb-1.5' : 'py-1',
               )}
             >
               {label}
+              {item.preview && <PreviewBadge />}
             </div>
             {subPages.length > 0 && (
               <ul className="flex flex-col gap-0.5 border-t border-border/60 pt-1.5">

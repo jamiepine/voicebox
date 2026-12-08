@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AlertTriangle, Check, Loader2, Minus } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
@@ -86,15 +86,12 @@ export function DubReadinessRow({ className }: { className?: string }) {
 
   return (
     <div className={cn('flex flex-col items-center gap-2', className)}>
-      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs">
-        {items.map((item, index) => (
-          <Fragment key={item.key}>
-            {index > 0 && <span className="text-muted-foreground/50">·</span>}
-            <span className="inline-flex items-center gap-1.5">
-              <span className="text-foreground/80">{item.label}</span>
-              {item.state}
-            </span>
-          </Fragment>
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs">
+        {items.map((item) => (
+          <span key={item.key} className="inline-flex items-center gap-1.5">
+            <span className="text-foreground/80">{item.label}</span>
+            {item.state}
+          </span>
         ))}
       </div>
       {!caps.ffmpeg && (
