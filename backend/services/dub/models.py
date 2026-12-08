@@ -11,6 +11,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
+from ...utils.hf_offline_patch import force_offline_if_cached
 from ...utils.tasks import get_task_manager
 
 logger = logging.getLogger(__name__)
@@ -108,13 +109,15 @@ def is_installing(name: str) -> bool:
 def _download(model: DubModel) -> Path:
     from huggingface_hub import hf_hub_download
 
-    path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision))
-    if not _matches(path, model.sha256):
-        # A damaged blob already in the shared cache: fetch it again over the top.
-        path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision, force_download=True))
+    # Wait out cached voice loads before doing either network download.
+    with force_offline_if_cached(False, _progress_name(model)):
+        path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision))
         if not _matches(path, model.sha256):
-            raise RuntimeError("The downloaded model didn't match its checksum; try installing again.")
-    return path
+            # A damaged blob already in the shared cache: fetch it again over the top.
+            path = Path(hf_hub_download(model.repo_id, model.filename, revision=model.revision, force_download=True))
+            if not _matches(path, model.sha256):
+                raise RuntimeError("The downloaded model didn't match its checksum; try installing again.")
+        return path
 
 
 async def install(name: str) -> None:
