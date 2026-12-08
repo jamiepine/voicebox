@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PreviewBadge } from '@/components/PreviewBadge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -150,6 +151,7 @@ export function DubbingTab() {
 
       <div className="flex items-center gap-3 pt-8 pb-4">
         <h1 className="text-2xl font-bold">{t('dubbing.title')}</h1>
+        <PreviewBadge />
         {hasProjects && (
           <div className="ml-auto flex items-center gap-2">
             <Input

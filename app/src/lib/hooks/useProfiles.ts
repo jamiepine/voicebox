@@ -8,6 +8,8 @@ export function useProfiles() {
   return useQuery({
     queryKey: ['profiles'],
     queryFn: () => apiClient.listProfiles(),
+    // Agents, MCP clients and the API can add voices while the app is open.
+    refetchOnWindowFocus: 'always',
   });
 }
 

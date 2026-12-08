@@ -26,40 +26,81 @@ import { useUIStore } from '@/stores/uiStore';
  * Adding a new engine means adding one entry here.
  */
 const ENGINE_OPTIONS = [
-  { value: 'qwen:1.7B', label: 'Qwen3-TTS 1.7B', engine: 'qwen', modelName: 'qwen-tts-1.7B' },
-  { value: 'qwen:0.6B', label: 'Qwen3-TTS 0.6B', engine: 'qwen', modelName: 'qwen-tts-0.6B' },
+  {
+    value: 'qwen:1.7B',
+    label: 'Qwen3-TTS 1.7B',
+    shortLabel: 'Qwen 1.7B',
+    engine: 'qwen',
+    modelName: 'qwen-tts-1.7B',
+  },
+  {
+    value: 'qwen:0.6B',
+    label: 'Qwen3-TTS 0.6B',
+    shortLabel: 'Qwen 0.6B',
+    engine: 'qwen',
+    modelName: 'qwen-tts-0.6B',
+  },
   {
     value: 'qwen_custom_voice:1.7B',
     label: 'Qwen CustomVoice 1.7B',
+    shortLabel: 'CustomVoice 1.7B',
     engine: 'qwen_custom_voice',
     modelName: 'qwen-custom-voice-1.7B',
   },
   {
     value: 'qwen_custom_voice:0.6B',
     label: 'Qwen CustomVoice 0.6B',
+    shortLabel: 'CustomVoice 0.6B',
     engine: 'qwen_custom_voice',
     modelName: 'qwen-custom-voice-0.6B',
   },
   {
     value: 'qwen_voice_design',
     label: 'Qwen VoiceDesign 1.7B',
+    shortLabel: 'VoiceDesign 1.7B',
     engine: 'qwen_voice_design',
     modelName: 'qwen-voice-design-1.7B',
   },
-  { value: 'luxtts', label: 'LuxTTS', engine: 'luxtts', modelName: 'luxtts' },
-  { value: 'chatterbox', label: 'Chatterbox', engine: 'chatterbox', modelName: 'chatterbox-tts' },
+  { value: 'luxtts', label: 'LuxTTS', shortLabel: 'LuxTTS', engine: 'luxtts', modelName: 'luxtts' },
+  {
+    value: 'chatterbox',
+    label: 'Chatterbox',
+    shortLabel: 'Chatterbox',
+    engine: 'chatterbox',
+    modelName: 'chatterbox-tts',
+  },
   {
     value: 'chatterbox_turbo',
     label: 'Chatterbox Turbo',
+    shortLabel: 'Chatterbox Turbo',
     engine: 'chatterbox_turbo',
     modelName: 'chatterbox-turbo',
   },
-  { value: 'tada:1B', label: 'TADA 1B', engine: 'tada', modelName: 'tada-1b' },
-  { value: 'tada:3B', label: 'TADA 3B Multilingual', engine: 'tada', modelName: 'tada-3b-ml' },
-  { value: 'kokoro', label: 'Kokoro 82M', engine: 'kokoro', modelName: 'kokoro' },
+  {
+    value: 'tada:1B',
+    label: 'TADA 1B',
+    shortLabel: 'TADA 1B',
+    engine: 'tada',
+    modelName: 'tada-1b',
+  },
+  {
+    value: 'tada:3B',
+    label: 'TADA 3B Multilingual',
+    shortLabel: 'TADA 3B',
+    engine: 'tada',
+    modelName: 'tada-3b-ml',
+  },
+  {
+    value: 'kokoro',
+    label: 'Kokoro 82M',
+    shortLabel: 'Kokoro 82M',
+    engine: 'kokoro',
+    modelName: 'kokoro',
+  },
   {
     value: 'omnivoice',
     label: 'OmniVoice (non-commercial)',
+    shortLabel: 'OmniVoice',
     engine: 'omnivoice',
     modelName: 'omnivoice',
   },
@@ -240,6 +281,8 @@ export function EngineModelSelector({
   }
 
   const currentEngineAvailable = selectableOptions.some((opt) => opt.value === selectValue);
+  const selectedOption = ENGINE_OPTIONS.find((opt) => opt.value === selectValue);
+  const selectedModel = selectedOption ? modelsByName.get(selectedOption.modelName) : undefined;
 
   useEffect(() => {
     if (!currentEngineAvailable && selectableOptions.length > 0) {
@@ -255,8 +298,25 @@ export function EngineModelSelector({
   return (
     <Select value={selectValue} onValueChange={handleSelect}>
       <FormControl>
-        <SelectTrigger className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}>
-          <SelectValue />
+        <SelectTrigger
+          className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}
+          title={compact ? selectedOption?.label : undefined}
+        >
+          {compact && selectedOption ? (
+            <SelectValue>
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span className="truncate">{selectedOption.shortLabel}</span>
+                {selectedModel?.commercial_use === false && (
+                  <ModelLicenceBadge
+                    licence={selectedModel.licence}
+                    commercialUse={selectedModel.commercial_use}
+                  />
+                )}
+              </span>
+            </SelectValue>
+          ) : (
+            <SelectValue />
+          )}
         </SelectTrigger>
       </FormControl>
       <SelectContent side={compact ? 'top' : undefined}>
