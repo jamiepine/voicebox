@@ -299,7 +299,7 @@ export function EngineModelSelector({
     <Select value={selectValue} onValueChange={handleSelect}>
       <FormControl>
         <SelectTrigger className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}>
-          {compact && selectedOption && selectedModel ? (
+          {compact && selectedOption && typeof selectedModel?.commercial_use === 'boolean' ? (
             <SelectValue>
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="truncate">{selectedOption.shortLabel}</span>

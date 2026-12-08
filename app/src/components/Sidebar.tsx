@@ -232,8 +232,12 @@ function RailItem({
           />
         )}
         <Icon className="h-5 w-5 shrink-0 relative z-10" />
-        {labelled && <span className="relative z-10 truncate">{label}</span>}
-        {labelled && item.preview && <PreviewBadge className="relative z-10 ml-auto" />}
+        {labelled && (
+          <span className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5">
+            <span className="truncate">{label}</span>
+            {item.preview && <PreviewBadge className="h-4 px-1 text-[9px]" />}
+          </span>
+        )}
       </Link>
 
       {showFlyout && (
