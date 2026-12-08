@@ -283,6 +283,10 @@ export function EngineModelSelector({
   const currentEngineAvailable = selectableOptions.some((opt) => opt.value === selectValue);
   const selectedOption = ENGINE_OPTIONS.find((opt) => opt.value === selectValue);
   const selectedModel = selectedOption ? modelsByName.get(selectedOption.modelName) : undefined;
+  // OmniVoice's full label carries its non-commercial warning; shorten it only
+  // when the licence badge can take over.
+  const showShortLabel =
+    selectedOption?.engine !== 'omnivoice' || typeof selectedModel?.commercial_use === 'boolean';
 
   useEffect(() => {
     if (!currentEngineAvailable && selectableOptions.length > 0) {
@@ -299,11 +303,11 @@ export function EngineModelSelector({
     <Select value={selectValue} onValueChange={handleSelect}>
       <FormControl>
         <SelectTrigger className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}>
-          {compact && selectedOption && typeof selectedModel?.commercial_use === 'boolean' ? (
+          {compact && selectedOption && showShortLabel ? (
             <SelectValue>
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="truncate">{selectedOption.shortLabel}</span>
-                {selectedModel.commercial_use === false && (
+                {selectedModel?.commercial_use === false && (
                   <ModelLicenceBadge
                     licence={selectedModel.licence}
                     commercialUse={selectedModel.commercial_use}
