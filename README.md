@@ -72,7 +72,7 @@
 ## What's new in 0.7
 
 - **Voice design** — describe a voice in words ("a warm, gravelly older man with a slow Scottish lilt") and get a profile back, via the new Qwen VoiceDesign engine
-- **OmniVoice** — an opt-in ninth engine with zero-shot cloning and attribute-based voice design across 23 languages (non-commercial weights)
+- **OmniVoice:** an opt-in ninth engine with zero-shot cloning and attribute-based voice design across 24 generation languages (non-commercial weights)
 - **OpenAI-compatible API** — `POST /v1/audio/speech` and `GET /v1/models`, so any OpenAI TTS client works by changing only the base URL
 - **Bring your own LLM** — send dictation refinement and personalities to any OpenAI-compatible chat endpoint instead of the bundled Qwen3
 - **Native Linux GPU backends** — the CUDA and ROCm backends download as native Linux binaries
@@ -154,7 +154,7 @@ Nine TTS engines with different strengths, switchable per-generation:
 | **Chatterbox Turbo**        | English   | Fast 350M model with paralinguistic emotion/sound tags                                                                                   |
 | **TADA** (1B / 3B)          | 10        | HumeAI speech-language model — 700s+ coherent audio, text-acoustic dual alignment                                                        |
 | **Kokoro**                  | 8         | 54 curated preset voices, tiny 82M model, fast CPU inference                                                                             |
-| **OmniVoice**               | 23        | Zero-shot cloning and attribute-based voice design (gender, age, pitch, accent). Non-commercial (CC-BY-NC) weights, opt-in; not available on Intel Macs |
+| **OmniVoice**               | 24        | Zero-shot cloning and attribute-based voice design (gender, age, pitch, accent). Non-commercial (CC-BY-NC) weights, opt-in; not available on Intel Macs |
 
 ### Emotions & Paralinguistic Tags
 
