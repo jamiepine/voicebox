@@ -1,9 +1,9 @@
 """Choose the CA bundle for frozen builds.
 
 The OpenSSL bundled into a frozen build looks for CA certificates at the
-build machine's path. When that file is missing or empty on the user's
-machine, HTTPS requests fail with CERTIFICATE_VERIFY_FAILED, so we point
-OpenSSL at certifi's bundle instead. A working system bundle and a
+build machine's path. When that file is missing, empty, or holds no CA
+certificate OpenSSL can load, HTTPS requests fail with
+CERTIFICATE_VERIFY_FAILED, so we point OpenSSL at certifi's bundle instead. A working system bundle and a
 user-set SSL_CERT_FILE or SSL_CERT_DIR are left alone.
 """
 
@@ -16,9 +16,13 @@ def _is_usable_ca_file(path: str | None) -> bool:
     if not path:
         return False
     try:
-        return os.path.isfile(path) and os.path.getsize(path) > 0
-    except OSError:
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            return False
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.load_verify_locations(cafile=path)
+    except (OSError, ValueError):
         return False
+    return context.cert_store_stats().get("x509_ca", 0) > 0
 
 
 def configure_frozen_ca_bundle(
@@ -27,6 +31,9 @@ def configure_frozen_ca_bundle(
     certifi_where: Callable[[], str] | None = None,
 ) -> str | None:
     """Set SSL_CERT_FILE to certifi's bundle when OpenSSL's default file is unusable.
+
+    The default file is unusable when it is missing, empty, or holds no CA
+    certificate OpenSSL can load.
 
     Returns the path it set, or None when it left the environment alone.
     """

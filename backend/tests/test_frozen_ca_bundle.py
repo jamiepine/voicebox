@@ -10,6 +10,7 @@ Usage:
 """
 
 import os
+import shutil
 import ssl
 
 import pytest
@@ -69,9 +70,30 @@ def test_no_default_file_reported_uses_certifi():
     assert environ["SSL_CERT_FILE"] == CERTIFI_BUNDLE
 
 
+def test_malformed_default_file_uses_certifi(tmp_path):
+    malformed = tmp_path / "cert.pem"
+    malformed.write_text("-----BEGIN CERTIFICATE-----\nMIIBtruncated\n")
+    environ = {}
+    assert _configure(environ, str(malformed)) == CERTIFI_BUNDLE
+    assert environ["SSL_CERT_FILE"] == CERTIFI_BUNDLE
+
+
+def test_non_certificate_default_file_uses_certifi(tmp_path):
+    junk = tmp_path / "cert.pem"
+    junk.write_text("not a certificate bundle\n")
+    environ = {}
+    assert _configure(environ, str(junk)) == CERTIFI_BUNDLE
+
+
+def _real_bundle(tmp_path):
+    certifi = pytest.importorskip("certifi")
+    bundle = tmp_path / "cert.pem"
+    shutil.copyfile(certifi.where(), bundle)
+    return bundle
+
+
 def test_usable_default_file_is_kept(tmp_path):
-    system_bundle = tmp_path / "cert.pem"
-    system_bundle.write_text("-----BEGIN CERTIFICATE-----\n")
+    system_bundle = _real_bundle(tmp_path)
     environ = {}
     assert _configure(environ, str(system_bundle)) is None
     assert environ == {}
@@ -92,8 +114,7 @@ def test_user_setting_is_honoured_when_default_is_missing(tmp_path, user_env):
 
 
 def test_certifi_is_not_imported_when_not_needed(tmp_path):
-    system_bundle = tmp_path / "cert.pem"
-    system_bundle.write_text("-----BEGIN CERTIFICATE-----\n")
+    system_bundle = _real_bundle(tmp_path)
 
     def _fail():
         raise AssertionError("certifi should not be consulted")
