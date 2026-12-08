@@ -28,19 +28,16 @@ export const queryClient = new QueryClient({
 });
 
 // TanStack Query only watches visibilitychange, which a desktop webview doesn't
-// fire when the user switches apps. Track window focus and blur too, so queries
-// that opt into refetchOnWindowFocus refresh when the user comes back.
-focusManager.setEventListener((setFocused) => {
+// fire when the user switches apps. Visibility stays the focus state; window
+// focus also tells queries that opt into refetchOnWindowFocus to refresh.
+focusManager.setEventListener((onFocus) => {
   if (typeof window === 'undefined') return;
-  const onVisibility = () => setFocused(document.visibilityState === 'visible');
-  const onFocus = () => setFocused(true);
-  const onBlur = () => setFocused(false);
+  const onVisibility = () => onFocus(document.visibilityState === 'visible');
+  const onWindowFocus = () => onFocus();
   document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('focus', onFocus);
-  window.addEventListener('blur', onBlur);
+  window.addEventListener('focus', onWindowFocus);
   return () => {
     document.removeEventListener('visibilitychange', onVisibility);
-    window.removeEventListener('focus', onFocus);
-    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('focus', onWindowFocus);
   };
 });
