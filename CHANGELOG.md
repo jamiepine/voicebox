@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
 **Find everything.** This release is about reaching what Voicebox already does. Ctrl/Cmd+K opens a command palette for common actions, navigation, voices and recent takes. The app opens on a Home page, and the rail can carry labels. The Generate box shows only what the selected model can do and queues takes while one renders. Designed voices start from 13 presets with a live Details summary, and transcripts carry timestamps and export as SRT or VTT. Dubbing arrives as a preview: import a video, translate its lines and hear them back in a cloned voice. A voice profile can pin a model size, and readiness notices follow the app language. GPU detection is also stricter, so ROCm and CUDA builds fall back to CPU before a GPU that can't run them crashes the server, and frozen builds can verify TLS certificates on machines without a system CA file.
 
 ### Dubbing (Preview)
@@ -1045,7 +1047,8 @@ The first public release of Voicebox — an open-source voice synthesis studio p
 
 Tauri v2, React, TypeScript, Tailwind CSS, FastAPI, Qwen3-TTS, Whisper, SQLite
 
-[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/jamiepine/voicebox/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/jamiepine/voicebox/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/jamiepine/voicebox/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/jamiepine/voicebox/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/jamiepine/voicebox/compare/v0.6.0...v0.6.1
