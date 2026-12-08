@@ -213,7 +213,7 @@ function RailItem({
             ? 'bg-white/[0.07] text-foreground shadow-lg backdrop-blur-sm border border-white/[0.08]'
             : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground border border-transparent',
         )}
-        aria-label={label}
+        aria-label={labelled ? undefined : label}
         aria-current={isActive ? 'page' : undefined}
         aria-describedby={showFlyout ? flyoutId : undefined}
         data-nav-item={item.id}

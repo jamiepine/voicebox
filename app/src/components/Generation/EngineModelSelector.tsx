@@ -298,15 +298,12 @@ export function EngineModelSelector({
   return (
     <Select value={selectValue} onValueChange={handleSelect}>
       <FormControl>
-        <SelectTrigger
-          className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}
-          title={compact ? selectedOption?.label : undefined}
-        >
-          {compact && selectedOption ? (
+        <SelectTrigger className={cn(triggerClass, '[&_[data-vram-hint]]:hidden')}>
+          {compact && selectedOption && selectedModel ? (
             <SelectValue>
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="truncate">{selectedOption.shortLabel}</span>
-                {selectedModel?.commercial_use === false && (
+                {selectedModel.commercial_use === false && (
                   <ModelLicenceBadge
                     licence={selectedModel.licence}
                     commercialUse={selectedModel.commercial_use}
