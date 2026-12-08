@@ -12,12 +12,14 @@ Usage:
 import os
 import shutil
 import ssl
+from pathlib import Path
 
 import pytest
 
 from backend.utils.ca_bundle import configure_frozen_ca_bundle
 
 CERTIFI_BUNDLE = "/bundle/certifi/cacert.pem"
+LEAF_CERT = Path(__file__).parent / "fixtures" / "leaf_ca_false.pem"
 
 
 def _verify_paths(openssl_cafile):
@@ -96,6 +98,12 @@ def test_usable_default_file_is_kept(tmp_path):
     system_bundle = _real_bundle(tmp_path)
     environ = {}
     assert _configure(environ, str(system_bundle)) is None
+    assert environ == {}
+
+
+def test_trusted_leaf_certificate_file_is_kept():
+    environ = {}
+    assert _configure(environ, str(LEAF_CERT)) is None
     assert environ == {}
 
 
