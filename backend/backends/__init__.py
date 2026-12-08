@@ -507,9 +507,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
             licence="CC-BY-NC",
             size_mb=3300,
             supports_instruct=True,
-            # OmniVoice covers 600+ languages; these are the ones already in
-            # Voicebox's language enum. Widening that enum is a separate change
-            # that touches the API contract and the frontend.
+            # Advertise only languages supported by the generation schema and picker.
             languages=[
                 "zh",
                 "en",
@@ -531,6 +529,7 @@ def _get_non_qwen_tts_configs() -> list[ModelConfig]:
                 "nl",
                 "no",
                 "pl",
+                "sl",
                 "sv",
                 "sw",
                 "tr",

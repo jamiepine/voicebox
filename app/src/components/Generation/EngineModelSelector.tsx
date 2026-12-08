@@ -115,7 +115,7 @@ const ENGINE_DESCRIPTIONS: Record<string, string> = {
   chatterbox_turbo: 'English, [laugh] [cough] tags',
   tada: 'HumeAI, 700s+ coherent audio',
   kokoro: '82M params, CPU realtime, 8 langs',
-  omnivoice: '23 languages, voice design. CC-BY-NC weights: non-commercial use only',
+  omnivoice: '24 languages, voice design. CC-BY-NC weights: non-commercial use only',
 };
 
 /** Options that tend to run out of memory on GPUs under SMALL_GPU_VRAM_MB. */
