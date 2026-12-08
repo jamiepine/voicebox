@@ -78,11 +78,10 @@ if getattr(sys, 'frozen', False):
     if os.path.isdir(_espeak_data):
         os.environ.setdefault('ESPEAK_DATA_PATH', _espeak_data)
 
-    # The bundled OpenSSL looks for CA certificates at the build machine's path,
-    # which is missing on most machines, so point it at certifi's bundle.
-    import certifi
-    if 'SSL_CERT_DIR' not in os.environ:
-        os.environ.setdefault('SSL_CERT_FILE', certifi.where())
+    # The bundled OpenSSL looks for CA certificates at the build machine's path.
+    # Fall back to certifi's bundle only when that file is missing or empty.
+    from backend.utils.ca_bundle import configure_frozen_ca_bundle
+    configure_frozen_ca_bundle()
 
 # Fast path: handle --version before any heavy imports so the Rust
 # version check doesn't block for 30+ seconds loading torch etc.
