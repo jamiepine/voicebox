@@ -1258,14 +1258,7 @@
         "language": {
           "title": "Lingua",
           "description": "Il rilevamento automatico funziona per la maggior parte delle acquisizioni. Imposta una lingua fissa se parli sempre la stessa.",
-          "auto": "Rilevamento automatico",
-          "en": "Inglese",
-          "es": "Spagnolo",
-          "fr": "Francese",
-          "de": "Tedesco",
-          "ja": "Giapponese",
-          "zh": "Cinese",
-          "hi": "Hindi"
+          "auto": "Rilevamento automatico"
         },
         "archive": {
           "title": "Archivia audio",
