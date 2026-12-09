@@ -1,6 +1,8 @@
 """Capture (voice input) endpoints."""
 
+import asyncio
 import logging
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -13,6 +15,7 @@ from ..database import Capture as DBCapture, get_db
 from ..services import captures as captures_service
 from ..services import settings as settings_service
 from ..services.refinement import RefinementFlags
+from ..utils import media, upload
 from ..utils.transcript import TRANSCRIPT_FORMATS
 from .transcription import transcript_response
 
@@ -32,10 +35,25 @@ async def create_capture_endpoint(
     db: Session = Depends(get_db),
 ):
     """Upload audio, run STT, persist the capture."""
-    chunks = []
-    while chunk := await file.read(UPLOAD_CHUNK_SIZE):
-        chunks.append(chunk)
-    audio_bytes = b"".join(chunks)
+    filename = file.filename or "capture.wav"
+    suffix = Path(filename).suffix.lower()
+    if upload.is_video_candidate(suffix) and suffix != ".webm":
+        src = await upload.save_upload(file, suffix)
+        dst = f"{src}.audio.wav"
+        try:
+            await asyncio.to_thread(upload.extract_speech_wav, src, dst)
+            audio_bytes = await asyncio.to_thread(Path(dst).read_bytes)
+        except media.MediaError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        finally:
+            Path(src).unlink(missing_ok=True)
+            Path(dst).unlink(missing_ok=True)
+        filename = f"{Path(filename).stem}.wav"
+    else:
+        chunks = []
+        while chunk := await file.read(UPLOAD_CHUNK_SIZE):
+            chunks.append(chunk)
+        audio_bytes = b"".join(chunks)
 
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
@@ -50,7 +68,7 @@ async def create_capture_endpoint(
     try:
         capture = await captures_service.create_capture(
             audio_bytes=audio_bytes,
-            filename=file.filename or "capture.wav",
+            filename=filename,
             source=source,
             language=resolved_language,
             stt_model=resolved_stt,

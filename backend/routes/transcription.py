@@ -1,7 +1,6 @@
 """Transcription endpoints."""
 
 import asyncio
-import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -10,6 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from .. import models
 from ..services import transcribe
 from ..services.task_queue import create_background_task
+from ..utils import media, upload
 from ..utils.tasks import get_task_manager
 from ..utils.transcript import (
     SUBTITLE_MEDIA_TYPES,
@@ -21,11 +21,10 @@ from ..utils.transcript import (
 
 router = APIRouter()
 
-UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1MB
-
 # Same set profiles.py accepts for voice samples. librosa picks its decoder from the
 # file extension, so the temp file has to keep the uploaded one.
 ALLOWED_AUDIO_EXTS = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".webm", ".opus"}
+ALLOWED_EXTS = ALLOWED_AUDIO_EXTS | upload.VIDEO_EXTS
 
 
 def transcript_response(transcript: TimedTranscript, fmt: str, filename: str | None = None) -> Response:
@@ -50,7 +49,7 @@ async def transcribe_audio(
     timestamps: str = Form("none"),
     format: str = Form("json"),  # noqa: A002
 ):
-    """Transcribe an audio file.
+    """Transcribe an audio or video file (mp4, mov, mkv, webm, m4v; the audio track is extracted with ffmpeg).
 
     ``timestamps`` is ``none`` (text only, the default), ``segments`` or ``words``.
     ``format`` is ``json`` (default), ``srt``, ``vtt`` or ``txt``; subtitle formats
@@ -68,19 +67,30 @@ async def transcribe_audio(
         )
     timed = timestamps != "none" or format in ("srt", "vtt")
     uploaded_ext = Path(file.filename or "").suffix.lower()
-    file_suffix = uploaded_ext if uploaded_ext in ALLOWED_AUDIO_EXTS else ".wav"
+    file_suffix = uploaded_ext if uploaded_ext in ALLOWED_EXTS else ".wav"
 
-    with tempfile.NamedTemporaryFile(suffix=file_suffix, delete=False) as tmp:
-        while chunk := await file.read(UPLOAD_CHUNK_SIZE):
-            tmp.write(chunk)
-        tmp_path = tmp.name
+    tmp_path = await upload.save_upload(file, file_suffix)
 
     stt_path = tmp_path
+    decode_path = tmp_path
     try:
         from ..backends import WHISPER_HF_REPOS, load_stt_model
         from ..utils.audio import load_audio, save_audio
 
-        audio, sr = await asyncio.to_thread(load_audio, tmp_path)
+        if upload.is_video_candidate(file_suffix):
+            extracted = f"{tmp_path}.audio.wav"
+            try:
+                await asyncio.to_thread(upload.extract_speech_wav, tmp_path, extracted)
+            except media.MediaError as exc:
+                # A .webm that ffmpeg can't probe may still be a browser recording
+                # librosa can read; every other failure is the user's file.
+                if file_suffix != ".webm" or exc.code == "no_audio":
+                    raise HTTPException(status_code=400, detail=str(exc))
+            else:
+                stt_path = decode_path = extracted
+                file_suffix = ".wav"
+
+        audio, sr = await asyncio.to_thread(load_audio, decode_path)
         duration = len(audio) / sr
 
         # The STT backend (mlx_audio.stt -> miniaudio) only decodes
