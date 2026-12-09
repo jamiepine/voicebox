@@ -341,13 +341,26 @@ def test_audio_only_webm_recording_is_transcribed(client, whisper):
     assert whisper.seen[0][0] == ".wav"
 
 
-@needs_ffmpeg
-def test_missing_ffprobe_still_extracts_and_detects_silence(client, whisper, tmp_path, monkeypatch):
+SILENT_WEBM = base64.b64decode(
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAH5EU2bdLpNu4tTq4QVSalmU6yB"
+    "oU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggHj7AEAAAAAAABZAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiEB5AAAAAAAA"
+    "FlSua8GuAQAAAAAAADjXgQFzxYgu6nb3RuwO0JyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAvrwgDgibCBELqB"
+    "EJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYgu6nb3RuwO0GfIoUWj"
+    "h0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuNDAwMDAwMDAw"
+    "AB9DtnW/54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiIWEiAICAAwNYAD+/6tQgKOVgQDIALEBAAEQEAAYABhYL/QA"
+    "CAAAHFO7a5G7j7OBALeK94EB8YIBn/CBAw=="
+)
+
+needs_ffmpeg_only = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+
+
+@needs_ffmpeg_only
+def test_missing_ffprobe_still_extracts_and_detects_silence(client, whisper, monkeypatch):
     real = media.find_ffmpeg
     monkeypatch.setattr(media, "find_ffmpeg", lambda name="ffmpeg": None if name == "ffprobe" else real(name))
-    video = _make_video(tmp_path / "clip.mp4")
-    assert client.post("/transcribe", files={"file": (video.name, video.read_bytes())}).status_code == 200
-    silent = _make_video(tmp_path / "silent.mp4", audio=False)
-    response = client.post("/transcribe", files={"file": (silent.name, silent.read_bytes())})
+    assert client.post("/transcribe", files={"file": ("recording.webm", OPUS_WEBM)}).status_code == 200
+    response = client.post("/transcribe", files={"file": ("silent.webm", SILENT_WEBM)})
     assert response.status_code == 400
     assert response.json()["detail"] == upload.NO_AUDIO_MESSAGE
