@@ -3,6 +3,7 @@
 Whisper is stubbed; the videos are tiny files generated with ffmpeg's lavfi sources.
 """
 
+import base64
 import shutil
 import subprocess
 import sys
@@ -18,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import backend.backends as backends
 import backend.services.transcribe as transcribe_svc
 from backend.routes import transcription
-from backend.utils import upload
+from backend.utils import media, upload
 from backend.utils.upload import BodyLimitMiddleware
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
@@ -308,25 +309,45 @@ def test_audio_exactly_at_the_limit_is_accepted(client, whisper, tmp_path, monke
     assert response.status_code == 200, response.text
 
 
+OPUS_WEBM = base64.b64decode(
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAUbEU2bdLpNu4tTq4QVSalmU6yB"
+    "oU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggFCTbuMU6uEHFO7a1OsggUF7AEAAAAAAABZAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiEBzQAAAAAAA"
+    "FlSua+WuAQAAAAAAAFzXgQFzxYgJUvzFukXu05yBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLh"
+    "kZ+BAbWIQOdwAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBgLsAAAAAABJUw2f9c3OgY8CAZ8iaRaOHRU5DT0RFUkSH"
+    "jUxhdmY2MC4xNi4xMDBzc9djwItjxYgJUvzFukXu02fIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9w"
+    "dXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAwLjMwODAwMDAwMAAfQ7Z1QzvngQCj0IEAAIB4gdTRwfWVMQYC7Rff"
+    "0rGkNUrR7LmT0SX72WIo62wHKj3XhNql1+EFByvO6Xs0qeRcUJDGh/8oM9P7/sSndBBqOb4s/3RW4t4BFFwno7SB"
+    "ABWAeKM/9z00jbQqvc3pEPhfL4bWgTADIrGe2+z6RXSvjBC67m1bjj4QnxuhoN378d9To6+BACmAeJujElbTj4jn"
+    "ZFwrnYNLod/Mvc3DjY2RkxrI7QkBwp/0BUnj56RxiEohSKO1gQA9gHiboxJW04/XQ/oXdKWu7BxpXgvRCQyYwA3Z"
+    "BJ/DUTTMFnrMRy3zQ192MV7ShAZfLVCjtYEAUYB4m6MSVtOPuOI4pgrufyMpxDCMzyEA7qpslgfo/Xkpox6U8AMl"
+    "Lvnmsz09b0IVRfZoo72BAGWAeJujElO4kk5ou9EIy33UcOXzr6LFeZYtDaLa3zXr/2ZAx7gCC1MzMNfg8FJ7n85a"
+    "j9tPgnbGhrgxo7GBAHmAeJujElO4i4U3UMpDmHs2Zy5eX9gZu2x271QfTL2CVEwu+DvFs3zrcwc78d8oo6+BAI2A"
+    "eJujElbTiu10hX8J0E542IfHiUOdTNeJrlrhAid/dz4/a542dbsRhCsA0KOzgQChgHiboxJW04/WkrLJWRed8FLR"
+    "8dfDTLFmWWcyhKVpW8fn61GdtZRd86lav86WXy1Qo6yBALWASJsq0lbTj7jLXg7sJWv2z4wzZLwlpd5XyNLUdvxg"
+    "QBKifI4WT+drvKOtgQDJgEibKtJW04+48Xo7ZmkKgP4qyqRdydD37qdUS6olGvyIVrlvDj18r4s1o6mBAN2ASJsq"
+    "0lbTjSYZh35t5V/KxTdp06bLr3F7e3e3YmpCj6H3JJ13MKOrgQDxgEibKtJW04rv/9S5rzHGq5SxQpFmt/QGnzXJ"
+    "xEv892RgahYgF73tgKOqgQEFgEibKtJW04+2nZkZXElqc8oGBMg885owpthRZnNq2GChxobsNKdAo6iBARmASJsq"
+    "0lbTj7jKe285zvv3CxuzSzpdpeXtdNMCZKr7PX0NZ9OwoKyho4EBLQBIBa2RzfqXYQdzi7v+dejmJZeJeTHn6DDX"
+    "FRvHGhscdaKEAM3+YBxTu2uRu4+zgQC3iveBAfGCAcTwgQM="
+)
+
+
 @needs_ffmpeg
-def test_audio_only_webm_recording_is_transcribed(client, whisper, tmp_path):
-    clip = tmp_path / "recording.webm"
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "sine=frequency=330:duration=1",
-            "-c:a",
-            "libopus",
-            str(clip),
-        ],
-        check=True,
-    )
-    response = client.post("/transcribe", files={"file": (clip.name, clip.read_bytes())})
+def test_audio_only_webm_recording_is_transcribed(client, whisper):
+    response = client.post("/transcribe", files={"file": ("recording.webm", OPUS_WEBM)})
     assert response.status_code == 200, response.text
+    assert whisper.seen[0][0] == ".wav"
+
+
+@needs_ffmpeg
+def test_missing_ffprobe_still_extracts_and_detects_silence(client, whisper, tmp_path, monkeypatch):
+    real = media.find_ffmpeg
+    monkeypatch.setattr(media, "find_ffmpeg", lambda name="ffmpeg": None if name == "ffprobe" else real(name))
+    video = _make_video(tmp_path / "clip.mp4")
+    assert client.post("/transcribe", files={"file": (video.name, video.read_bytes())}).status_code == 200
+    silent = _make_video(tmp_path / "silent.mp4", audio=False)
+    response = client.post("/transcribe", files={"file": (silent.name, silent.read_bytes())})
+    assert response.status_code == 400
+    assert response.json()["detail"] == upload.NO_AUDIO_MESSAGE
