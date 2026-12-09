@@ -25,7 +25,7 @@ from .base import (
 )
 from ..utils.cache import get_cache_key, get_cached_voice_prompt, cache_voice_prompt
 from ..utils.audio import load_audio
-from ..utils.transcript import TimedTranscript, normalize_segments
+from ..utils.transcript import TimedTranscript, normalize_segments, whisper_language
 
 
 class PyTorchTTSBackend:
@@ -369,6 +369,7 @@ class PyTorchSTTBackend:
         # disables the timestamp tokens that return_timestamps=True (and
         # therefore long-form decoding) depend on.
         generate_kwargs = {}
+        language = whisper_language(language)
         if language:
             generate_kwargs["language"] = language
             generate_kwargs["task"] = "transcribe"
