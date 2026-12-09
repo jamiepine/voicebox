@@ -19,6 +19,7 @@ import backend.backends as backends
 import backend.services.transcribe as transcribe_svc
 from backend.routes import transcription
 from backend.utils import upload
+from backend.utils.upload import BodyLimitMiddleware
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
@@ -237,4 +238,71 @@ def test_video_without_duration_header_is_accepted(client, whisper, tmp_path):
         check=True,
     )
     response = client.post("/transcribe", files={"file": (live.name, live.read_bytes())})
+    assert response.status_code == 200, response.text
+
+
+def _limited_client(whisper, max_bytes):
+    app = FastAPI()
+    app.include_router(transcription.router)
+    app.add_middleware(BodyLimitMiddleware, paths=frozenset({"/transcribe"}), max_bytes=max_bytes)
+    return TestClient(app)
+
+
+def test_body_limit_refuses_before_parsing(whisper):
+    client = _limited_client(whisper, 1000)
+    response = client.post("/transcribe", files={"file": ("clip.mp4", b"x" * 5000)})
+    assert response.status_code == 413
+    assert "upload limit" in response.json()["detail"]
+    assert whisper.seen == []
+
+
+def test_body_limit_counts_chunked_bodies(whisper):
+    client = _limited_client(whisper, 1000)
+
+    def body():
+        for _ in range(10):
+            yield b"x" * 500
+
+    response = client.post("/transcribe", content=body(), headers={"content-type": "multipart/form-data; boundary=b"})
+    assert response.status_code == 413
+
+
+@needs_ffmpeg
+def test_body_limit_lets_small_uploads_through(whisper, tmp_path):
+    video = _make_video(tmp_path / "clip.mp4")
+    client = _limited_client(whisper, 10 * 1024 * 1024)
+    assert client.post("/transcribe", files={"file": (video.name, video.read_bytes())}).status_code == 200
+
+
+@needs_ffmpeg
+def test_overlong_webm_is_refused(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(upload, "MAX_AUDIO_SECONDS", 1)
+    video = _make_video(tmp_path / "long.webm", seconds=3)
+    response = client.post("/transcribe", files={"file": (video.name, video.read_bytes())})
+    assert response.status_code == 400
+    assert "longer than" in response.json()["detail"]
+
+
+@needs_ffmpeg
+def test_audio_exactly_at_the_limit_is_accepted(client, whisper, tmp_path, monkeypatch):
+    monkeypatch.setattr(upload, "MAX_AUDIO_SECONDS", 1)
+    wav = tmp_path / "edge.mkv"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=330:sample_rate=16000:duration=1",
+            "-c:a",
+            "pcm_s16le",
+            str(wav),
+        ],
+        check=True,
+    )
+    response = client.post("/transcribe", files={"file": (wav.name, wav.read_bytes())})
     assert response.status_code == 200, response.text

@@ -87,7 +87,7 @@ async def transcribe_audio(
             except media.MediaError as exc:
                 # A .webm that ffmpeg can't probe may still be a browser recording
                 # librosa can read; every other failure is the user's file.
-                if file_suffix != ".webm" or exc.code == "no_audio":
+                if file_suffix != ".webm" or exc.code in ("no_audio", "too_long"):
                     raise HTTPException(status_code=400, detail=str(exc))
             else:
                 stt_path = decode_path = extracted

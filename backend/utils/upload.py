@@ -5,6 +5,7 @@ import json
 import tempfile
 from pathlib import Path
 
+import soundfile as sf
 from fastapi import UploadFile
 
 from . import media
@@ -47,6 +48,66 @@ async def save_upload(upload: UploadFile, suffix: str, max_bytes: int | None = M
     return path
 
 
+class BodyLimitMiddleware:
+    """Refuse oversized upload bodies (413) before the multipart parser spools them to disk.
+
+    Checks Content-Length up front and counts streamed bytes, so chunked requests are bounded too.
+    """
+
+    def __init__(self, app, paths: frozenset[str], max_bytes: int = MAX_UPLOAD_BYTES):
+        self.app = app
+        self.paths = paths
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"].rstrip("/") not in self.paths:
+            await self.app(scope, receive, send)
+            return
+
+        message = f"This file is larger than the {self.max_bytes // (1024 * 1024)} MB upload limit."
+        declared = dict(scope["headers"]).get(b"content-length", b"")
+        if declared.isdigit() and int(declared) > self.max_bytes:
+            await self._refuse(send, message)
+            return
+
+        received = 0
+        exceeded = False
+
+        async def counting_receive():
+            nonlocal received, exceeded
+            if exceeded:
+                return {"type": "http.disconnect"}
+            event = await receive()
+            if event["type"] == "http.request":
+                received += len(event.get("body", b""))
+                if received > self.max_bytes:
+                    exceeded = True
+                    return {"type": "http.disconnect"}
+            return event
+
+        async def guarded_send(event):
+            if not exceeded:
+                await send(event)
+
+        try:
+            await self.app(scope, counting_receive, guarded_send)
+        finally:
+            if exceeded:
+                await self._refuse(send, message)
+
+    @staticmethod
+    async def _refuse(send, message: str) -> None:
+        body = json.dumps({"detail": message}).encode()
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
+
+
 def has_audio_stream(src: str) -> bool:
     """True when ffprobe finds an audio stream. Needs no container duration, unlike ``media.probe``."""
     result = media._run(
@@ -77,7 +138,7 @@ def extract_speech_wav(src: str, dst: str) -> None:
     if not has_audio_stream(src):
         raise media.MediaError(NO_AUDIO_MESSAGE, code="no_audio")
     media.extract_audio(src, dst, sample_rate=16000, channels=1, duration=MAX_AUDIO_SECONDS + 1)
-    if Path(dst).stat().st_size > MAX_AUDIO_SECONDS * 16000 * 2:
+    if sf.info(dst).frames > MAX_AUDIO_SECONDS * 16000:
         Path(dst).unlink(missing_ok=True)
         raise media.MediaError(
             f"This video's audio is longer than {MAX_AUDIO_SECONDS // 3600} hours, which is the most Voicebox transcribes at once.",

@@ -92,6 +92,8 @@ from .database import get_db
 from .utils.platform_detect import get_backend_type
 from .utils.progress import get_progress_manager
 from .utils.request_guard import configure_request_security
+from .utils.upload import BodyLimitMiddleware
+
 # Re-exported for backwards compatibility with callers importing it from here.
 from .utils.http import safe_content_disposition as safe_content_disposition
 from .services.task_queue import create_background_task, init_queue
@@ -136,6 +138,7 @@ def create_app() -> FastAPI:
     )
 
     configure_request_security(application)
+    application.add_middleware(BodyLimitMiddleware, paths=frozenset({"/transcribe", "/captures"}))
     application.add_middleware(ClientIdMiddleware)
     register_routers(application)
     application.mount("/mcp", mcp_app)
