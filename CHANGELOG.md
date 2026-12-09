@@ -26,6 +26,7 @@
 
 ### Transcription
 
+- **Transcribe video files.** Captures → Import and `POST /transcribe` now accept mp4, mov, mkv, webm and m4v. Voicebox pulls the audio track out with the FFmpeg it already ships for Dubbing and streams big uploads to disk instead of loading them into memory. A video with no audio track fails with a clear message. ([#1438](https://github.com/jamiepine/voicebox/pull/1438))
 - **Transcripts now carry timestamps, and captures export as SRT or VTT subtitles.** Whisper's segment times, and word times when you ask for them, now come back from both the MLX path (Apple Silicon) and the PyTorch path (Windows, Linux, Intel Macs). In Captures, Export gains Subtitles (SRT) and Subtitles (VTT); captures made before this release export as one cue spanning the clip. `POST /transcribe` accepts `timestamps` (`none`, `segments` or `words`) and `format` (`json`, `srt`, `vtt` or `txt`), and `GET /captures/{id}/transcript` returns a capture's timed transcript in the same formats. `POST /v1/audio/transcriptions` now fills `verbose_json`, `srt` and `vtt` with real segments instead of one cue for the whole clip, and honours `timestamp_granularities[]=word`. The MCP `voicebox_transcribe` tool takes an optional `format` (`text`, `json`, `srt` or `vtt`). Windows still decode on their own, so long audio doesn't loop. This is the first step toward dubbing. ([#1376](https://github.com/jamiepine/voicebox/pull/1376))
 
 ### Voice design

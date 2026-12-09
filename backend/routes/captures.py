@@ -37,18 +37,25 @@ async def create_capture_endpoint(
     """Upload audio, run STT, persist the capture."""
     filename = file.filename or "capture.wav"
     suffix = Path(filename).suffix.lower()
-    if upload.is_video_candidate(suffix) and suffix != ".webm":
-        src = await upload.save_upload(file, suffix)
+    audio_bytes = None
+    if upload.is_video_candidate(suffix):
+        try:
+            src = await upload.save_upload(file, suffix)
+        except upload.UploadTooLargeError as exc:
+            raise HTTPException(status_code=413, detail=str(exc))
         dst = f"{src}.audio.wav"
         try:
             await asyncio.to_thread(upload.extract_speech_wav, src, dst)
             audio_bytes = await asyncio.to_thread(Path(dst).read_bytes)
+            filename = f"{Path(filename).stem}.wav"
         except media.MediaError as exc:
-            raise HTTPException(status_code=400, detail=str(exc))
+            # A .webm ffmpeg can't read may be a browser recording the legacy decoder handles.
+            if suffix != ".webm" or exc.code in ("no_audio", "too_long"):
+                raise HTTPException(status_code=400, detail=str(exc))
+            audio_bytes = await asyncio.to_thread(Path(src).read_bytes)
         finally:
             Path(src).unlink(missing_ok=True)
             Path(dst).unlink(missing_ok=True)
-        filename = f"{Path(filename).stem}.wav"
     else:
         chunks = []
         while chunk := await file.read(UPLOAD_CHUNK_SIZE):

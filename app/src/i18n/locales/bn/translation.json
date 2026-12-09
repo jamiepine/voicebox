@@ -112,6 +112,7 @@
     "actions": {
       "configure": "কনফিগার করুন",
       "import": "ইমপোর্ট",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "আপলোড হচ্ছে…",
       "dictate": "বলুন",
       "stop": "বন্ধ করুন",

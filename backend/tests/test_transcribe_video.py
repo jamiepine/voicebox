@@ -183,3 +183,58 @@ def test_captures_upload_accepts_video(monkeypatch, tmp_path, audio):
         assert seen["audio_bytes"][:4] == b"RIFF"
     else:
         assert response.json()["detail"] == upload.NO_AUDIO_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_failed_upload_leaves_no_temp_file(tmp_path, monkeypatch):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+
+    class _Broken:
+        async def read(self, size=-1):
+            raise OSError("connection dropped")
+
+    with pytest.raises(OSError):
+        await upload.save_upload(_Broken(), ".mp4")
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_oversized_upload_is_refused_and_removed(tmp_path, monkeypatch):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+
+    class _Big:
+        def __init__(self):
+            self.left = 3
+
+        async def read(self, size=-1):
+            self.left -= 1
+            return b"x" * 10 if self.left >= 0 else b""
+
+    with pytest.raises(upload.UploadTooLargeError):
+        await upload.save_upload(_Big(), ".mp4", max_bytes=25)
+    assert list(tmp_path.iterdir()) == []
+
+
+@needs_ffmpeg
+def test_overlong_audio_is_refused(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(upload, "MAX_AUDIO_SECONDS", 1)
+    video = _make_video(tmp_path / "long.mp4", seconds=3)
+    response = client.post("/transcribe", files={"file": (video.name, video.read_bytes())})
+    assert response.status_code == 400
+    assert "longer than" in response.json()["detail"]
+
+
+@needs_ffmpeg
+def test_video_without_duration_header_is_accepted(client, whisper, tmp_path):
+    full = _make_video(tmp_path / "full.mkv")
+    live = tmp_path / "live.mkv"
+    subprocess.run(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(full), "-c", "copy", "-live", "1", str(live)],
+        check=True,
+    )
+    response = client.post("/transcribe", files={"file": (live.name, live.read_bytes())})
+    assert response.status_code == 200, response.text

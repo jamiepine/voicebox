@@ -111,6 +111,7 @@
     "actions": {
       "configure": "Cấu hình",
       "import": "Nhập",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "Đang tải lên…",
       "dictate": "Đọc chính tả",
       "stop": "Dừng",
