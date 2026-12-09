@@ -132,3 +132,30 @@ def test_validate_rejects_clip_past_length_tolerance(tmp_path):
 
     assert not ok
     assert err == "Audio too long (30.8 s, maximum 30 s)"
+
+
+def _rms(audio: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(audio**2)))
+
+
+def test_quiet_recording_is_boosted_toward_target_rms():
+    # An unboosted hardware capture (e.g. WASAPI Exclusive Mode on a laptop
+    # mic array) can sit around -37 dBFS RMS.
+    audio = _tone(3.0, amp=0.02)
+    out = preprocess_reference_audio(audio, SR)
+    assert _rms(out) == pytest.approx(0.08, rel=0.05)
+    assert np.abs(out).max() <= 0.951
+
+
+def test_quiet_boost_never_exceeds_peak_target():
+    # Low RMS but a loud transient: the gain is capped by the peak, not the RMS.
+    audio = _tone(3.0, amp=0.01)
+    audio[SR] = 0.5
+    out = preprocess_reference_audio(audio, SR)
+    assert np.abs(out).max() <= 0.951
+
+
+def test_near_silent_input_is_not_boosted():
+    audio = _tone(3.0, amp=5e-5)
+    out = preprocess_reference_audio(audio, SR)
+    assert np.abs(out).max() <= 5e-5 + 1e-6

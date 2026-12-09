@@ -1191,6 +1191,16 @@
         "autoPaste": {
           "title": "Tự dán vào ô nhập đang chọn",
           "description": "Nếu có ô nhập văn bản đang được chọn ở ứng dụng khác, dán thẳng vào đó. Voicebox lưu lại rồi khôi phục nội dung clipboard cũ của bạn."
+        },
+        "microphone": {
+          "title": "Micrô đầu vào",
+          "description": "Chọn micrô dùng cho đọc chính tả và bản ghi, rồi kiểm tra mức âm lượng đầu vào.",
+          "systemDefault": "Mặc định của hệ thống",
+          "unnamedDevice": "Micrô",
+          "refresh": "Làm mới",
+          "test": "Kiểm tra micrô",
+          "stopTest": "Dừng kiểm tra",
+          "listening": "Đang nghe… hãy nói để kiểm tra mức âm lượng đầu vào."
         }
       },
       "transcription": {

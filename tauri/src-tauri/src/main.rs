@@ -13,6 +13,7 @@ mod input_monitoring;
 #[cfg(desktop)]
 mod key_codes;
 mod keyboard_layout;
+mod mic_capture;
 mod speak_monitor;
 mod synthetic_keys;
 
@@ -1828,6 +1829,7 @@ pub fn run() {
             backend_override: Mutex::new(None),
         })
         .manage(audio_capture::AudioCaptureState::new())
+        .manage(mic_capture::MicCaptureState::new())
         .manage(audio_output::AudioOutputState::new())
         .setup(|app| {
             #[cfg(desktop)]
@@ -1971,6 +1973,10 @@ pub fn run() {
             start_system_audio_capture,
             stop_system_audio_capture,
             is_system_audio_supported,
+            mic_capture::list_mic_devices,
+            mic_capture::start_mic_capture,
+            mic_capture::get_mic_level,
+            mic_capture::stop_mic_capture,
             list_audio_output_devices,
             play_audio_to_devices,
             stop_audio_playback,
