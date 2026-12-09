@@ -1232,6 +1232,16 @@
         "autoPaste": {
           "title": "포커스된 텍스트 필드에 자동 붙여넣기",
           "description": "다른 앱에서 텍스트 입력이 포커스되어 있으면 직접 붙여넣습니다. Voicebox가 클립보드 내용을 저장하고 복원합니다."
+        },
+        "microphone": {
+          "title": "입력 마이크",
+          "description": "받아쓰기와 캡처에 사용할 마이크를 선택하고 입력 레벨을 테스트하세요.",
+          "systemDefault": "시스템 기본값",
+          "unnamedDevice": "마이크",
+          "refresh": "새로 고침",
+          "test": "마이크 테스트",
+          "stopTest": "테스트 중지",
+          "listening": "듣는 중… 말해서 입력 레벨을 확인하세요."
         }
       },
       "transcription": {

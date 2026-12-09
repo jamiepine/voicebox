@@ -1232,6 +1232,16 @@
         "autoPaste": {
           "title": "フォーカス中のテキストフィールドに自動貼り付け",
           "description": "他のアプリでテキスト入力欄がフォーカスされている場合、直接そこに貼り付けます。Voicebox はクリップボードの内容を一旦保存し、後で復元します。"
+        },
+        "microphone": {
+          "title": "入力マイク",
+          "description": "ディクテーションとキャプチャで使用するマイクを選択し、入力レベルをテストします。",
+          "systemDefault": "システムの既定",
+          "unnamedDevice": "マイク",
+          "refresh": "更新",
+          "test": "マイクをテスト",
+          "stopTest": "テストを停止",
+          "listening": "聞き取り中… 話して入力レベルを確認してください。"
         }
       },
       "transcription": {

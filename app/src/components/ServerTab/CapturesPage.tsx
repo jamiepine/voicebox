@@ -1,5 +1,17 @@
-import { Check, ChevronDown, FolderOpen, Info, Keyboard, Laptop, Lock, Volume2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  FolderOpen,
+  Info,
+  Keyboard,
+  Laptop,
+  Lock,
+  Mic,
+  RefreshCw,
+  Square,
+  Volume2,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityNotice } from '@/components/AccessibilityGate/AccessibilityGate';
 import { InputMonitoringNotice } from '@/components/InputMonitoringGate/InputMonitoringGate';
@@ -32,6 +44,7 @@ import { useProfiles } from '@/lib/hooks/useProfiles';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 import { LANGUAGE_CODES } from '@/lib/constants/languages';
+import { useUIStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils/cn';
 import { defaultChordKeys, displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
 import type { Qwen3ModelSize, VoiceProfileResponse, WhisperModelSize } from '@/lib/api/types';
@@ -370,6 +383,8 @@ export function CapturesPage() {
           />
           <AccessibilityNotice />
         </div>
+
+        <MicrophoneInputSetting />
       </SettingSection>
 
       <SettingSection
@@ -751,5 +766,229 @@ export function CapturesPage() {
         )}
       </aside>
     </div>
+  );
+}
+
+function MicrophoneInputSetting() {
+  const { t } = useTranslation();
+  const platform = usePlatform();
+  const isTauriRuntime =
+    platform.metadata.isTauri &&
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__);
+  const selectedMicDeviceId = useUIStore((s) => s.selectedMicDeviceId);
+  const setSelectedMicDeviceId = useUIStore((s) => s.setSelectedMicDeviceId);
+  const [devices, setDevices] = useState<Array<{ deviceId: string; label: string }>>([]);
+  const [isTesting, setIsTesting] = useState(false);
+  const [level, setLevel] = useState(0);
+  const [testError, setTestError] = useState<string | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const pollRef = useRef<number | null>(null);
+
+  const loadDevices = useCallback(async () => {
+    if (isTauriRuntime) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const list =
+          await invoke<Array<{ id: string; name: string; is_default: boolean }>>(
+            'list_mic_devices',
+          );
+        setDevices(list.map((d) => ({ deviceId: d.id, label: d.name })));
+      } catch {
+        // Ignore enumeration errors
+      }
+      return;
+    }
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      setDevices(
+        all
+          .filter((d) => d.kind === 'audioinput' && d.deviceId)
+          .map((d) => ({ deviceId: d.deviceId, label: d.label })),
+      );
+    } catch {
+      // Ignore enumeration errors before permission is granted
+    }
+  }, [isTauriRuntime]);
+
+  const stopTest = useCallback(() => {
+    if (pollRef.current !== null) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+      if (isTauriRuntime) {
+        import('@tauri-apps/api/core')
+          .then(({ invoke }) => invoke('stop_mic_capture').catch(() => {}))
+          .catch(() => {});
+      }
+    }
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (ctxRef.current) {
+      ctxRef.current.close().catch(() => {});
+      ctxRef.current = null;
+    }
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) track.stop();
+      streamRef.current = null;
+    }
+    setIsTesting(false);
+    setLevel(0);
+  }, [isTauriRuntime]);
+
+  useEffect(() => {
+    loadDevices();
+    navigator.mediaDevices?.addEventListener?.('devicechange', loadDevices);
+    return () => {
+      navigator.mediaDevices?.removeEventListener?.('devicechange', loadDevices);
+      stopTest();
+    };
+  }, [loadDevices, stopTest]);
+
+  const startTest = async () => {
+    setTestError(null);
+    if (isTauriRuntime) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        await invoke('start_mic_capture', { deviceName: selectedMicDeviceId });
+        setIsTesting(true);
+        pollRef.current = window.setInterval(() => {
+          invoke<number>('get_mic_level')
+            .then((lvl) => setLevel(Math.min(100, Math.round(lvl))))
+            .catch(() => {});
+        }, 80);
+      } catch (err) {
+        stopTest();
+        setTestError(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setTestError('navigator.mediaDevices.getUserMedia is not available');
+      return;
+    }
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: selectedMicDeviceId ? { deviceId: { exact: selectedMicDeviceId } } : true,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      streamRef.current = stream;
+      await loadDevices();
+
+      const ctx = new AudioContext();
+      ctxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      setIsTesting(true);
+      const tick = () => {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        setLevel(Math.min(100, Math.round(rms * 260)));
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (err) {
+      stopTest();
+      setTestError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    <SettingRow
+      title={t('settings.captures.dictation.microphone.title')}
+      description={t('settings.captures.dictation.microphone.description')}
+    >
+      <div className="space-y-2.5 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={selectedMicDeviceId || '_default'}
+            onValueChange={(v) => {
+              if (isTesting) stopTest();
+              setSelectedMicDeviceId(v === '_default' ? null : v);
+            }}
+          >
+            <SelectTrigger className="w-[260px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_default">
+                {t('settings.captures.dictation.microphone.systemDefault')}
+              </SelectItem>
+              {devices
+                .filter((d) => d.deviceId)
+                .map((d, idx) => (
+                  <SelectItem key={d.deviceId} value={d.deviceId}>
+                    {d.label ||
+                      `${t('settings.captures.dictation.microphone.unnamedDevice')} ${idx + 1}`}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={loadDevices}
+            title={t('settings.captures.dictation.microphone.refresh')}
+          >
+            <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+            {t('settings.captures.dictation.microphone.refresh')}
+          </Button>
+
+          <Button
+            type="button"
+            variant={isTesting ? 'destructive' : 'secondary'}
+            size="sm"
+            onClick={isTesting ? stopTest : startTest}
+          >
+            {isTesting ? (
+              <>
+                <Square className="h-3.5 w-3.5 mr-1.5" />
+                {t('settings.captures.dictation.microphone.stopTest')}
+              </>
+            ) : (
+              <>
+                <Mic className="h-3.5 w-3.5 mr-1.5" />
+                {t('settings.captures.dictation.microphone.test')}
+              </>
+            )}
+          </Button>
+        </div>
+
+        {isTesting && (
+          <div className="space-y-1">
+            <div className="h-2 w-full max-w-[360px] rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 transition-all duration-75"
+                style={{ width: `${level}%` }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t('settings.captures.dictation.microphone.listening')}
+            </p>
+          </div>
+        )}
+
+        {testError && <p className="text-xs text-destructive">{testError}</p>}
+      </div>
+    </SettingRow>
   );
 }

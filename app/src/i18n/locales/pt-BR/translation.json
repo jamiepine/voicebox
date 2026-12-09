@@ -1259,6 +1259,16 @@
         "autoPaste": {
           "title": "Colar automaticamente no campo de texto em foco",
           "description": "Se um campo de texto estiver em foco em outro app, cola diretamente nele. O Voicebox salva e restaura o que estava na sua área de transferência."
+        },
+        "microphone": {
+          "title": "Microfone de entrada",
+          "description": "Escolha qual microfone usar no ditado e nas capturas, e teste o nível de áudio.",
+          "systemDefault": "Padrão do sistema",
+          "unnamedDevice": "Microfone",
+          "refresh": "Atualizar",
+          "test": "Testar microfone",
+          "stopTest": "Parar teste",
+          "listening": "Ouvindo… fale algo para testar o nível."
         }
       },
       "transcription": {

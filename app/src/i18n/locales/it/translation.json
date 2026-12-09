@@ -1234,6 +1234,16 @@
         "autoPaste": {
           "title": "Incollo automatico nel campo di testo attivo",
           "description": "Se un campo di inserimento testo è attivo in un'altra app, incolla direttamente al suo interno. Voicebox salva e ripristina il contenuto precedente dei tuoi appunti."
+        },
+        "microphone": {
+          "title": "Microfono di input",
+          "description": "Scegli quale microfono usare per la dettatura e le acquisizioni, e verifica il livello di ingresso.",
+          "systemDefault": "Predefinito di sistema",
+          "unnamedDevice": "Microfono",
+          "refresh": "Aggiorna",
+          "test": "Prova microfono",
+          "stopTest": "Interrompi prova",
+          "listening": "In ascolto… parla per provare il livello di ingresso."
         }
       },
       "transcription": {

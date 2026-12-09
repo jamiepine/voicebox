@@ -96,6 +96,10 @@ interface UIStore {
   // Theme
   theme: Theme;
   setTheme: (theme: Theme) => void;
+
+  // Selected microphone device ID for dictation / captures (null = system default)
+  selectedMicDeviceId: string | null;
+  setSelectedMicDeviceId: (id: string | null) => void;
 }
 
 export const useUIStore = create<UIStore>()(
@@ -150,6 +154,9 @@ export const useUIStore = create<UIStore>()(
         set({ theme });
         applyTheme(theme);
       },
+
+      selectedMicDeviceId: null,
+      setSelectedMicDeviceId: (id) => set({ selectedMicDeviceId: id }),
     }),
     {
       name: 'voicebox-ui',
@@ -157,6 +164,7 @@ export const useUIStore = create<UIStore>()(
         selectedProfileId: state.selectedProfileId,
         theme: state.theme,
         showNavLabels: state.showNavLabels,
+        selectedMicDeviceId: state.selectedMicDeviceId,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) applyTheme(state.theme);

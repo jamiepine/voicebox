@@ -1232,6 +1232,16 @@
         "autoPaste": {
           "title": "自动粘贴到当前焦点的文本字段",
           "description": "如果其他应用中有焦点输入框,则直接粘贴进去。Voicebox 会保存并恢复您剪贴板原有的内容。"
+        },
+        "microphone": {
+          "title": "输入麦克风",
+          "description": "选择用于听写和捕获的麦克风，并测试其输入电平。",
+          "systemDefault": "系统默认",
+          "unnamedDevice": "麦克风",
+          "refresh": "刷新",
+          "test": "测试麦克风",
+          "stopTest": "停止测试",
+          "listening": "正在监听… 说话以测试输入电平。"
         }
       },
       "transcription": {

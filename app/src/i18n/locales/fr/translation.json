@@ -1234,6 +1234,16 @@
         "autoPaste": {
           "title": "Coller automatiquement dans le champ de texte actif",
           "description": "Si un champ de texte est actif dans une autre application, collez-y directement. Voicebox sauvegarde et restaure le contenu de votre presse-papiers."
+        },
+        "microphone": {
+          "title": "Microphone d'entrée",
+          "description": "Choisissez le microphone à utiliser pour la dictée et les captures, et testez son niveau d'entrée.",
+          "systemDefault": "Valeur par défaut du système",
+          "unnamedDevice": "Microphone",
+          "refresh": "Actualiser",
+          "test": "Tester le microphone",
+          "stopTest": "Arrêter le test",
+          "listening": "Écoute en cours… parlez pour tester le niveau d'entrée."
         }
       },
       "transcription": {
