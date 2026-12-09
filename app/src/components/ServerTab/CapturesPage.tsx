@@ -26,10 +26,12 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import { useToast } from '@/components/ui/use-toast';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
+import { dubLanguageName } from '@/lib/hooks/useDub';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { useProfiles } from '@/lib/hooks/useProfiles';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
+import { LANGUAGE_CODES } from '@/lib/constants/languages';
 import { cn } from '@/lib/utils/cn';
 import { defaultChordKeys, displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
 import type { Qwen3ModelSize, VoiceProfileResponse, WhisperModelSize } from '@/lib/api/types';
@@ -121,8 +123,19 @@ function HotkeyPillPreview({ enabled }: { enabled: boolean }) {
   );
 }
 
+/**
+ * Every language Whisper transcribes that the capture settings accept (the
+ * backend validates the same codes), named in the UI language and sorted.
+ */
+function transcriptionLanguageOptions(locale: string): { code: string; label: string }[] {
+  return LANGUAGE_CODES.map((code) => {
+    const name = dubLanguageName(code, locale);
+    return { code, label: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) };
+  }).sort((a, b) => a.label.localeCompare(b.label, locale));
+}
+
 export function CapturesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const platform = usePlatform();
   const serverUrl = useServerStore((state) => state.serverUrl);
   const { settings, update } = useCaptureSettings();
@@ -405,13 +418,11 @@ export function CapturesPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">{t('settings.captures.transcription.language.auto')}</SelectItem>
-                <SelectItem value="en">{t('settings.captures.transcription.language.en')}</SelectItem>
-                <SelectItem value="es">{t('settings.captures.transcription.language.es')}</SelectItem>
-                <SelectItem value="fr">{t('settings.captures.transcription.language.fr')}</SelectItem>
-                <SelectItem value="de">{t('settings.captures.transcription.language.de')}</SelectItem>
-                <SelectItem value="ja">{t('settings.captures.transcription.language.ja')}</SelectItem>
-                <SelectItem value="zh">{t('settings.captures.transcription.language.zh')}</SelectItem>
-                <SelectItem value="hi">{t('settings.captures.transcription.language.hi')}</SelectItem>
+                {transcriptionLanguageOptions(i18n.language).map(({ code, label }) => (
+                  <SelectItem key={code} value={code}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           }

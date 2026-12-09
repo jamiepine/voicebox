@@ -1282,14 +1282,7 @@
         "language": {
           "title": "Language",
           "description": "Auto-detect works for most captures. Lock it if you're always speaking the same language.",
-          "auto": "Auto-detect",
-          "en": "English",
-          "es": "Spanish",
-          "fr": "French",
-          "de": "German",
-          "ja": "Japanese",
-          "zh": "Chinese",
-          "hi": "Hindi"
+          "auto": "Auto-detect"
         },
         "archive": {
           "title": "Archive audio",
