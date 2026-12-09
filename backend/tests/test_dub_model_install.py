@@ -41,10 +41,12 @@ def test_dub_install_waits_for_cached_voice_load(monkeypatch, tmp_path, corrupt_
 
     monkeypatch.setattr(hf_offline_patch._offline_cv, "wait", observed_wait)
     downloads = []
+    guarded = []
 
     def download(repo_id, filename, *, revision, force_download=False):
         assert (repo_id, filename, revision) == (model.repo_id, model.filename, model.revision)
         offline = constants.HF_HUB_OFFLINE
+        guarded.append(hf_offline_patch._uncached_active > 0)
         release.set()
         if offline:
             raise OfflineModeIsEnabled("The cached voice model is still forcing offline mode")
@@ -68,4 +70,5 @@ def test_dub_install_waits_for_cached_voice_load(monkeypatch, tmp_path, corrupt_
         cached.result(timeout=5)
 
     assert downloads == ([False, True] if corrupt_cache else [False])
+    assert guarded == [True] * len(downloads)
     assert not tasks.is_download_active(f"dub-{name}")
