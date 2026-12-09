@@ -306,3 +306,27 @@ def test_audio_exactly_at_the_limit_is_accepted(client, whisper, tmp_path, monke
     )
     response = client.post("/transcribe", files={"file": (wav.name, wav.read_bytes())})
     assert response.status_code == 200, response.text
+
+
+@needs_ffmpeg
+def test_audio_only_webm_recording_is_transcribed(client, whisper, tmp_path):
+    clip = tmp_path / "recording.webm"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=330:duration=1",
+            "-c:a",
+            "libopus",
+            str(clip),
+        ],
+        check=True,
+    )
+    response = client.post("/transcribe", files={"file": (clip.name, clip.read_bytes())})
+    assert response.status_code == 200, response.text

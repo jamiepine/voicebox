@@ -24,7 +24,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MB
-LEGACY_FALLBACK_MAX_BYTES = 256 * 1024 * 1024
 
 
 @router.post("/captures", response_model=models.CaptureCreateResponse)
@@ -50,12 +49,7 @@ async def create_capture_endpoint(
             audio_bytes = await asyncio.to_thread(Path(dst).read_bytes)
             filename = f"{Path(filename).stem}.wav"
         except media.MediaError as exc:
-            # A .webm ffmpeg can't read may be a browser recording the legacy decoder handles.
-            if suffix != ".webm" or exc.code in ("no_audio", "too_long"):
-                raise HTTPException(status_code=400, detail=str(exc))
-            if Path(src).stat().st_size > LEGACY_FALLBACK_MAX_BYTES:
-                raise HTTPException(status_code=400, detail=str(exc))
-            audio_bytes = await asyncio.to_thread(Path(src).read_bytes)
+            raise HTTPException(status_code=400, detail=str(exc))
         finally:
             Path(src).unlink(missing_ok=True)
             Path(dst).unlink(missing_ok=True)

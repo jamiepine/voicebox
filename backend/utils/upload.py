@@ -7,6 +7,7 @@ from pathlib import Path
 
 import soundfile as sf
 from fastapi import UploadFile
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import media
 
@@ -54,12 +55,12 @@ class BodyLimitMiddleware:
     Checks Content-Length up front and counts streamed bytes, so chunked requests are bounded too.
     """
 
-    def __init__(self, app, paths: frozenset[str], max_bytes: int = MAX_UPLOAD_BYTES):
+    def __init__(self, app: ASGIApp, paths: frozenset[str], max_bytes: int = MAX_UPLOAD_BYTES):
         self.app = app
         self.paths = paths
         self.max_bytes = max_bytes
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["method"] != "POST" or scope["path"].rstrip("/") not in self.paths:
             await self.app(scope, receive, send)
             return
@@ -73,7 +74,7 @@ class BodyLimitMiddleware:
         received = 0
         exceeded = False
 
-        async def counting_receive():
+        async def counting_receive() -> Message:
             nonlocal received, exceeded
             if exceeded:
                 return {"type": "http.disconnect"}
@@ -85,7 +86,7 @@ class BodyLimitMiddleware:
                     return {"type": "http.disconnect"}
             return event
 
-        async def guarded_send(event):
+        async def guarded_send(event: Message) -> None:
             if not exceeded:
                 await send(event)
 
@@ -96,7 +97,7 @@ class BodyLimitMiddleware:
                 await self._refuse(send, message)
 
     @staticmethod
-    async def _refuse(send, message: str) -> None:
+    async def _refuse(send: Send, message: str) -> None:
         body = json.dumps({"detail": message}).encode()
         await send(
             {

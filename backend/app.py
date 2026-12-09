@@ -137,8 +137,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    configure_request_security(application)
     application.add_middleware(BodyLimitMiddleware, paths=frozenset({"/transcribe", "/captures"}))
+    configure_request_security(application)
     application.add_middleware(ClientIdMiddleware)
     register_routers(application)
     application.mount("/mcp", mcp_app)
