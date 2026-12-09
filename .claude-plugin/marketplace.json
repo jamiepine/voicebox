@@ -1,0 +1,20 @@
+{
+  "name": "voicebox",
+  "description": "Agent skills marketplace for the Voicebox local AI voice studio",
+  "owner": {
+    "name": "Jamie Pine",
+    "url": "https://github.com/jamiepine"
+  },
+  "plugins": [
+    {
+      "name": "voicebox",
+      "description": "Local AI voice studio skills: speak, clone/design voices, transcribe, and compose multi-voice stories via Voicebox MCP and REST.",
+      "version": "0.7.1",
+      "source": "./plugins/voicebox",
+      "author": {
+        "name": "Jamie Pine",
+        "url": "https://github.com/jamiepine"
+      }
+    }
+  ]
+}

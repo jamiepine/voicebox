@@ -1,0 +1,23 @@
+{
+  "name": "voicebox",
+  "description": "Give coding agents a local voice: speak text, clone or design voices, transcribe audio, and build multi-voice stories through the Voicebox MCP server and REST API.",
+  "version": "0.7.1",
+  "author": {
+    "name": "Jamie Pine",
+    "url": "https://github.com/jamiepine"
+  },
+  "homepage": "https://voicebox.sh",
+  "repository": "https://github.com/jamiepine/voicebox",
+  "license": "MIT",
+  "keywords": [
+    "voice",
+    "tts",
+    "stt",
+    "speech",
+    "transcription",
+    "voice-cloning",
+    "mcp",
+    "local-ai",
+    "dictation"
+  ]
+}
