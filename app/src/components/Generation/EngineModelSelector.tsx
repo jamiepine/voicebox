@@ -107,6 +107,7 @@ const ENGINE_OPTIONS = [
   {
     value: 'zonos3',
     label: 'ZONOS3-Mini',
+    shortLabel: 'ZONOS3-Mini',
     engine: 'zonos3',
     modelName: 'zonos3-mini',
   },
