@@ -1234,6 +1234,16 @@
         "autoPaste": {
           "title": "Pegar automáticamente en el campo de texto activo",
           "description": "Si hay un campo de texto activo en otra app, pega directamente en él. Voicebox guarda y restaura lo que hubiera en tu portapapeles."
+        },
+        "microphone": {
+          "title": "Micrófono de entrada",
+          "description": "Elige qué micrófono usar en el dictado y en las capturas, y prueba su nivel de entrada.",
+          "systemDefault": "Predeterminado del sistema",
+          "unnamedDevice": "Micrófono",
+          "refresh": "Actualizar",
+          "test": "Probar micrófono",
+          "stopTest": "Detener prueba",
+          "listening": "Escuchando… habla para probar el nivel de entrada."
         }
       },
       "transcription": {

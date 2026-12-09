@@ -1232,6 +1232,16 @@
         "autoPaste": {
           "title": "自動貼到目前作用中的文字欄位",
           "description": "若另一個 App 中已聚焦於文字輸入,直接貼進去。Voicebox 會儲存並還原您原本剪貼簿上的內容。"
+        },
+        "microphone": {
+          "title": "輸入麥克風",
+          "description": "選擇用於口述與擷取的麥克風，並測試其輸入音量。",
+          "systemDefault": "系統預設",
+          "unnamedDevice": "麥克風",
+          "refresh": "重新整理",
+          "test": "測試麥克風",
+          "stopTest": "停止測試",
+          "listening": "正在聆聽… 說話以測試輸入音量。"
         }
       },
       "transcription": {

@@ -1258,6 +1258,16 @@
         "autoPaste": {
           "title": "Auto-paste into focused text field",
           "description": "If a text input is focused in another app, paste directly into it. Voicebox saves and restores whatever was on your clipboard."
+        },
+        "microphone": {
+          "title": "Input microphone",
+          "description": "Choose which microphone to use for dictation and captures, and test its input level.",
+          "systemDefault": "System default",
+          "unnamedDevice": "Microphone",
+          "refresh": "Refresh",
+          "test": "Test microphone",
+          "stopTest": "Stop test",
+          "listening": "Listening… speak to test the input level."
         }
       },
       "transcription": {

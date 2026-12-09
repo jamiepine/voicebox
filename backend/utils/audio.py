@@ -309,8 +309,15 @@ def preprocess_reference_audio(
         audio = trimmed
 
     peak = float(np.abs(audio).max())
+    rms = float(np.sqrt(np.mean(audio**2)))
     if peak > peak_target and peak > 0:
         audio = audio * (peak_target / peak)
+    elif 1e-4 < peak <= peak_target and 0 < rms < 0.05:
+        # Boost quiet hardware recordings (e.g. unboosted WASAPI Exclusive Mode
+        # 24-bit DMIC captures) toward -22 dBFS RMS without exceeding peak_target.
+        gain = min(0.08 / rms, peak_target / peak, 40.0)
+        if gain > 1.0:
+            audio = np.clip(audio * gain, -peak_target, peak_target)
 
     return audio
 
