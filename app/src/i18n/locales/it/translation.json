@@ -157,6 +157,7 @@
     "actions": {
       "configure": "Configura",
       "import": "Importa",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "Caricamento…",
       "dictate": "Detta",
       "stop": "Interrompi",

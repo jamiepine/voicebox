@@ -155,6 +155,7 @@
     "actions": {
       "configure": "설정",
       "import": "가져오기",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "업로드 중…",
       "dictate": "받아쓰기",
       "stop": "중지",

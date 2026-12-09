@@ -69,7 +69,10 @@ async def transcribe_audio(
     uploaded_ext = Path(file.filename or "").suffix.lower()
     file_suffix = uploaded_ext if uploaded_ext in ALLOWED_EXTS else ".wav"
 
-    tmp_path = await upload.save_upload(file, file_suffix)
+    try:
+        tmp_path = await upload.save_upload(file, file_suffix)
+    except upload.UploadTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
 
     stt_path = tmp_path
     decode_path = tmp_path

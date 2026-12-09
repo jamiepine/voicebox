@@ -7,6 +7,7 @@ uploaded file). Storage mirrors the generations flow: audio lives under
 ``data/captures/<id>.wav`` and rows live in the ``captures`` table.
 """
 
+import asyncio
 import contextlib
 import json
 import logging
@@ -111,7 +112,7 @@ async def create_capture(
     written_files: list[Path] = []
 
     try:
-        raw_path.write_bytes(audio_bytes)
+        await asyncio.to_thread(raw_path.write_bytes, audio_bytes)
         written_files.append(raw_path)
 
         # Decode once with librosa — its audioread fallback handles webm/opus
@@ -119,7 +120,7 @@ async def create_capture(
         # The decoded array gives us an accurate duration and becomes the
         # canonical WAV we hand to whisper.
         try:
-            audio, sr = load_audio(str(raw_path))
+            audio, sr = await asyncio.to_thread(load_audio, str(raw_path))
             duration_ms = int((len(audio) / sr) * 1000) if sr else None
         except Exception as decode_err:
             logger.warning(
@@ -143,7 +144,7 @@ async def create_capture(
             # Transcode to WAV so downstream loaders (miniaudio, soundfile) work
             # regardless of what format the client shipped.
             audio_path = config.get_captures_dir() / f"{capture_id}.wav"
-            sf.write(str(audio_path), audio, sr, format="WAV")
+            await asyncio.to_thread(sf.write, str(audio_path), audio, sr, format="WAV")
             written_files.append(audio_path)
             with contextlib.suppress(OSError):
                 raw_path.unlink()

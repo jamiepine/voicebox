@@ -155,6 +155,7 @@
     "actions": {
       "configure": "設定",
       "import": "インポート",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "アップロード中…",
       "dictate": "ディクテーション",
       "stop": "停止",
