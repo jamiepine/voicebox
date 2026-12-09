@@ -37,7 +37,9 @@ async def save_upload(upload: UploadFile, suffix: str, max_bytes: int | None = M
             while chunk := await upload.read(UPLOAD_CHUNK_SIZE):
                 total += len(chunk)
                 if max_bytes is not None and total > max_bytes:
-                    raise UploadTooLargeError(f"This file is larger than the {max_bytes // (1024 * 1024)} MB upload limit.")
+                    raise UploadTooLargeError(
+                        f"This file is larger than the {max_bytes // (1024 * 1024)} MB upload limit."
+                    )
                 await asyncio.to_thread(tmp.write, chunk)
     except BaseException:
         Path(path).unlink(missing_ok=True)
