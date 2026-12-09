@@ -156,6 +156,7 @@
     "actions": {
       "configure": "Configure",
       "import": "Import",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "Uploading…",
       "dictate": "Dictate",
       "stop": "Stop",

@@ -77,7 +77,7 @@ import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useUIStore } from '@/stores/uiStore';
 
-const CAPTURE_AUDIO_MIME = 'audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm';
+const CAPTURE_AUDIO_MIME = 'audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.mp4,.mov,.mkv,.m4v';
 
 function formatDuration(ms?: number | null): string {
   if (!ms || ms < 0) return '0:00';
@@ -624,6 +624,7 @@ export function CapturesTab() {
                     variant="outline"
                     onClick={handleUploadClick}
                     disabled={session.isUploading}
+                    title={t('captures.actions.importHint')}
                   >
                     {session.isUploading ? (
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
