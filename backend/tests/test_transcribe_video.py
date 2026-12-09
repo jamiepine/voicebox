@@ -353,7 +353,7 @@ SILENT_WEBM = base64.b64decode(
     "CAAAHFO7a5G7j7OBALeK94EB8YIBn/CBAw=="
 )
 
-needs_ffmpeg_only = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not installed")
+needs_ffmpeg_only = pytest.mark.skipif(media.find_ffmpeg("ffmpeg") is None, reason="ffmpeg not installed")
 
 
 @needs_ffmpeg_only
