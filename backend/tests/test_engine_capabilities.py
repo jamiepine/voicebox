@@ -263,3 +263,14 @@ def test_sample_rate_is_recorded_and_listed(tmp_path):
     listed = asyncio.run(history_service.list_generations(HistoryQuery(), db))
     assert [(i.generation_seconds, i.sample_rate) for i in listed.items] == [(2.0, 24000)]
     db.close()
+
+
+@pytest.mark.asyncio
+async def test_lenient_agent_paths_still_refuse_slovene_for_other_engines(generations_route, test_db):
+    profile = await _kokoro_profile(test_db)
+    request = GenerationRequest(profile_id=profile.id, text="hi", engine="kokoro", language="sl")
+    with pytest.raises(HTTPException) as exc:
+        await generations_route.generate_speech(request, test_db, source="mcp")
+    assert exc.value.status_code == 400
+    assert "can't speak language 'sl'" in exc.value.detail
+    assert test_db.query(DBGeneration).count() == 0
