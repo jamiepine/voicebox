@@ -65,6 +65,17 @@ class TimedTranscript(BaseModel):
         return [word for seg in self.segments for word in seg.words or []]
 
 
+def whisper_language(code: str | None) -> str | None:
+    """The language code Whisper accepts for ``code``.
+
+    Whisper knows base languages only (``pt``, ``zh``), so a regional tag such
+    as ``pt-BR``, ``zh_TW`` or ``es-419`` is cut to its base, lower-cased.
+    """
+    if not code:
+        return None
+    return code.strip().replace("_", "-").split("-")[0].lower() or None
+
+
 def _finite(value: object, default: float = 0.0) -> float:
     try:
         number = float(value)  # type: ignore[arg-type]

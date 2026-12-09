@@ -28,7 +28,7 @@ from .base import (  # noqa: E402
     empty_mlx_cache,
 )
 from ..utils.cache import get_cache_key, get_cached_voice_prompt, cache_voice_prompt  # noqa: E402
-from ..utils.transcript import TimedTranscript, normalize_segments  # noqa: E402
+from ..utils.transcript import TimedTranscript, normalize_segments, whisper_language  # noqa: E402
 
 
 class MLXTTSBackend:
@@ -430,7 +430,7 @@ class MLXSTTBackend:
                 # short, silence-padded final window of long audio.
                 decode_options = {"condition_on_previous_text": False}
                 if language:
-                    decode_options["language"] = language
+                    decode_options["language"] = whisper_language(language)
 
                 # Inference runs with the process's default HF_HUB_OFFLINE
                 # state — see the comment in MLXTTSBackend.generate for the
@@ -493,7 +493,7 @@ class MLXSTTBackend:
             # short, silence-padded final window of long audio.
             decode_options = {"condition_on_previous_text": False}
             if language:
-                decode_options["language"] = language
+                decode_options["language"] = whisper_language(language)
             if words:
                 decode_options["word_timestamps"] = True
             return model.generate(str(audio_path), **decode_options)
