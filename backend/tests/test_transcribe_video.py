@@ -195,7 +195,7 @@ async def test_failed_upload_leaves_no_temp_file(tmp_path, monkeypatch):
         async def read(self, size=-1):
             raise OSError("connection dropped")
 
-    with pytest.raises(OSError):
+    with pytest.raises(OSError, match="connection dropped"):
         await upload.save_upload(_Broken(), ".mp4")
     assert list(tmp_path.iterdir()) == []
 

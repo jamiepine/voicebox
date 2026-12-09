@@ -29,7 +29,7 @@ async def save_upload(upload: UploadFile, suffix: str, max_bytes: int | None = M
 
     Raises ``UploadTooLargeError`` once more than ``max_bytes`` have been copied.
     """
-    tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+    tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)  # noqa: SIM115
     path = tmp.name
     try:
         with tmp:
