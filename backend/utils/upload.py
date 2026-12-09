@@ -136,9 +136,15 @@ def extract_speech_wav(src: str, dst: str) -> None:
     Raises ``media.MediaError``: code ``no_audio`` without an audio stream, ``too_long``
     when the audio would exceed ``MAX_AUDIO_SECONDS``.
     """
-    if not has_audio_stream(src):
+    probed = media.find_ffmpeg("ffprobe") is not None
+    if probed and not has_audio_stream(src):
         raise media.MediaError(NO_AUDIO_MESSAGE, code="no_audio")
-    media.extract_audio(src, dst, sample_rate=16000, channels=1, duration=MAX_AUDIO_SECONDS + 1)
+    try:
+        media.extract_audio(src, dst, sample_rate=16000, channels=1, duration=MAX_AUDIO_SECONDS + 1)
+    except media.MediaError as exc:
+        if not probed and "matches no streams" in str(exc):
+            raise media.MediaError(NO_AUDIO_MESSAGE, code="no_audio") from exc
+        raise
     if sf.info(dst).frames > MAX_AUDIO_SECONDS * 16000:
         Path(dst).unlink(missing_ok=True)
         raise media.MediaError(
