@@ -1258,14 +1258,7 @@
         "language": {
           "title": "Langue",
           "description": "La détection automatique fonctionne pour la plupart des captures. Verrouillez-la si vous parlez toujours la même langue.",
-          "auto": "Détection automatique",
-          "en": "Anglais",
-          "es": "Espagnol",
-          "fr": "Français",
-          "de": "Allemand",
-          "ja": "Japonais",
-          "zh": "Chinois",
-          "hi": "Hindi"
+          "auto": "Détection automatique"
         },
         "archive": {
           "title": "Archiver l'audio",

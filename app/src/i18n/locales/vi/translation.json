@@ -1215,14 +1215,7 @@
         "language": {
           "title": "Ngôn ngữ",
           "description": "Tự nhận diện hoạt động tốt với hầu hết bản ghi. Hãy cố định nếu bạn luôn nói một thứ tiếng.",
-          "auto": "Tự nhận diện",
-          "en": "Tiếng Anh",
-          "es": "Tiếng Tây Ban Nha",
-          "fr": "Tiếng Pháp",
-          "de": "Tiếng Đức",
-          "ja": "Tiếng Nhật",
-          "zh": "Tiếng Trung",
-          "hi": "Tiếng Hindi"
+          "auto": "Tự nhận diện"
         },
         "archive": {
           "title": "Lưu trữ âm thanh",
