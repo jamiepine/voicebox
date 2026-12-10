@@ -10,7 +10,8 @@ name no model, so Parakeet only runs when someone asks for it.
 
 Only one engine keeps its weights in memory. Before a call runs on one engine,
 the other is unloaded if nothing is using it; a call already running on it
-keeps its model until it finishes.
+keeps its model until it finishes, and the model is unloaded when that call
+ends. A named unload refuses an engine that is in use.
 """
 
 from __future__ import annotations
@@ -24,6 +25,10 @@ from ..utils.transcript import TimedTranscript
 from . import PARAKEET_MODEL_SIZE, UnsupportedSTTLanguageError, stt_language_error
 
 logger = logging.getLogger(__name__)
+
+
+class STTModelBusyError(RuntimeError):
+    """The STT model is loading or transcribing and can't be unloaded now."""
 
 WHISPER = "whisper"
 PARAKEET = "parakeet"
@@ -40,6 +45,7 @@ class STTRouter:
         self._parakeet = None
         self._lock = threading.Lock()
         self._busy = {WHISPER: 0, PARAKEET: 0}
+        self._latest = WHISPER
 
     @property
     def model_size(self) -> str:
@@ -77,11 +83,29 @@ class STTRouter:
                 backend.unload_model()
 
     def unload_model_size(self, model_size: str) -> bool:
-        """Unload *model_size* if it is the resident model of its engine."""
-        if not self.is_model_loaded(model_size):
-            return False
-        self._existing(stt_engine(model_size)).unload_model()
-        return True
+        """Unload *model_size* if it is the resident model of its engine.
+
+        Raises STTModelBusyError while a call is loading or running on that
+        engine, so its model (or its files) can't go away underneath it.
+        """
+        engine = stt_engine(model_size)
+        with self._lock:
+            if self._busy[engine] and (engine == PARAKEET or self.is_model_loaded(model_size)):
+                raise STTModelBusyError(f"The {model_size} model is in use; try again when it finishes.")
+            if not self.is_model_loaded(model_size):
+                return False
+            self._existing(engine).unload_model()
+            return True
+
+    def _unload_idle(self, engine: str) -> None:
+        backend = self._existing(engine)
+        if backend is None or self._busy[engine] or not backend.is_loaded():
+            return
+        logger.info("Unloading the idle %s model", engine)
+        try:
+            backend.unload_model()
+        except Exception as exc:
+            logger.warning("Could not unload the %s model: %s", engine, exc)
 
     @asynccontextmanager
     async def _use(self, model_size: str):
@@ -90,18 +114,15 @@ class STTRouter:
         backend = self._backend(engine)
         with self._lock:
             self._busy[engine] += 1
-            idle_other = self._existing(other)
-            if idle_other is not None and self._busy[other] == 0 and idle_other.is_loaded():
-                logger.info("Unloading the idle %s model before using %s", other, engine)
-                try:
-                    idle_other.unload_model()
-                except Exception as exc:
-                    logger.warning("Could not unload the %s model: %s", other, exc)
+            self._latest = engine
+            self._unload_idle(other)
         try:
             yield backend
         finally:
             with self._lock:
                 self._busy[engine] -= 1
+                if self._latest != engine:
+                    self._unload_idle(engine)
 
     def _resolve(self, model_size: str | None, language: str | None) -> str:
         size = model_size or self.model_size

@@ -231,6 +231,9 @@ pip install -r requirements.txt
 
 # Apple Silicon: install MLX dependencies
 pip install -r requirements-mlx.txt
+# Apple Silicon: Parakeet's MLX runtime declares numpy>=2, which our stack
+# caps below 2, so it installs without dependencies
+pip install --no-deps parakeet-mlx==0.8.1
 
 # Chatterbox, TADA and OmniVoice pin versions our stack can't use, so they
 # install without dependencies (their real deps are in requirements.txt)

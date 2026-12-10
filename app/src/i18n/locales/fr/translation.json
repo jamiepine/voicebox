@@ -141,7 +141,7 @@
     "noTranscriptError": "Cette capture n'a pas encore de transcription",
     "captureCardLabel": "Capture · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "Dictée",
@@ -1546,7 +1546,8 @@
       "languagesCount": "{{count}} langues prises en charge",
       "languagesList": "Langues : {{list}}",
       "onDisk": "{{size}} sur le disque",
-      "zonos3Description": "ZONOS3-Mini de Zyphra (expérimental). Clonage de voix zero-shot à partir d'un extrait de référence dans 22 des langues de Voicebox (le modèle en couvre 43), sortie en 44,1 kHz, sans phonémiseur. Tourne via la version transformers : pas de streaming ni de contrôle des émotions. Poids Apache 2.0, code MIT."
+      "zonos3Description": "ZONOS3-Mini de Zyphra (expérimental). Clonage de voix zero-shot à partir d'un extrait de référence dans 22 des langues de Voicebox (le modèle en couvre 43), sortie en 44,1 kHz, sans phonémiseur. Tourne via la version transformers : pas de streaming ni de contrôle des émotions. Poids Apache 2.0, code MIT.",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3. Transcription rapide et précise avec horodatage des mots pour 25 langues européennes (du bulgare à l'ukrainien) ; utilisez Whisper pour toute autre langue. Fonctionne avec MLX sur Apple Silicon et sur le CPU ailleurs. Poids de NVIDIA sous CC-BY-4.0."
     },
     "actions": {
       "download": "Télécharger",

@@ -35,7 +35,7 @@ from backend.backends import (
     stt_model_loaded,
     stt_model_name,
 )
-from backend.backends.stt_router import STTRouter
+from backend.backends.stt_router import PARAKEET, STTModelBusyError, STTRouter
 from backend.utils.transcript import TimedTranscript, to_srt
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -171,6 +171,7 @@ def test_transcript_has_whisper_shape_and_words_only_when_asked():
     ]
     timed = pb.transcript_from_tokens(tokens, 2.0, None, word_timestamps=True)
     assert timed.language is None
+    assert pb.transcript_from_tokens(tokens, 2.0, "auto").language is None
     assert [(w.word, w.start, w.end) for w in timed.segments[0].words] == [(" Hello", 0.1, 0.5), (" there.", 0.5, 0.9)]
     assert timed.segments[0].words[0].probability == 0.9
     assert to_srt(timed.segments) == (
@@ -323,7 +324,7 @@ def test_switching_engines_unloads_the_idle_one(router):
 
 
 def test_a_busy_engine_is_not_unloaded_under_a_running_call(router):
-    stt, whisper, _parakeet = router
+    stt, whisper, parakeet = router
 
     async def scenario():
         whisper.gate = asyncio.Event()
@@ -334,6 +335,46 @@ def test_a_busy_engine_is_not_unloaded_under_a_running_call(router):
         assert whisper.unloads == 0
         whisper.gate.set()
         assert await running == "whisper"
+        # Whisper was superseded while it ran, so it goes once its call ends.
+        assert whisper.unloads == 1
+        assert not whisper.loaded
+        assert parakeet.loaded
+
+    asyncio.run(scenario())
+
+
+def test_the_engine_still_in_use_stays_when_the_superseding_call_ends_first(router):
+    stt, whisper, parakeet = router
+
+    async def scenario():
+        parakeet.gate = asyncio.Event()
+        running = asyncio.ensure_future(stt.transcribe("a.wav", None, PARAKEET_MODEL_SIZE))
+        await asyncio.sleep(0)
+        await stt.transcribe("b.wav", None, "turbo")
+        assert parakeet.loaded
+        assert whisper.loaded
+        parakeet.gate.set()
+        await running
+        assert not parakeet.loaded
+        assert whisper.loaded
+
+    asyncio.run(scenario())
+
+
+def test_named_unload_refuses_an_engine_in_use(router):
+    stt, _whisper, parakeet = router
+
+    async def scenario():
+        parakeet.gate = asyncio.Event()
+        running = asyncio.ensure_future(stt.transcribe("a.wav", None, PARAKEET_MODEL_SIZE))
+        await asyncio.sleep(0)
+        with pytest.raises(STTModelBusyError):
+            stt.unload_model_size(PARAKEET_MODEL_SIZE)
+        assert parakeet.loaded
+        assert stt.unload_model_size("small") is False  # another Whisper size isn't in use
+        parakeet.gate.set()
+        await running
+        assert stt.unload_model_size(PARAKEET_MODEL_SIZE) is True
 
     asyncio.run(scenario())
 
@@ -380,6 +421,55 @@ def test_platform_router_builds_the_right_parakeet_runtime(monkeypatch):
     assert isinstance(stt, STTRouter)
     assert type(stt.parakeet).__name__ == "ParakeetONNXBackend"
     assert stt.model_size == stt.whisper.model_size
+
+
+def test_models_routes_answer_409_while_parakeet_is_in_use(monkeypatch, router):
+    from backend.routes import models as models_routes
+    from backend.services import transcribe as transcribe_svc
+
+    stt, _whisper, parakeet = router
+    monkeypatch.setattr(transcribe_svc, "get_whisper_model", lambda: stt)
+    asyncio.run(stt.load_model(PARAKEET_MODEL_SIZE))
+    stt._busy[PARAKEET] += 1
+    app = FastAPI()
+    app.include_router(models_routes.router)
+    client = TestClient(app)
+    assert client.post(f"/models/{PARAKEET_MODEL_NAME}/unload").status_code == 409
+    assert client.post("/models/unload", json={"model_name": PARAKEET_MODEL_NAME}).status_code == 409
+    assert client.delete(f"/models/{PARAKEET_MODEL_NAME}").status_code == 409
+    assert parakeet.loaded
+
+
+def test_captures_refuse_an_uncovered_language_before_loading(monkeypatch, router):
+    from unittest.mock import MagicMock
+
+    from backend.services import captures as captures_svc
+
+    stt, _whisper, parakeet = router
+    monkeypatch.setattr(captures_svc, "get_whisper_model", lambda: stt)
+    loads = []
+
+    async def fake_load(_backend, size):
+        loads.append(size)
+
+    monkeypatch.setattr(captures_svc, "load_stt_model", fake_load)
+    with pytest.raises(UnsupportedSTTLanguageError):
+        asyncio.run(
+            captures_svc.create_capture(
+                audio_bytes=b"", filename="a.wav", source="file", language="ja", stt_model=PARAKEET_MODEL_SIZE, db=None
+            )
+        )
+    with pytest.raises(UnsupportedSTTLanguageError):
+        asyncio.run(captures_svc.retranscribe_capture("c1", PARAKEET_MODEL_SIZE, "ja", MagicMock()))
+    assert loads == []
+    assert parakeet.calls == []
+
+
+def test_retranscribe_accepts_every_parakeet_language():
+    from backend.models import CaptureRetranscribeRequest
+
+    for code in sorted(PARAKEET_LANGUAGES):
+        assert CaptureRetranscribeRequest(model=PARAKEET_MODEL_SIZE, language=code).language == code
 
 
 # ─── Routes ─────────────────────────────────────────────────────────────────

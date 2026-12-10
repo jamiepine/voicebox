@@ -95,7 +95,7 @@
     "noTranscriptError": "Bản ghi này chưa có bản chép lời",
     "captureCardLabel": "Bản ghi · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "Đọc chính tả",
@@ -1550,7 +1550,8 @@
       "languagesCount": "Hỗ trợ {{count}} ngôn ngữ",
       "languagesList": "Ngôn ngữ: {{list}}",
       "onDisk": "{{size}} trên ổ đĩa",
-      "zonos3Description": "ZONOS3-Mini của Zyphra (thử nghiệm). Nhân bản giọng zero-shot từ một đoạn ghi âm mẫu ở 22 ngôn ngữ của Voicebox (mô hình hỗ trợ 43), xuất âm thanh 44,1 kHz, không cần bộ chuyển âm vị. Chạy qua bản transformers: không có phát trực tuyến hay điều khiển cảm xúc. Trọng số Apache 2.0, mã nguồn MIT."
+      "zonos3Description": "ZONOS3-Mini của Zyphra (thử nghiệm). Nhân bản giọng zero-shot từ một đoạn ghi âm mẫu ở 22 ngôn ngữ của Voicebox (mô hình hỗ trợ 43), xuất âm thanh 44,1 kHz, không cần bộ chuyển âm vị. Chạy qua bản transformers: không có phát trực tuyến hay điều khiển cảm xúc. Trọng số Apache 2.0, mã nguồn MIT.",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3. Phiên âm nhanh, chính xác kèm mốc thời gian từng từ cho 25 ngôn ngữ châu Âu (từ tiếng Bulgaria đến tiếng Ukraina); dùng Whisper cho mọi ngôn ngữ khác. Chạy bằng MLX trên Apple Silicon và trên CPU ở nơi khác. Trọng số của NVIDIA theo giấy phép CC-BY-4.0."
     },
     "actions": {
       "download": "Tải về",

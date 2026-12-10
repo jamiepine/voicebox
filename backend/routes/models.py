@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..backends.stt_router import STTModelBusyError
 from ..utils.platform_detect import get_backend_type
 from ..services.task_queue import create_background_task
 from ..utils.progress import get_progress_manager
@@ -134,6 +135,8 @@ async def unload_model(request: models.ModelLoadRequest | None = None):
         config = _resolve_model_config(requested_name)
         try:
             was_loaded = unload_model_by_config(config)
+        except STTModelBusyError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e)) from e
         if not was_loaded:
@@ -161,6 +164,8 @@ async def unload_model_by_name(model_name: str):
         if not was_loaded:
             return {"message": f"Model {model_name} is not loaded"}
         return {"message": f"Model {model_name} unloaded successfully"}
+    except STTModelBusyError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
@@ -530,5 +535,7 @@ async def delete_model(model_name: str):
 
     except HTTPException:
         raise
+    except STTModelBusyError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to delete model: {str(e)}")

@@ -172,7 +172,7 @@ def transcript_from_tokens(
     return TimedTranscript(
         text=text,
         segments=normalize_segments(raw_segments, duration),
-        language=whisper_language(language),
+        language=None if language in (None, "", "auto") else whisper_language(language),
         duration=round(duration, 3) if duration is not None else None,
     )
 

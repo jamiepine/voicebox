@@ -139,7 +139,7 @@
     "noTranscriptError": "此擷取尚無轉錄文字",
     "captureCardLabel": "擷取 · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "口述",
@@ -1544,7 +1544,8 @@
       "languagesCount": "支援 {{count}} 種語言",
       "languagesList": "語言:{{list}}",
       "onDisk": "磁碟佔用 {{size}}",
-      "zonos3Description": "Zyphra 的 ZONOS3-Mini（實驗性）。依據參考音訊，在 Voicebox 的 22 種語言中進行零樣本聲音複製（模型本身支援 43 種），輸出 44.1 kHz，無需音素轉換器。透過 transformers 版本執行：不支援串流與情緒控制。權重採用 Apache 2.0，程式碼採用 MIT。"
+      "zonos3Description": "Zyphra 的 ZONOS3-Mini（實驗性）。依據參考音訊，在 Voicebox 的 22 種語言中進行零樣本聲音複製（模型本身支援 43 種），輸出 44.1 kHz，無需音素轉換器。透過 transformers 版本執行：不支援串流與情緒控制。權重採用 Apache 2.0，程式碼採用 MIT。",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3。快速、準確地轉寫 25 種歐洲語言（從保加利亞語到烏克蘭語），並提供逐字時間戳記；其他語言請使用 Whisper。在 Apple Silicon 上透過 MLX 執行，其他平台則在 CPU 上執行。權重由 NVIDIA 以 CC-BY-4.0 發布。"
     },
     "actions": {
       "download": "下載",

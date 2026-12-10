@@ -139,7 +139,7 @@
     "noTranscriptError": "このキャプチャにはまだ文字起こしがありません",
     "captureCardLabel": "キャプチャ · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "ディクテーション",
@@ -1563,7 +1563,8 @@
       "languagesCount": "{{count}} 言語に対応",
       "languagesList": "対応言語:{{list}}",
       "onDisk": "ディスク使用量 {{size}}",
-      "zonos3Description": "Zyphra の ZONOS3-Mini（実験的）。参照音声から Voicebox の 22 言語（モデル自体は 43 言語に対応）でゼロショット音声クローンを行い、44.1 kHz で出力します。音素変換器は不要です。transformers 版で動作するため、ストリーミングと感情ステアリングには対応していません。重みは Apache 2.0、コードは MIT。"
+      "zonos3Description": "Zyphra の ZONOS3-Mini（実験的）。参照音声から Voicebox の 22 言語（モデル自体は 43 言語に対応）でゼロショット音声クローンを行い、44.1 kHz で出力します。音素変換器は不要です。transformers 版で動作するため、ストリーミングと感情ステアリングには対応していません。重みは Apache 2.0、コードは MIT。",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3。ヨーロッパの 25 言語（ブルガリア語からウクライナ語まで）を、単語タイムスタンプ付きで高速かつ正確に文字起こしします。それ以外の言語には Whisper を使ってください。Apple Silicon では MLX、それ以外では CPU で動作します。重みは NVIDIA による CC-BY-4.0。"
     },
     "actions": {
       "download": "ダウンロード",
