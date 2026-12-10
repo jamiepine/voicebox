@@ -87,6 +87,27 @@ test('the retired pre-0.1.1 desktop default is treated as automatic', async () =
   expect(useServerStore.getState().serverUrl).toBe(defaultUrl);
 });
 
+test('a saved localhost:8000 is preserved when the web build serves from its own origin', async () => {
+  const oldProd = process.env.PROD;
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  process.env.PROD = 'true';
+  Object.defineProperty(globalThis, 'window', {
+    value: { location: new URL('https://voicebox.example.org') },
+    configurable: true,
+  });
+  try {
+    await loadLegacyUrl('http://localhost:8000');
+    expect(useServerStore.getState().serverUrlSource).toBe('custom');
+    useServerStore.getState().setDiscoveredServerUrl('https://voicebox.example.org');
+    expect(useServerStore.getState().serverUrl).toBe('http://localhost:8000');
+  } finally {
+    if (oldProd === undefined) delete process.env.PROD;
+    else process.env.PROD = oldProd;
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
 test('saving the default URL explicitly prevents future automatic changes', () => {
   useServerStore.getState().setServerUrl(defaultUrl);
   useServerStore.getState().setDiscoveredServerUrl('http://127.0.0.1:19000');
