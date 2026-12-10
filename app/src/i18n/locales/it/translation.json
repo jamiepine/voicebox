@@ -177,7 +177,8 @@
       "playAsGenerating": "Generazione in corso…",
       "playAsStop": "Interrompi · {{name}}",
       "playAsStopFallback": "Interrompi · Voce",
-      "playAsDropdownLabel": "Riproduci trascrizione come"
+      "playAsDropdownLabel": "Riproduci trascrizione come",
+      "playAsUnsupportedLanguage": "La generazione vocale non supporta ancora {{language}}, quindi questa acquisizione non può essere riprodotta con una voce."
     },
     "empty": {
       "noMatches": "Nessuna acquisizione corrisponde a \"{{query}}\"",

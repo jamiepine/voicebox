@@ -132,7 +132,8 @@
       "playAsGenerating": "তৈরি হচ্ছে…",
       "playAsStop": "বন্ধ · {{name}}",
       "playAsStopFallback": "বন্ধ · কণ্ঠস্বর",
-      "playAsDropdownLabel": "ট্রান্সক্রিপ্ট চালান"
+      "playAsDropdownLabel": "ট্রান্সক্রিপ্ট চালান",
+      "playAsUnsupportedLanguage": "স্পিচ জেনারেশন এখনও {{language}} সমর্থন করে না, তাই এই ক্যাপচারটি কোনো ভয়েসে চালানো যাবে না।"
     },
     "empty": {
       "noMatches": "\"{{query}}\" এর সাথে কোনো ক্যাপচার মেলেনি",

@@ -176,7 +176,8 @@
       "playAsGenerating": "Generating…",
       "playAsStop": "Stop · {{name}}",
       "playAsStopFallback": "Stop · Voice",
-      "playAsDropdownLabel": "Play transcript as"
+      "playAsDropdownLabel": "Play transcript as",
+      "playAsUnsupportedLanguage": "Speech generation doesn't support {{language}} yet, so this capture can't be played in a voice."
     },
     "empty": {
       "noMatches": "No captures match \"{{query}}\"",

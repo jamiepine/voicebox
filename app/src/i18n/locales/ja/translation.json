@@ -175,7 +175,8 @@
       "playAsGenerating": "生成中…",
       "playAsStop": "停止 · {{name}}",
       "playAsStopFallback": "停止 · ボイス",
-      "playAsDropdownLabel": "文字起こしを次のボイスで再生"
+      "playAsDropdownLabel": "文字起こしを次のボイスで再生",
+      "playAsUnsupportedLanguage": "音声生成はまだ{{language}}に対応していないため、このキャプチャをボイスで再生できません。"
     },
     "empty": {
       "noMatches": "「{{query}}」に一致するキャプチャはありません",

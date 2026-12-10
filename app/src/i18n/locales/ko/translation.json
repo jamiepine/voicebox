@@ -175,7 +175,8 @@
       "playAsGenerating": "생성 중…",
       "playAsStop": "중지 · {{name}}",
       "playAsStopFallback": "중지 · 음성",
-      "playAsDropdownLabel": "대본을 다음 음성으로 재생"
+      "playAsDropdownLabel": "대본을 다음 음성으로 재생",
+      "playAsUnsupportedLanguage": "음성 생성이 아직 {{language}}를 지원하지 않아 이 캡처를 음성으로 재생할 수 없습니다."
     },
     "empty": {
       "noMatches": "\"{{query}}\"와 일치하는 캡처가 없습니다",

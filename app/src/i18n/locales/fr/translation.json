@@ -177,7 +177,8 @@
       "playAsGenerating": "Génération…",
       "playAsStop": "Arrêter · {{name}}",
       "playAsStopFallback": "Arrêter · Voix",
-      "playAsDropdownLabel": "Lire la transcription avec"
+      "playAsDropdownLabel": "Lire la transcription avec",
+      "playAsUnsupportedLanguage": "La génération vocale ne prend pas encore en charge {{language}}, donc cette capture ne peut pas être lue avec une voix."
     },
     "empty": {
       "noMatches": "Aucune capture ne correspond à \"{{query}}\"",

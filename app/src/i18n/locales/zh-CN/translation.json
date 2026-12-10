@@ -175,7 +175,8 @@
       "playAsGenerating": "生成中…",
       "playAsStop": "停止 · {{name}}",
       "playAsStopFallback": "停止 · 声音",
-      "playAsDropdownLabel": "将转录播放为"
+      "playAsDropdownLabel": "将转录播放为",
+      "playAsUnsupportedLanguage": "语音生成暂不支持{{language}}，因此无法用声音播放此录音。"
     },
     "empty": {
       "noMatches": "没有捕获匹配 \"{{query}}\"",
