@@ -596,3 +596,4 @@ def test_legacy_translation_model_value_does_not_break_reads(client):
     finally:
         db.close()
     assert client.get("/dub/projects").status_code == 200
+    assert client.patch(f"/dub/projects/{pid}", json={"options": {"fit_auto": False}}).status_code == 200
