@@ -1935,6 +1935,7 @@
       "whisperAuto": "O melhor já baixado",
       "translationModel": "Modelo de tradução",
       "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
+      "translationModelBasic": "Qualidade menor, para máquinas com pouca memória",
       "translationModelHint": "Recomendamos o 4B. Modelos menores usam menos memória, mas erram mais nas traduções. Configure um LLM em Ajustes para usar o seu.",
       "fitAuto": "Ajustar automaticamente",
       "fitAutoHint": "Acelera ou encurta as falas que passam do tempo disponível.",

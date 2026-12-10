@@ -1855,6 +1855,7 @@
       "whisperAuto": "Best downloaded",
       "translationModel": "Translation model",
       "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
+      "translationModelBasic": "Lower quality, for low-memory machines",
       "translationModelHint": "4B is recommended. Smaller models use less memory but make more translation mistakes. Set up an LLM in Settings to use your own.",
       "fitAuto": "Fit automatically",
       "fitAutoHint": "Speed up or shorten lines that run over their time slot.",
