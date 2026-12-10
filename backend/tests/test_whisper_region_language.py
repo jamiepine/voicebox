@@ -70,3 +70,10 @@ async def test_mlx_whisper_gets_base_language(timed: bool) -> None:
             await backend.transcribe("clip.ogg", language="pt-BR", model_size="turbo")
 
     assert backend.model.generate.call_args.kwargs["language"] == "pt"
+
+
+@pytest.mark.parametrize("tag, name", [("zh-TW", "chinese"), ("pt-BR", "portuguese"), ("es_419", "spanish")])
+def test_regional_tag_resolves_a_word_grouping_language(tag: str, name: str) -> None:
+    from backend.backends.pytorch_backend import _whisper_language_name
+
+    assert _whisper_language_name(whisper_language(tag)) == name
