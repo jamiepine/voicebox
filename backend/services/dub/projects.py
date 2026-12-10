@@ -517,7 +517,7 @@ def update_project(db: Session, project: DubProject, patch: DubProjectPatch) -> 
             raise ProjectError("Keep at least one target language.", code="no_targets")
         project.target_languages = targets
     if patch.options is not None:
-        merged = {**(project.options or {}), **patch.options}
+        merged = {**options_of(project).model_dump(), **patch.options}
         project.options = DubOptions.model_validate(merged).model_dump()
     if patch.glossary is not None:
         project.glossary = [entry.model_dump() for entry in patch.glossary]

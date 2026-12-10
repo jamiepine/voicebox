@@ -111,13 +111,13 @@ export function DubJobStrip({ active, last }: { active: DubJob | null; last: Dub
             key={size}
             variant="outline"
             size="sm"
-            disabled={useModel.isPending}
+            disabled={useModel.isPending || resume.isPending}
             onClick={() => useModel.mutate({ job: last, size })}
           >
             {t('dubbing.job.useModel', { size })}
           </Button>
         ))}
-        <Button size="sm" disabled={resume.isPending} onClick={() => resume.mutate(last.id)}>
+        <Button size="sm" disabled={resume.isPending || useModel.isPending} onClick={() => resume.mutate(last.id)}>
           {t('dubbing.job.resume')}
         </Button>
       </div>
