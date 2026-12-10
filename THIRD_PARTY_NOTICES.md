@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: b39594f7dc0d5410ec70a70e9a9b72efc5a8dcdbee810b9645306d635fcd6b12 -->
+<!-- inputs-sha256: 396f47a6022c2562ab0de518c168a6c46ccd5f0287fefca666f95abbeab9290b -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -55,7 +55,7 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 
 **Rust:** cssparser 0.29.6 (MPL-2.0), cssparser-macros 0.6.1 (MPL-2.0), dtoa-short 0.3.5 (MPL-2.0), option-ext 0.2.0 (MPL-2.0), r-efi 5.3.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), r-efi 6.0.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), selectors 0.24.0 (MPL-2.0), symphonia 0.5.5 (MPL-2.0), symphonia-bundle-flac 0.5.5 (MPL-2.0), symphonia-bundle-mp3 0.5.5 (MPL-2.0), symphonia-codec-aac 0.5.5 (MPL-2.0), symphonia-codec-adpcm 0.5.5 (MPL-2.0), symphonia-codec-alac 0.5.5 (MPL-2.0), symphonia-codec-pcm 0.5.5 (MPL-2.0), symphonia-codec-vorbis 0.5.5 (MPL-2.0), symphonia-core 0.5.5 (MPL-2.0), symphonia-format-caf 0.5.5 (MPL-2.0), symphonia-format-isomp4 0.5.5 (MPL-2.0), symphonia-format-mkv 0.5.5 (MPL-2.0), symphonia-format-ogg 0.5.5 (MPL-2.0), symphonia-format-riff 0.5.5 (MPL-2.0), symphonia-metadata 0.5.5 (MPL-2.0), symphonia-utils-xiph 0.5.5 (MPL-2.0)
 
-## Python sidecar (236 packages)
+## Python sidecar (237 packages)
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
@@ -182,6 +182,7 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | omegaconf | 2.4.0 | BSD License | https://github.com/hydra-ecosystem/omegaconf |
 | omnivoice | 0.2.1 | Apache-2.0 | https://github.com/k2-fsa/OmniVoice |
 | onnx | 1.23.2 | Apache-2.0 | https://onnx.ai/ |
+| onnx-asr | 0.13.0 | MIT | https://github.com/istupakov/onnx-asr |
 | onnxruntime | 1.32.0 | MIT License | https://onnxruntime.ai |
 | openapi-pydantic | 0.6.0 | MIT; MIT License | https://github.com/mike-oakley/openapi-pydantic |
 | opentelemetry-api | 1.45.3 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api |
@@ -307,6 +308,21 @@ read from an installed environment.
 | mlx-lm | latest at build time | MIT | https://github.com/ml-explore/mlx-lm |
 | mlx-audio | latest at build time | MIT | https://github.com/Blaizzy/mlx-audio |
 | miniaudio | latest at build time | MIT | https://github.com/irmen/pyminiaudio |
+| parakeet-mlx | latest at build time | Apache-2.0 | https://github.com/senstella/parakeet-mlx |
+| dacite | latest at build time | MIT | https://github.com/konradhalas/dacite |
+
+## Model weights downloaded on demand
+
+The installers bundle no model weights. Voicebox downloads each model from
+Hugging Face the first time it is used, under that model's own licence (the
+Models page and README's model licence table name it). These weights are
+licensed under terms that require attribution:
+
+| Model | Licence | Creator and original | Copy Voicebox downloads | Changes |
+| --- | --- | --- | --- | --- |
+| Parakeet TDT 0.6B v3 (speech to text) | CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/) | NVIDIA Corporation, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 | Apple Silicon: https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3; other platforms: https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx | Converted to MLX (cast to bfloat16 when loaded) and to ONNX with 8-bit integer quantization; not otherwise modified |
+
+The weights are provided as-is, without warranties of any kind, as their licences state.
 
 ## JavaScript app (119 packages)
 

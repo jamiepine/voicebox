@@ -283,12 +283,12 @@ async def build_clone(db: Session, project: DubProject, speaker: DubSpeaker) -> 
 
 async def transcribe_reference(path: Path, project: DubProject) -> str:
     """What the reference clip says, from Whisper when it's installed; empty otherwise."""
-    from ...backends import get_stt_backend, load_stt_model, unload_all_loaded_models
+    from ...backends import get_stt_backend, load_stt_model, stt_language_error, unload_all_loaded_models
     from .transcribe import pick_whisper_size
 
     stt = await asyncio.to_thread(get_stt_backend)
     size = await asyncio.to_thread(pick_whisper_size, stt, projects.options_of(project).whisper_model)
-    if size is None:
+    if size is None or stt_language_error(size, project.source_language or project.detected_language):
         return ""
     await asyncio.to_thread(unload_all_loaded_models)
     try:

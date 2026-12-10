@@ -70,6 +70,11 @@ jobs:
           # pulled in by other engines.
           pip install --no-deps mlx-lm==0.31.1
           pip install --no-deps mlx-audio==0.4.1
+          # parakeet-mlx (Parakeet speech-to-text) declares numpy>=2.2.5, which
+          # conflicts with our numpy<2 cap; it only uses numpy 1.x APIs. Its
+          # runtime deps (mlx, huggingface_hub, dacite) are covered by the
+          # requirements files; typer is for its CLI, which we don't ship.
+          pip install --no-deps parakeet-mlx==0.8.1
 
       - name: Build Python server (Linux/macOS)
         if: matrix.platform != 'windows-latest'

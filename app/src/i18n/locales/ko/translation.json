@@ -1256,18 +1256,22 @@
           "medium": "Whisper Medium · 769M · {{tail}}",
           "large": "Whisper Large · 1.5B · {{tail}}",
           "turbo": "Whisper Turbo · Pruned Large v3 · {{tail}}",
+          "parakeet": "Parakeet v3 · 0.6B · {{tail}}",
           "tail": {
             "fast": "빠름",
             "balanced": "균형",
             "higher": "높은 정확도",
             "best": "최고 정확도",
-            "nearBest": "최고 수준, 빠름"
+            "nearBest": "최고 수준, 빠름",
+            "european": "빠름, 유럽 25개 언어",
+            "notThisLanguage": "이 언어에서는 사용할 수 없음"
           }
         },
         "language": {
           "title": "언어",
           "description": "대부분의 캡처는 자동 감지가 작동합니다. 항상 같은 언어를 사용한다면 고정하세요.",
-          "auto": "자동 감지"
+          "auto": "자동 감지",
+          "whisperOnly": "{{language}} · Whisper 전용"
         },
         "archive": {
           "title": "오디오 보관",
@@ -1892,6 +1896,7 @@
       "more": "More",
       "whisperModel": "Speech recognition model",
       "whisperAuto": "Best downloaded",
+      "parakeetModel": "Parakeet v3 · 유럽 언어",
       "translationModel": "Translation model",
       "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
       "translationModelBasic": "Lower quality, for low-memory machines",

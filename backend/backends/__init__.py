@@ -53,6 +53,65 @@ WHISPER_HF_REPOS = {
     "turbo": "openai/whisper-large-v3-turbo",
 }
 
+# NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0): 25 European languages, word and
+# segment times. Apple Silicon runs the MLX conversion through parakeet-mlx;
+# every other platform runs the int8 ONNX export through onnx-asr on ONNX
+# Runtime. Both repos are re-packagings of nvidia/parakeet-tdt-0.6b-v3.
+PARAKEET_MODEL_SIZE = "parakeet-v3"
+PARAKEET_MODEL_NAME = "parakeet-tdt-0.6b-v3"
+PARAKEET_DISPLAY_NAME = "Parakeet TDT 0.6B v3"
+PARAKEET_MLX_REPO = "mlx-community/parakeet-tdt-0.6b-v3"
+PARAKEET_MLX_REVISION = "ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15"
+PARAKEET_ONNX_REPO = "istupakov/parakeet-tdt-0.6b-v3-onnx"
+PARAKEET_ONNX_REVISION = "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce"
+PARAKEET_LANGUAGES = (
+    "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it",
+    "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
+)
+
+# Every model id the STT entry points accept: Whisper sizes, then Parakeet.
+STT_MODEL_SIZES = (*WHISPER_HF_REPOS, PARAKEET_MODEL_SIZE)
+
+
+
+class UnsupportedSTTLanguageError(ValueError):
+    """The chosen STT model can't transcribe the requested language."""
+
+
+def stt_language_error(model_size: Optional[str], language: Optional[str]) -> Optional[str]:
+    """Why *model_size* can't transcribe *language*, or None when it can.
+
+    Whisper takes any language it knows. Parakeet covers 25 European
+    languages; asking it for another would return confident nonsense, so the
+    request is refused with a pointer to Whisper instead of being run.
+    Auto-detect (no language) is always allowed.
+    """
+    if model_size != PARAKEET_MODEL_SIZE or not language or language == "auto":
+        return None
+    code = language.strip().replace("_", "-").split("-")[0].lower()
+    if code in PARAKEET_LANGUAGES:
+        return None
+    try:
+        from transformers.models.whisper.tokenization_whisper import LANGUAGES
+    except ImportError:
+        LANGUAGES = {}
+    name = LANGUAGES[code].title() if code in LANGUAGES else f"'{language}'"
+    return (
+        f"{PARAKEET_DISPLAY_NAME} transcribes 25 European languages, and {name} isn't one of them. "
+        f"Pick a Whisper model to transcribe {name}."
+    )
+
+
+def stt_model_name(model_size: str) -> str:
+    """The model_name (Models page, download progress key) of an STT model id."""
+    if model_size == PARAKEET_MODEL_SIZE:
+        return PARAKEET_MODEL_NAME
+    return f"whisper-{model_size}"
+
+
+# Needs the names above, so it is imported once they exist.
+from .stt_router import STTRouter  # noqa: E402
+
 
 # mlx-audio's Chatterbox loader fetches the S3 speech tokenizer from this
 # second repo; see chatterbox_mlx_backend.
@@ -67,6 +126,7 @@ MODEL_LICENCES: dict[str, bool] = {
     "MIT": True,
     "Llama-3.2": True,
     "CC-BY-NC": False,
+    "CC-BY-4.0": True,
 }
 
 
@@ -291,6 +351,8 @@ TTS_ENGINES = {
 ZONOS3_HF_REVISION = "e39d30df560125d9c434acd5cb0e83e4c2d64e0d"
 PINNED_HF_REVISIONS: dict[str, str] = {
     "Zyphra/ZONOS3-Mini-hf": ZONOS3_HF_REVISION,
+    PARAKEET_MLX_REPO: PARAKEET_MLX_REVISION,
+    PARAKEET_ONNX_REPO: PARAKEET_ONNX_REVISION,
 }
 
 # Engines under evaluation: listed, configured and buildable only while
@@ -321,6 +383,11 @@ def enabled_tts_engines() -> dict[str, str]:
 
 LLM_ENGINES = {
     "qwen_llm": "Qwen3 LLM",
+}
+
+STT_ENGINES = {
+    "whisper": "Whisper",
+    "parakeet": "Parakeet",
 }
 
 # The vendored Higgs Audio V2 codec uses torch.nn.Buffer (added in torch 2.5),
@@ -670,6 +737,23 @@ def _get_whisper_configs() -> list[ModelConfig]:
     ]
 
 
+def _get_parakeet_configs() -> list[ModelConfig]:
+    """Return the Parakeet STT config for this platform's runtime."""
+    mlx = get_backend_type() == "mlx"
+    return [
+        ModelConfig(
+            model_name=PARAKEET_MODEL_NAME,
+            display_name=PARAKEET_DISPLAY_NAME,
+            engine="parakeet",
+            hf_repo_id=PARAKEET_MLX_REPO if mlx else PARAKEET_ONNX_REPO,
+            licence="CC-BY-4.0",
+            model_size=PARAKEET_MODEL_SIZE,
+            size_mb=2400 if mlx else 670,
+            languages=list(PARAKEET_LANGUAGES),
+        )
+    ]
+
+
 def _get_qwen_llm_configs() -> list[ModelConfig]:
     """Return Qwen3 LLM configs with backend-aware HF repo IDs.
 
@@ -733,6 +817,7 @@ def get_all_model_configs() -> list[ModelConfig]:
         + _get_non_qwen_tts_configs()
         + _get_experimental_tts_configs()
         + _get_whisper_configs()
+        + _get_parakeet_configs()
         + _get_qwen_llm_configs()
     )
 
@@ -754,8 +839,8 @@ def get_llm_model_configs() -> list[ModelConfig]:
 
 
 def get_stt_model_configs() -> list[ModelConfig]:
-    """Return only STT (Whisper) model configs."""
-    return _get_whisper_configs()
+    """Return only STT model configs (Whisper sizes, then Parakeet)."""
+    return _get_whisper_configs() + _get_parakeet_configs()
 
 
 # Lookup helpers — these replace the if/elif chains in main.py
@@ -869,8 +954,8 @@ async def load_engine_model(engine: str, model_size: str = "default") -> None:
 
 
 async def load_stt_model(backend: STTBackend, model_size: str) -> None:
-    """Load a Whisper size through download tracking."""
-    config = find_model_config(get_stt_model_configs(), "whisper", model_size)
+    """Load an STT model (a Whisper size or Parakeet) through download tracking."""
+    config = next((c for c in get_stt_model_configs() if c.model_size == model_size), None)
     if config is None:
         await backend.load_model(model_size)
         return
@@ -928,9 +1013,11 @@ def unload_model_by_config(config: ModelConfig) -> bool:
     from ..services import tts, transcribe
     from ..utils.cache import clear_voice_prompt_memory_cache
 
-    if config.engine == "whisper":
-        whisper_model = transcribe.get_whisper_model()
-        if whisper_model.is_loaded() and whisper_model.model_size == config.model_size:
+    if config.engine in STT_ENGINES:
+        stt = transcribe.get_whisper_model()
+        if isinstance(stt, STTRouter):
+            return stt.unload_model_size(config.model_size)
+        if stt.is_loaded() and stt.model_size == config.model_size:
             transcribe.unload_whisper_model()
             return True
         return False
@@ -1128,9 +1215,8 @@ def check_model_loaded(config: ModelConfig) -> bool:
     from ..services import tts, transcribe
 
     try:
-        if config.engine == "whisper":
-            whisper_model = transcribe.get_whisper_model()
-            return whisper_model.is_loaded() and getattr(whisper_model, "model_size", None) == config.model_size
+        if config.engine in STT_ENGINES:
+            return stt_model_loaded(transcribe.get_whisper_model(), config.model_size)
 
         if config.engine == "qwen_llm":
             backend = get_llm_backend_for_engine("qwen_llm")
@@ -1158,7 +1244,7 @@ def get_model_load_func(config: ModelConfig):
     from . import get_tts_backend_for_engine
     from ..services import tts, transcribe
 
-    if config.engine == "whisper":
+    if config.engine in STT_ENGINES:
         return lambda: transcribe.get_whisper_model().load_model(config.model_size)
 
     if config.engine == "qwen":
@@ -1290,13 +1376,23 @@ def get_stt_backend() -> STTBackend:
 
 
 def _make_stt_backend() -> STTBackend:
+    """Whisper and Parakeet behind one router that dispatches on the model id."""
     if get_backend_type() == "mlx":
         from .mlx_backend import MLXSTTBackend
+        from .parakeet_backend import ParakeetMLXBackend
 
-        return _track_activity(MLXSTTBackend())
+        return _track_activity(STTRouter(MLXSTTBackend(), ParakeetMLXBackend))
+    from .parakeet_backend import ParakeetONNXBackend
     from .pytorch_backend import PyTorchSTTBackend
 
-    return _track_activity(PyTorchSTTBackend())
+    return _track_activity(STTRouter(PyTorchSTTBackend(), ParakeetONNXBackend))
+
+
+def stt_model_loaded(stt, model_size: str) -> bool:
+    """Whether *model_size* is the model resident in *stt* right now."""
+    if isinstance(stt, STTRouter):
+        return stt.is_model_loaded(model_size)
+    return stt.is_loaded() and getattr(stt, "model_size", None) == model_size
 
 
 def set_llm_config(

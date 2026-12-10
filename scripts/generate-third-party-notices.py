@@ -74,6 +74,23 @@ APPLE_SILICON_PACKAGES = [
     ("mlx-lm", "MIT", "https://github.com/ml-explore/mlx-lm"),
     ("mlx-audio", "MIT", "https://github.com/Blaizzy/mlx-audio"),
     ("miniaudio", "MIT", "https://github.com/irmen/pyminiaudio"),
+    ("parakeet-mlx", "Apache-2.0", "https://github.com/senstella/parakeet-mlx"),
+    ("dacite", "MIT", "https://github.com/konradhalas/dacite"),
+]
+
+# Downloaded model weights whose licence requires attribution. The installers
+# carry no weights; these notices travel with the app because it fetches them.
+# (model, licence, creator and original, copy Voicebox downloads, changes made to it)
+ATTRIBUTED_WEIGHTS = [
+    (
+        "Parakeet TDT 0.6B v3 (speech to text)",
+        "CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/)",
+        "NVIDIA Corporation, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+        "Apple Silicon: https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3; "
+        "other platforms: https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx",
+        "Converted to MLX (cast to bfloat16 when loaded) and to ONNX with 8-bit integer quantization; "
+        "not otherwise modified",
+    ),
 ]
 
 
@@ -269,6 +286,22 @@ def render() -> str:
         "read from an installed environment.",
         "",
         table([(n, "latest at build time", lic, url) for n, lic, url in APPLE_SILICON_PACKAGES]),
+        "",
+        "## Model weights downloaded on demand",
+        "",
+        "The installers bundle no model weights. Voicebox downloads each model from",
+        "Hugging Face the first time it is used, under that model's own licence (the",
+        "Models page and README's model licence table name it). These weights are",
+        "licensed under terms that require attribution:",
+        "",
+        "| Model | Licence | Creator and original | Copy Voicebox downloads | Changes |",
+        "| --- | --- | --- | --- | --- |",
+        *(
+            f"| {cell(name)} | {cell(licence)} | {cell(creator)} | {cell(copy)} | {cell(changes)} |"
+            for name, licence, creator, copy, changes in ATTRIBUTED_WEIGHTS
+        ),
+        "",
+        "The weights are provided as-is, without warranties of any kind, as their licences state.",
         "",
         f"## JavaScript app ({len(js)} packages)",
         "",

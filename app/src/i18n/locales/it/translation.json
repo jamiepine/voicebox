@@ -1258,18 +1258,22 @@
           "medium": "Whisper Medium · 769M · {{tail}}",
           "large": "Whisper Large · 1.5B · {{tail}}",
           "turbo": "Whisper Turbo · Large v3 ridotto · {{tail}}",
+          "parakeet": "Parakeet v3 · 0.6B · {{tail}}",
           "tail": {
             "fast": "Veloce",
             "balanced": "Bilanciato",
             "higher": "Precisione superiore",
             "best": "Massima precisione",
-            "nearBest": "Precisione quasi massima, veloce"
+            "nearBest": "Precisione quasi massima, veloce",
+            "european": "Veloce, 25 lingue europee",
+            "notThisLanguage": "Non disponibile per questa lingua"
           }
         },
         "language": {
           "title": "Lingua",
           "description": "Il rilevamento automatico funziona per la maggior parte delle acquisizioni. Imposta una lingua fissa se parli sempre la stessa.",
-          "auto": "Rilevamento automatico"
+          "auto": "Rilevamento automatico",
+          "whisperOnly": "{{language}} · solo Whisper"
         },
         "archive": {
           "title": "Archivia audio",
@@ -1894,6 +1898,7 @@
       "more": "More",
       "whisperModel": "Speech recognition model",
       "whisperAuto": "Best downloaded",
+      "parakeetModel": "Parakeet v3 · lingue europee",
       "translationModel": "Translation model",
       "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
       "translationModelBasic": "Lower quality, for low-memory machines",

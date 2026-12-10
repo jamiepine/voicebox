@@ -9,8 +9,8 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from .. import config, models
-from ..backends import get_llm_model_configs, get_stt_model_configs
-from ..backends.base import is_model_cached
+from ..backends import UnsupportedSTTLanguageError, get_llm_model_configs, get_stt_model_configs
+from ..backends.base import ANY_WEIGHT_EXTENSIONS, is_model_cached
 from ..database import Capture as DBCapture, get_db
 from ..services import captures as captures_service
 from ..services import settings as settings_service
@@ -226,7 +226,7 @@ async def capture_readiness_endpoint(db: Session = Depends(get_db)):
 
     return models.CaptureReadinessResponse(
         stt=models.ModelReadiness(
-            ready=is_model_cached(stt_cfg.hf_repo_id),
+            ready=is_model_cached(stt_cfg.hf_repo_id, weight_extensions=ANY_WEIGHT_EXTENSIONS),
             model_name=stt_cfg.model_name,
             display_name=stt_cfg.display_name,
             size=stt_cfg.model_size,
@@ -282,6 +282,8 @@ async def retranscribe_capture_endpoint(
         )
     except FileNotFoundError as e:
         raise HTTPException(status_code=410, detail=str(e))
+    except UnsupportedSTTLanguageError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception("Retranscribe failed for capture %s", capture_id)
         raise HTTPException(status_code=500, detail=str(e))

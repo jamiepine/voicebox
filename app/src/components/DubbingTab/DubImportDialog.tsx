@@ -24,12 +24,13 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
-import type {
-  DubBackgroundMode,
-  DubOptions,
-  DubProjectCreate,
-  WhisperModelSize,
-} from '@/lib/api/types';
+import type { DubBackgroundMode, DubOptions, DubProjectCreate } from '@/lib/api/types';
+import {
+  PARAKEET_MODEL,
+  sttModelLabel,
+  sttSupportsLanguage,
+  WHISPER_SIZES,
+} from '@/lib/constants/stt';
 import {
   DUB_LANGUAGE_CODES,
   dubLanguageName,
@@ -45,7 +46,6 @@ import { usePlatform } from '@/platform/PlatformContext';
 import { type DubSource, isDubMedia, isVideoName } from './dubSource';
 
 const AUTO = 'auto';
-const WHISPER_SIZES: WhisperModelSize[] = ['base', 'small', 'medium', 'large', 'turbo'];
 
 interface DubImportDialogProps {
   open: boolean;
@@ -247,7 +247,14 @@ export function DubImportDialog({
 
         <div className="grid grid-cols-2 gap-4">
           <Field label={t('dubbing.import.spokenLanguage')}>
-            <Select value={spoken} onValueChange={setSpoken}>
+            <Select
+              value={spoken}
+              onValueChange={(value) => {
+                setSpoken(value);
+                // Parakeet only knows 25 European languages; fall back to the best Whisper.
+                if (!sttSupportsLanguage(whisperModel, value)) setWhisperModel(AUTO);
+              }}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -481,10 +488,17 @@ export function DubImportDialog({
                     <SelectItem value={AUTO}>{t('dubbing.import.whisperAuto')}</SelectItem>
                     {WHISPER_SIZES.map((size) => (
                       <SelectItem key={size} value={size}>
-                        {size.charAt(0).toUpperCase() + size.slice(1)}
+                        {sttModelLabel(size)}
                         {caps?.speech_recognition.downloaded.includes(size) ? ' ✓' : ''}
                       </SelectItem>
                     ))}
+                    <SelectItem
+                      value={PARAKEET_MODEL}
+                      disabled={!sttSupportsLanguage(PARAKEET_MODEL, spoken)}
+                    >
+                      {t('dubbing.import.parakeetModel')}
+                      {caps?.speech_recognition.downloaded.includes(PARAKEET_MODEL) ? ' ✓' : ''}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </Field>

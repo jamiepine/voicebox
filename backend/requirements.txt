@@ -100,6 +100,10 @@ pedalboard>=0.9.0,<0.9.21
 # Dubbing: ONNX runtime for background separation (UVR-MDX-NET, MIT) and
 # later the speaker-detection models. MIT licensed.
 onnxruntime>=1.20
+# Parakeet TDT 0.6B v3 speech-to-text on ONNX Runtime (MIT). Pure Python; it
+# reuses the onnxruntime above, so it adds no torch or transformers constraint.
+# (Apple Silicon runs Parakeet through parakeet-mlx instead; see requirements-mlx.txt.)
+onnx-asr==0.13.0
 # Dubbing: pitch-preserving time compression to fit dubbed lines (Signalsmith
 # Stretch bindings, MIT). Never Rubber Band or pedalboard's time_stretch (GPL).
 python-stretch>=0.3.1

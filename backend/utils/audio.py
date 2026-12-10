@@ -111,6 +111,31 @@ def save_audio(
         raise OSError(f"Failed to save audio to {path}: {e}") from e
 
 
+def quiet_cut_bounds(audio: np.ndarray, sr: int, window: float, search: float) -> list[tuple[int, int]]:
+    """Sample ranges of about ``window`` seconds, cut at the quietest 100 ms within ``search`` seconds of each boundary."""
+    total = len(audio)
+    step = int(window * sr)
+    if total <= step + int(search * sr):
+        return [(0, total)]
+    frame = int(0.1 * sr)
+    bounds: list[tuple[int, int]] = []
+    start = 0
+    while total - start > step + int(search * sr):
+        target = start + step
+        lo, hi = max(start + frame, target - int(search * sr)), min(total - frame, target + int(search * sr))
+        region = audio[lo:hi]
+        n = len(region) // frame
+        if n > 0:
+            energy = (region[: n * frame].reshape(n, frame) ** 2).mean(axis=1)
+            cut = lo + int(np.argmin(energy)) * frame + frame // 2
+        else:
+            cut = target
+        bounds.append((start, cut))
+        start = cut
+    bounds.append((start, total))
+    return bounds
+
+
 def has_tts_runaway(
     audio: np.ndarray,
     sample_rate: int = 24000,

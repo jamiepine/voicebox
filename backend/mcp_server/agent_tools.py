@@ -82,13 +82,13 @@ def _base_url() -> str:
 
 
 async def _readiness() -> dict[str, Any]:
-    from ..backends import LLM_ENGINES
+    from ..backends import LLM_ENGINES, STT_ENGINES
     from ..routes.models import get_model_status
 
     statuses = (await get_model_status()).models
     groups: dict[str, list] = {"tts": [], "stt": [], "llm": []}
     for status in statuses:
-        if status.engine == "whisper":
+        if status.engine in STT_ENGINES:
             groups["stt"].append(status)
         elif status.engine in LLM_ENGINES:
             groups["llm"].append(status)

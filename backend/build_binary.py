@@ -183,6 +183,20 @@ def build_server(cuda=False, rocm=False):
             "onnxruntime",
             "--hidden-import",
             "python_stretch",
+            # Parakeet speech-to-text: the STT router and backend are imported
+            # inside functions. onnx-asr (MIT) reads its feature-extractor
+            # graphs from package data (preprocessors/data/*.onnx) and its
+            # version from package metadata at import time.
+            "--hidden-import",
+            "backend.backends.stt_router",
+            "--hidden-import",
+            "backend.backends.parakeet_backend",
+            "--hidden-import",
+            "onnx_asr",
+            "--collect-all",
+            "onnx_asr",
+            "--copy-metadata",
+            "onnx-asr",
             "--hidden-import",
             "chatterbox",
             "--hidden-import",
@@ -556,6 +570,13 @@ def build_server(cuda=False, rocm=False):
                 "backend.backends.qwen_llm_backend",
                 "--hidden-import",
                 "backend.backends.chatterbox_mlx_backend",
+                # Parakeet on MLX (parakeet-mlx, Apache-2.0; dacite parses its config).
+                "--hidden-import",
+                "parakeet_mlx",
+                "--hidden-import",
+                "dacite",
+                "--collect-submodules",
+                "parakeet_mlx",
                 "--collect-submodules",
                 "mlx",
                 "--collect-submodules",

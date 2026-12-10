@@ -43,7 +43,7 @@ def has_in_progress_download(blobs_dir: Path) -> bool:
     )
 
 
-ANY_WEIGHT_EXTENSIONS = (".safetensors", ".bin", ".pt", ".pth", ".npz")
+ANY_WEIGHT_EXTENSIONS = (".safetensors", ".bin", ".pt", ".pth", ".npz", ".onnx")
 
 
 def is_model_cached(
