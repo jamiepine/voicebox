@@ -46,6 +46,9 @@ LANGUAGE_NAMES = {
     "vi": "Vietnamese", "zh": "Chinese (Simplified)",
 }
 
+BUILTIN_SIZES = ("4B", "1.7B", "0.6B")
+DEFAULT_SIZE = "4B"
+
 BUILTIN_NOTICE = (
     "Translated with the built-in Qwen3 model because no LLM is set up. It's fine for major "
     "languages and weak for rarer ones. Set up an LLM in Settings for better translations."
@@ -92,10 +95,12 @@ def llm_status(project_options=None) -> dict:
         return {"kind": "custom", "model": _custom_llm_model, "ready": True, "notice": None}
     size = builtin_size(project_options)
     try:
-        cached = get_llm_backend_for_engine("qwen_llm")._is_model_cached(size)
+        llm = get_llm_backend_for_engine("qwen_llm")
+        cached = llm._is_model_cached(size)
     except Exception:
-        cached = False
+        llm, cached = None, False
     return {
+        "sizes": builtin_sizes(llm),
         "kind": "builtin",
         "model": f"qwen3-{size.lower()}",
         "size": size,
@@ -107,7 +112,22 @@ def llm_status(project_options=None) -> dict:
 
 def builtin_size(project_options=None) -> str:
     requested = getattr(project_options, "translation_model", None) if project_options else None
-    return requested or "4B"
+    return requested or DEFAULT_SIZE
+
+
+def builtin_sizes(backend) -> list[dict]:
+    """The built-in Qwen3 sizes, with whether each is downloaded and its download size."""
+    from ...backends import get_llm_model_configs
+
+    mb = {c.model_size: c.size_mb for c in get_llm_model_configs() if c.engine == "qwen_llm"}
+    sizes = []
+    for size in BUILTIN_SIZES:
+        try:
+            downloaded = bool(backend and backend._is_model_cached(size))
+        except Exception:
+            downloaded = False
+        sizes.append({"size": size, "model": f"qwen3-{size.lower()}", "downloaded": downloaded, "size_mb": mb.get(size)})
+    return sizes
 
 
 async def _resolve_backend(project: DubProject):
@@ -120,12 +140,20 @@ async def _resolve_backend(project: DubProject):
         return backend, "llm", None
     size = builtin_size(projects.options_of(project))
     if not backend._is_model_cached(size):
-        raise StageError(
+        downloaded = [s["size"] for s in builtin_sizes(backend) if s["downloaded"]]
+        action = {"kind": "install_model", "model": f"qwen3-{size.lower()}", "alternative": "setup_llm"}
+        message = (
             f"No LLM is set up and the built-in Qwen3 {size} model isn't downloaded. Set up an LLM in "
-            f"Settings, download Qwen3 {size} in Models, or paste a translation.",
-            code="model_missing",
-            action={"kind": "install_model", "model": f"qwen3-{size.lower()}", "alternative": "setup_llm"},
+            f"Settings, download Qwen3 {size} in Models, or paste a translation."
         )
+        if downloaded:
+            action["use_downloaded"] = downloaded
+            message += (
+                f" Qwen3 {' and '.join(downloaded)} {'is' if len(downloaded) == 1 else 'are'} already "
+                "downloaded; pick it as the translation model in the project's options (smaller models "
+                "make more mistakes)."
+            )
+        raise StageError(message, code="model_missing", action=action)
     await load_llm_model(backend, size)
     return backend, "builtin", size
 

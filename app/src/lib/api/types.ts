@@ -851,7 +851,7 @@ export interface DubOptions {
   speakers: number | null;
   fit_auto: boolean;
   phrase_pace: boolean;
-  translation_model: string;
+  translation_model: '0.6B' | '1.7B' | '4B';
 }
 
 export interface DubJob {
@@ -1067,6 +1067,7 @@ export interface DubCapabilities {
     ready: boolean;
     notice: string | null;
     size?: string;
+    sizes?: { size: string; model: string; downloaded: boolean; size_mb: number | null }[];
   };
   separation: DubModelStatus;
   models: DubModelStatus[];

@@ -189,6 +189,43 @@ def test_builtin_model_missing_offers_install(client, monkeypatch):
     assert job["result"]["action"]["model"] == "qwen3-4b"
 
 
+def test_model_missing_points_at_downloaded_sizes(client, monkeypatch):
+    import backend.backends as backends
+
+    class FakeQwen:
+        def _is_model_cached(self, size):
+            return size in ("0.6B", "1.7B")
+
+    monkeypatch.setattr(backends, "get_llm_backend", lambda: FakeQwen())
+    pid, _ = _project(_rows(1))
+    job = wait_job(client, client.post(f"/dub/projects/{pid}/translate", json={"language": "es"}).json()["id"])
+    assert job["error_code"] == "model_missing"
+    action = job["result"]["action"]
+    assert action["model"] == "qwen3-4b"
+    assert action["use_downloaded"] == ["1.7B", "0.6B"]
+    assert "1.7B and 0.6B" in job["error"]
+
+
+def test_llm_status_lists_sizes_for_the_picker(monkeypatch):
+    import backend.backends as backends
+
+    class FakeQwen:
+        def _is_model_cached(self, size):
+            return size == "1.7B"
+
+    monkeypatch.setattr(backends, "_custom_llm_endpoint", None)
+    monkeypatch.setattr(backends, "get_llm_backend_for_engine", lambda engine: FakeQwen())
+    status = translate.llm_status()
+    assert [(s["size"], s["downloaded"]) for s in status["sizes"]] == [("4B", False), ("1.7B", True), ("0.6B", False)]
+    assert all(s["size_mb"] for s in status["sizes"])
+
+
+def test_translation_model_rejects_unknown_size(client):
+    pid, _ = _project(_rows(1))
+    assert client.patch(f"/dub/projects/{pid}", json={"options": {"translation_model": "1.7B"}}).status_code == 200
+    assert client.patch(f"/dub/projects/{pid}", json={"options": {"translation_model": "70B"}}).status_code == 422
+
+
 def test_builtin_fallback_carries_notice(client, monkeypatch):
     import backend.backends as backends
 
