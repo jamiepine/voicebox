@@ -31,3 +31,11 @@ describe('speech-to-text model languages', () => {
     expect(sttModelLabel(PARAKEET_MODEL)).toBe('Parakeet v3');
   });
 });
+
+describe('language names', () => {
+  test('a tag Intl cannot format falls back to the stored value', async () => {
+    const { dubLanguageName } = await import('../src/lib/hooks/useDub');
+    expect(dubLanguageName('uk', 'en')).toBe('Ukrainian');
+    expect(dubLanguageName(' uk_UA', 'en')).toBe(' uk_UA');
+  });
+});
