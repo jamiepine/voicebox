@@ -24,7 +24,12 @@ import {
 import { Toggle } from '@/components/ui/toggle';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
-import type { DubBackgroundMode, DubProjectCreate, WhisperModelSize } from '@/lib/api/types';
+import type {
+  DubBackgroundMode,
+  DubOptions,
+  DubProjectCreate,
+  WhisperModelSize,
+} from '@/lib/api/types';
 import {
   DUB_LANGUAGE_CODES,
   dubLanguageName,
@@ -79,6 +84,7 @@ export function DubImportDialog({
   const [consent, setConsent] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [whisperModel, setWhisperModel] = useState<string>(AUTO);
+  const [translationModel, setTranslationModel] = useState<DubOptions['translation_model']>('4B');
   const [fitAuto, setFitAuto] = useState(true);
   const [dragging, setDragging] = useState(false);
   const subtitleInputRef = useRef<HTMLInputElement>(null);
@@ -146,6 +152,7 @@ export function DubImportDialog({
           voice_profile_id: voiceMode === 'library' ? profileId : null,
           whisper_model: whisperModel === AUTO ? null : whisperModel,
           fit_auto: fitAuto,
+          translation_model: translationModel,
         },
         subtitles: subtitles
           ? {
@@ -481,6 +488,32 @@ export function DubImportDialog({
                   </SelectContent>
                 </Select>
               </Field>
+              {caps?.llm.kind === 'builtin' && (
+                <Field label={t('dubbing.import.translationModel')}>
+                  <Select
+                    value={translationModel}
+                    onValueChange={(v) => setTranslationModel(v as DubOptions['translation_model'])}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(caps.llm.sizes ?? []).map((m) => (
+                        <SelectItem key={m.size} value={m.size}>
+                          {t('dubbing.import.translationModelOption', {
+                            size: m.size,
+                            gb: m.size_mb ? (m.size_mb / 1000).toFixed(1) : '?',
+                          })}
+                          {m.downloaded ? ' ✓' : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t('dubbing.import.translationModelHint')}
+                  </p>
+                </Field>
+              )}
               <div className="flex items-start justify-between gap-3 pt-6">
                 <div>
                   <div className="text-sm">{t('dubbing.import.fitAuto')}</div>

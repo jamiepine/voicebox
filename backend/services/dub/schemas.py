@@ -29,7 +29,7 @@ class DubOptions(BaseModel):
     speakers: int | None = Field(None, ge=1, le=8)
     fit_auto: bool = True
     phrase_pace: bool = True
-    translation_model: str = "4B"
+    translation_model: Literal["0.6B", "1.7B", "4B"] = "4B"
 
 
 # Subtitle files and inline subtitle text share one limit, in UTF-8 bytes.
