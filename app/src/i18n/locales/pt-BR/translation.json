@@ -984,7 +984,7 @@
       "hide": "Ocultar instruções de entrega",
       "tooltip": "Instruções de entrega (tom, emoção, ritmo)",
       "placeholder": "Instruções de entrega — ex.: Fale devagar e com calor, Autoritário e claro…",
-      "placeholderOmnivoice": "Atributos da voz, separados por vírgula — ex.: female, low pitch, british accent (vocabulário fixo, em inglês: gênero, idade, tom, sussurro, sotaque)"
+      "placeholderOmnivoice": "Atributos da voz, separados por vírgula — ex.: female, low pitch, british accent (vocabulário fixo: gênero, idade, tom, sussurro, sotaque do inglês e dialeto do chinês)"
     },
     "voiceSelector": {
       "placeholder": "Selecione uma voz…"
