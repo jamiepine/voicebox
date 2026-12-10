@@ -601,7 +601,7 @@ def _whisper_languages() -> dict[str, str]:
 
 
 async def _create_transcription(request: Request) -> Response:
-    from ..backends import load_stt_model
+    from ..backends import load_stt_model, stt_language_error, stt_model_loaded, stt_model_name
     from ..services import transcribe as transcribe_service
     from ..utils.audio import load_audio, save_audio
 
@@ -687,11 +687,14 @@ async def _create_transcription(request: Request) -> Response:
 
     whisper = transcribe_service.get_whisper_model()
     model_size = resolve_stt_model(model, whisper.model_size)
-    if not (whisper.is_loaded() and whisper.model_size == model_size) and not whisper._is_model_cached(model_size):
+    language_problem = stt_language_error(model_size, language)
+    if language_problem:
+        raise OpenAIError(400, language_problem, param="language", code="unsupported_language")
+    if not stt_model_loaded(whisper, model_size) and not whisper._is_model_cached(model_size):
         raise OpenAIError(
             400,
-            f"Whisper model '{model_size}' is not downloaded yet. Download it in Voicebox → Models, "
-            f'or POST /models/download with {{"model_name": "whisper-{model_size}"}}.',
+            f"Transcription model '{model_size}' is not downloaded yet. Download it in Voicebox → Models, "
+            f'or POST /models/download with {{"model_name": "{stt_model_name(model_size)}"}}.',
             param="model",
             code="model_not_downloaded",
         )

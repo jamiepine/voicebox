@@ -124,6 +124,8 @@ setup-python:
         # see the note in requirements-mlx.txt and .github/workflows/release.yml)
         "{{ python }}" -m pip install --no-deps mlx-lm==0.31.1
         "{{ python }}" -m pip install --no-deps mlx-audio==0.4.1
+        # parakeet-mlx pins numpy>=2.2.5 (we cap numpy<2); see requirements-mlx.txt
+        "{{ python }}" -m pip install --no-deps parakeet-mlx==0.8.1
     fi
     "{{ python }}" -m pip install git+https://github.com/QwenLM/Qwen3-TTS.git
     "{{ python }}" -m pip install pyinstaller ruff pytest pytest-asyncio openai -q

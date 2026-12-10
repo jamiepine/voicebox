@@ -1256,18 +1256,22 @@
           "medium": "Whisper Medium · 769M · {{tail}}",
           "large": "Whisper Large · 1.5B · {{tail}}",
           "turbo": "Whisper Turbo · 精簡版 Large v3 · {{tail}}",
+          "parakeet": "Parakeet v3 · 0.6B · {{tail}}",
           "tail": {
             "fast": "快速",
             "balanced": "平衡",
             "higher": "較高準確度",
             "best": "最高準確度",
-            "nearBest": "接近最佳,快速"
+            "nearBest": "接近最佳,快速",
+            "european": "快速，支援 25 種歐洲語言",
+            "notThisLanguage": "不支援此語言"
           }
         },
         "language": {
           "title": "語言",
           "description": "自動偵測適用於大多數擷取。若您總是說同一種語言,可以鎖定它。",
-          "auto": "自動偵測"
+          "auto": "自動偵測",
+          "whisperOnly": "{{language}} · 僅 Whisper"
         },
         "archive": {
           "title": "封存音訊",
@@ -1864,6 +1868,7 @@
       "more": "More",
       "whisperModel": "Speech recognition model",
       "whisperAuto": "Best downloaded",
+      "parakeetModel": "Parakeet v3 · 歐洲語言",
       "translationModel": "Translation model",
       "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
       "translationModelBasic": "Lower quality, for low-memory machines",

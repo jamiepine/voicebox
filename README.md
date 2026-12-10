@@ -244,20 +244,21 @@ The other half of the voice I/O loop. Hold a hotkey anywhere on your system, spe
 
 ### Speech-to-Text
 
-Voicebox runs OpenAI Whisper for transcription — the same model that backs dictation, the Captures tab, and the `/transcribe` API. Running on MLX (Apple Silicon) or PyTorch (CUDA / ROCm / DirectML / CPU) depending on your platform.
+Voicebox runs OpenAI Whisper for transcription by default — the same model that backs dictation, the Captures tab, dubbing, and the `/transcribe` API. Running on MLX (Apple Silicon) or PyTorch (CUDA / ROCm / DirectML / CPU) depending on your platform. NVIDIA Parakeet TDT 0.6B v3 is available as a second engine wherever you pick a transcription model.
 
-| Size                          | Notes                                              |
+| Model                         | Notes                                              |
 | ----------------------------- | -------------------------------------------------- |
-| Base / Small / Medium / Large | Standard Whisper quality ladder                    |
-| Turbo                         | ~8x faster than Whisper Large, minimal quality loss |
+| Whisper Base / Small / Medium / Large | Standard Whisper quality ladder, ~99 languages |
+| Whisper Turbo                 | ~8x faster than Whisper Large, minimal quality loss |
+| Parakeet TDT 0.6B v3          | Fast and accurate for 25 European languages, with word and segment times. Runs on MLX (Apple Silicon) or ONNX Runtime on the CPU (everything else). Languages outside its 25 are refused with a pointer to Whisper rather than transcribed badly. |
 
-More engines (Parakeet v3, Qwen3-ASR) are planned — see [Roadmap](#roadmap).
+Qwen3-ASR is planned — see [Roadmap](#roadmap).
 
 ### Captures
 
 Every dictation, in-app recording, and uploaded audio file lands in the Captures tab — original audio paired with transcript, always preserved.
 
-- **Replay, re-transcribe, refine** — rerun STT with any Whisper size, or re-run the raw transcript through the local LLM with different flags (filler cleanup, self-correction removal, technical-term preservation)
+- **Replay, re-transcribe, refine** — rerun STT with any Whisper size or Parakeet, or re-run the raw transcript through the local LLM with different flags (filler cleanup, self-correction removal, technical-term preservation)
 - **Edit inline** — tweak the transcript and save on blur
 - **Play as voice profile** — turn any capture into speech with a cloned voice, one click
 - **Promote to voice sample** — use a capture's audio + transcript as a reference sample on any voice profile
@@ -413,7 +414,7 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 | State         | Zustand, React Query                                                            |
 | Backend       | FastAPI (Python)                                                                |
 | TTS Engines   | Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox, Chatterbox Turbo, TADA, Kokoro, OmniVoice |
-| STT           | Whisper / Whisper Turbo (PyTorch or MLX)                                        |
+| STT           | Whisper / Whisper Turbo (PyTorch or MLX), Parakeet TDT 0.6B v3 (MLX or ONNX Runtime) |
 | Local LLM     | Qwen3 (0.6B / 1.7B / 4B), shared runtime with TTS / STT                         |
 | MCP Server    | FastMCP mounted at `/mcp` (Streamable HTTP) + bundled stdio shim binary         |
 | Native Shim   | Rust (inside Tauri) for global hotkey, paste injection, focus introspection     |
@@ -429,7 +430,7 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 | Feature                            | Description                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------ |
 | **Windows / Linux auto-paste**     | Dictation paste parity — `SendInput` on Windows, `uinput` / AT-SPI on Linux |
-| **STT engine expansion**           | Parakeet v3 and Qwen3-ASR joining Whisper — 50+ languages, better non-English quality |
+| **STT engine expansion**           | Qwen3-ASR joining Whisper and Parakeet — better CJK quality              |
 | **Pipeline routing**               | Configurable source → transform → sink chains with webhook + MCP sinks and a preset editor |
 | **Streaming transcription**        | WebSocket `/transcribe/stream` for partial transcripts as you speak      |
 | **End-to-end speech LLMs**         | Moshi, GLM-4-Voice, Qwen2.5 Omni — real voice-to-voice, no text between  |
@@ -526,6 +527,7 @@ Voicebox's code is MIT, but each model's weights carry their own licence. Where 
 | Whisper Medium | Apache-2.0 | Yes | [openai/whisper-medium](https://huggingface.co/openai/whisper-medium) |
 | Whisper Large | Apache-2.0 | Yes | [openai/whisper-large-v3](https://huggingface.co/openai/whisper-large-v3) |
 | Whisper Turbo | MIT | Yes | [openai/whisper-large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) |
+| Parakeet TDT 0.6B v3 | CC-BY-4.0 | Yes | [nvidia/parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) |
 | Qwen3 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) |
 | Qwen3 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) |
 | Qwen3 4B | Apache-2.0 | Yes | [Qwen/Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) |
@@ -533,6 +535,7 @@ Voicebox's code is MIT, but each model's weights carry their own licence. Where 
 - **OmniVoice is non-commercial.** Its weights are CC-BY-NC because of its training data (the OmniVoice code is Apache-2.0), and its bundled Higgs Audio V2 audio tokenizer is under the Boson Higgs Audio 2 Community License. Do not use OmniVoice output commercially.
 - **TADA** weights are under the Llama 3.2 Community License, which allows commercial use subject to its terms, including Meta's acceptable use policy and the 700 million monthly active user threshold.
 - On Apple Silicon, Qwen, Chatterbox and the Qwen3 language models download MLX conversions from `mlx-community`; their model cards declare the same licence as the upstream weights listed here. The MLX Chatterbox build also fetches the `mlx-community/S3TokenizerV2` speech tokenizer, whose model card declares no licence.
+- **Parakeet TDT 0.6B v3** is by NVIDIA, licensed CC-BY-4.0, which requires attribution (see `THIRD_PARTY_NOTICES.md`, also in the app under About → Licenses and source offer → Third-party notices). Voicebox downloads converted copies: `mlx-community/parakeet-tdt-0.6b-v3` on Apple Silicon and the 8-bit ONNX export `istupakov/parakeet-tdt-0.6b-v3-onnx` elsewhere.
 
 ---
 

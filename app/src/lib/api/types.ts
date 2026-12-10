@@ -189,6 +189,9 @@ export interface HistoryListResponse {
 
 export type WhisperModelSize = 'base' | 'small' | 'medium' | 'large' | 'turbo';
 
+/** Every speech-to-text model id: a Whisper size or Parakeet. */
+export type SttModel = WhisperModelSize | 'parakeet-v3';
+
 export type Qwen3ModelSize = '0.6B' | '1.7B' | '4B';
 
 export type CaptureSource = 'dictation' | 'recording' | 'file';
@@ -248,12 +251,12 @@ export interface CaptureRefineRequest {
 }
 
 export interface CaptureRetranscribeRequest {
-  model?: WhisperModelSize;
+  model?: SttModel;
   language?: LanguageCode;
 }
 
 export interface CaptureSettings {
-  stt_model: WhisperModelSize;
+  stt_model: SttModel;
   language: string;
   auto_refine: boolean;
   llm_model: Qwen3ModelSize;
@@ -328,7 +331,7 @@ export type GenerationSettingsUpdate = Partial<GenerationSettings>;
 
 export interface TranscriptionRequest {
   language?: LanguageCode;
-  model?: WhisperModelSize;
+  model?: SttModel;
 }
 
 export interface TranscriptWord {

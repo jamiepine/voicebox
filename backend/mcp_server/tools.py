@@ -125,7 +125,8 @@ def register_tools(mcp: FastMCP) -> None:
     @mcp.tool(
         name="voicebox_transcribe",
         description=(
-            "Transcribe an audio clip to text using Voicebox's local Whisper. "
+            "Transcribe an audio clip to text using Voicebox's local Whisper, or Parakeet "
+            "when `model` is `parakeet-v3` (25 European languages). "
             "Pass exactly one of `audio_base64` (bytes as base64) or "
             "`audio_path` (absolute local file path — loopback callers only). "
             "`format` is `text` (default), `json` (adds timed `segments`), "
@@ -314,27 +315,27 @@ def _speak_response(
 async def _transcribe_file(
     path: Path, language: str | None, model: str | None, fmt: str = "text"
 ) -> dict[str, Any]:
-    from ..backends import WHISPER_HF_REPOS, load_stt_model
+    from ..backends import STT_MODEL_SIZES, load_stt_model, stt_language_error, stt_model_loaded
     from ..services import transcribe as transcribe_service
     from ..utils.audio import load_audio
 
     whisper = transcribe_service.get_whisper_model()
     model_size = model or whisper.model_size
-    valid = list(WHISPER_HF_REPOS.keys())
-    if model_size not in valid:
+    if model_size not in STT_MODEL_SIZES:
         raise ValueError(
-            f"Invalid STT model '{model_size}'. Must be one of: {', '.join(valid)}"
+            f"Invalid STT model '{model_size}'. Must be one of: {', '.join(STT_MODEL_SIZES)}"
         )
+    language_problem = stt_language_error(model_size, language)
+    if language_problem:
+        raise ValueError(language_problem)
 
     # load_audio is sync; keep the event loop responsive.
     audio, sr = await asyncio.to_thread(load_audio, str(path))
     duration = len(audio) / sr
 
-    if (
-        not whisper.is_loaded() or whisper.model_size != model_size
-    ) and not whisper._is_model_cached(model_size):
+    if not stt_model_loaded(whisper, model_size) and not whisper._is_model_cached(model_size):
         raise ValueError(
-            f"Whisper model '{model_size}' is not yet downloaded. Open "
+            f"Transcription model '{model_size}' is not yet downloaded. Open "
             "Voicebox → Settings → Models to download it first."
         )
 

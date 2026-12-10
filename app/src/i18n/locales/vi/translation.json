@@ -1215,18 +1215,22 @@
           "medium": "Whisper Medium · 769M · {{tail}}",
           "large": "Whisper Large · 1.5B · {{tail}}",
           "turbo": "Whisper Turbo · Large v3 rút gọn · {{tail}}",
+          "parakeet": "Parakeet v3 · 0.6B · {{tail}}",
           "tail": {
             "fast": "Nhanh",
             "balanced": "Cân bằng",
             "higher": "Chính xác hơn",
             "best": "Chính xác nhất",
-            "nearBest": "Gần tốt nhất, nhanh"
+            "nearBest": "Gần tốt nhất, nhanh",
+            "european": "Nhanh, 25 ngôn ngữ châu Âu",
+            "notThisLanguage": "Không dùng được cho ngôn ngữ này"
           }
         },
         "language": {
           "title": "Ngôn ngữ",
           "description": "Tự nhận diện hoạt động tốt với hầu hết bản ghi. Hãy cố định nếu bạn luôn nói một thứ tiếng.",
-          "auto": "Tự nhận diện"
+          "auto": "Tự nhận diện",
+          "whisperOnly": "{{language}} · chỉ Whisper"
         },
         "archive": {
           "title": "Lưu trữ âm thanh",
@@ -1870,6 +1874,7 @@
       "more": "More",
       "whisperModel": "Speech recognition model",
       "whisperAuto": "Best downloaded",
+      "parakeetModel": "Parakeet v3 · ngôn ngữ châu Âu",
       "translationModel": "Translation model",
       "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
       "translationModelBasic": "Lower quality, for low-memory machines",

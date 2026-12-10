@@ -59,15 +59,17 @@ def _project_or_404(db: Session, project_id: str):
 
 
 def _whisper_status() -> dict:
-    from ..backends import get_stt_backend
+    from ..backends import PARAKEET_MODEL_SIZE, get_stt_backend
     from ..services.dub.transcribe import WHISPER_PREFERENCE
 
     try:
         stt = get_stt_backend()
-        downloaded = [size for size in WHISPER_PREFERENCE if stt._is_model_cached(size)]
+        downloaded = [size for size in (*WHISPER_PREFERENCE, PARAKEET_MODEL_SIZE) if stt._is_model_cached(size)]
     except Exception:
         downloaded = []
-    return {"ready": bool(downloaded), "downloaded": downloaded, "default": downloaded[0] if downloaded else None}
+    # Auto picks Whisper only: Parakeet runs when it is chosen for the project.
+    whisper = [size for size in downloaded if size in WHISPER_PREFERENCE]
+    return {"ready": bool(whisper), "downloaded": downloaded, "default": whisper[0] if whisper else None}
 
 
 @router.get("/capabilities")

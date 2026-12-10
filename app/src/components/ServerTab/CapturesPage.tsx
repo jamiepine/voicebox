@@ -47,7 +47,8 @@ import { LANGUAGE_CODES } from '@/lib/constants/languages';
 import { useUIStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils/cn';
 import { defaultChordKeys, displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
-import type { Qwen3ModelSize, VoiceProfileResponse, WhisperModelSize } from '@/lib/api/types';
+import type { Qwen3ModelSize, SttModel, VoiceProfileResponse } from '@/lib/api/types';
+import { PARAKEET_MODEL, sttSupportsLanguage } from '@/lib/constants/stt';
 import { SettingRow, SettingSection } from './SettingRow';
 
 function ChordPreview({ keys }: { keys: string[] }) {
@@ -397,7 +398,7 @@ export function CapturesPage() {
           action={
             <Select
               value={sttModel}
-              onValueChange={(v) => update({ stt_model: v as WhisperModelSize })}
+              onValueChange={(v) => update({ stt_model: v as SttModel })}
             >
               <SelectTrigger className="w-[300px]">
                 <SelectValue />
@@ -418,6 +419,16 @@ export function CapturesPage() {
                 <SelectItem value="turbo">
                   {t('settings.captures.transcription.model.turbo', { tail: t('settings.captures.transcription.model.tail.nearBest') })}
                 </SelectItem>
+                <SelectItem
+                  value={PARAKEET_MODEL}
+                  disabled={!sttSupportsLanguage(PARAKEET_MODEL, language)}
+                >
+                  {t('settings.captures.transcription.model.parakeet', {
+                    tail: sttSupportsLanguage(PARAKEET_MODEL, language)
+                      ? t('settings.captures.transcription.model.tail.european')
+                      : t('settings.captures.transcription.model.tail.notThisLanguage'),
+                  })}
+                </SelectItem>
               </SelectContent>
             </Select>
           }
@@ -433,11 +444,16 @@ export function CapturesPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">{t('settings.captures.transcription.language.auto')}</SelectItem>
-                {transcriptionLanguageOptions(i18n.language).map(({ code, label }) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
+                {transcriptionLanguageOptions(i18n.language).map(({ code, label }) => {
+                  const supported = sttSupportsLanguage(sttModel, code);
+                  return (
+                    <SelectItem key={code} value={code} disabled={!supported}>
+                      {supported
+                        ? label
+                        : t('settings.captures.transcription.language.whisperOnly', { language: label })}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           }

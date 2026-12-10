@@ -22,6 +22,7 @@ import numpy as np
 import soundfile as sf
 
 from ...utils import media
+from ...utils.audio import quiet_cut_bounds
 from . import lines as line_shaping, projects, store, subtitles
 from .jobs import JobContext, StageError, stage
 from .schemas import MAX_SUBTITLE_BYTES
@@ -32,33 +33,14 @@ WINDOW_SECONDS = 600.0
 BOUNDARY_SEARCH_SECONDS = 15.0
 ANALYSIS_RATE = 16000
 # Most accurate first; dubbing defaults to the best Whisper already downloaded.
+# Parakeet runs only when a project asks for it (options.whisper_model).
 WHISPER_PREFERENCE = ("turbo", "large", "medium", "small", "base")
 
 
 def window_bounds(audio: np.ndarray, sr: int, window: float = WINDOW_SECONDS,
                   search: float = BOUNDARY_SEARCH_SECONDS) -> list[tuple[int, int]]:
     """Sample ranges of about ``window`` seconds, cut at the quietest 100 ms nearby."""
-    total = len(audio)
-    step = int(window * sr)
-    if total <= step + int(search * sr):
-        return [(0, total)]
-    frame = int(0.1 * sr)
-    bounds: list[tuple[int, int]] = []
-    start = 0
-    while total - start > step + int(search * sr):
-        target = start + step
-        lo, hi = max(start + frame, target - int(search * sr)), min(total - frame, target + int(search * sr))
-        region = audio[lo:hi]
-        n = len(region) // frame
-        if n > 0:
-            energy = (region[: n * frame].reshape(n, frame) ** 2).mean(axis=1)
-            cut = lo + int(np.argmin(energy)) * frame + frame // 2
-        else:
-            cut = target
-        bounds.append((start, cut))
-        start = cut
-    bounds.append((start, total))
-    return bounds
+    return quiet_cut_bounds(audio, sr, window, search)
 
 
 def pick_whisper_size(stt_backend, requested: str | None) -> str | None:
@@ -98,9 +80,13 @@ async def _input_audio(ctx: JobContext, project) -> tuple[Path, str]:
 @stage("transcribe", "Transcribing")
 async def run_transcribe(ctx: JobContext) -> None:
     from ...backends import (
-        WHISPER_HF_REPOS,
+        PARAKEET_DISPLAY_NAME,
+        PARAKEET_MODEL_SIZE,
+        STT_MODEL_SIZES,
         get_stt_backend,
         load_stt_model,
+        stt_language_error,
+        stt_model_name,
         unload_all_loaded_models,
         unload_when_idle,
     )
@@ -114,15 +100,19 @@ async def run_transcribe(ctx: JobContext) -> None:
     size = await asyncio.to_thread(pick_whisper_size, stt, options.whisper_model)
     if size is None:
         wanted = options.whisper_model or "turbo"
+        label = PARAKEET_DISPLAY_NAME if wanted == PARAKEET_MODEL_SIZE else f"Whisper {wanted}"
         raise StageError(
-            f"Speech recognition (Whisper {wanted}) isn't downloaded. Install it in Models, then resume.",
+            f"Speech recognition ({label}) isn't downloaded. Install it in Models, then resume.",
             code="model_missing",
-            action={"kind": "install_model", "model": f"whisper-{wanted}"},
+            action={"kind": "install_model", "model": stt_model_name(wanted)},
         )
-    if size not in WHISPER_HF_REPOS:
-        raise StageError(f"Unknown Whisper size '{size}'.", code="bad_option")
+    if size not in STT_MODEL_SIZES:
+        raise StageError(f"Unknown speech recognition model '{size}'.", code="bad_option")
 
     language = project.source_language
+    language_problem = stt_language_error(size, language)
+    if language_problem:
+        raise StageError(language_problem, code="stt_language")
     transcript_fp = store.fingerprint(input_fp, size, language)
     if store.artifact_valid(project, "transcript", transcript_fp):
         await ctx.progress(1.0)
@@ -169,7 +159,7 @@ async def run_transcribe(ctx: JobContext) -> None:
             detected = detected or data.get("language")
             segments.extend(data["segments"])
 
-        transcript = {"language": language or detected, "model": f"whisper-{size}", "segments": segments}
+        transcript = {"language": language or detected, "model": stt_model_name(size), "segments": segments}
         out = store.write_json(store.project_dir(project.id) / "transcript.json", transcript)
         store.record_artifact(project, "transcript", out, transcript_fp)
         if not project.source_language and detected:

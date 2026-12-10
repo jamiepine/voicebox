@@ -94,7 +94,8 @@ if "--version" in sys.argv:
 def _self_test_runtimes():
     """Check the dubbing runtimes a frozen build must carry; print JSON, exit 0/1.
 
-    Imports onnxruntime (MIT) and python_stretch (MIT) and runs the ffmpeg and
+    Imports onnxruntime (MIT) and python_stretch (MIT), the Parakeet runtime
+    (onnx-asr, or parakeet-mlx on Apple Silicon), and runs the ffmpeg and
     ffprobe the server would use (VOICEBOX_FFMPEG_DIR first). No models load.
     """
     import json
@@ -118,6 +119,25 @@ def _self_test_runtimes():
         import python_stretch
 
         return {"version": getattr(python_stretch, "__version__", None)}
+
+    def parakeet_info():
+        """The Parakeet runtime this build uses, with its bundled data (no weights)."""
+        import platform
+
+        import numpy as np
+
+        if sys.platform == "darwin" and platform.machine() == "arm64":
+            import parakeet_mlx
+
+            return {"runtime": "parakeet-mlx", "model_class": parakeet_mlx.ParakeetTDT.__name__}
+
+        import onnx_asr
+        from onnx_asr.preprocessors.preprocessor import OnnxPreprocessor
+
+        features, _lens = OnnxPreprocessor("nemo128", {})(
+            np.zeros((1, 16000), dtype=np.float32), np.array([16000], dtype=np.int64)
+        )
+        return {"runtime": "onnx-asr", "version": onnx_asr.__version__, "features": list(features.shape)}
 
     def tool_info(name):
         from backend.utils.ffmpeg import find_ffmpeg
@@ -173,6 +193,7 @@ def _self_test_runtimes():
 
     check("onnxruntime", onnxruntime_info)
     check("python_stretch", python_stretch_info)
+    check("parakeet", parakeet_info)
     check("ffmpeg", lambda: tool_info("ffmpeg"))
     check("ffprobe", lambda: tool_info("ffprobe"))
     check("ffmpeg_features", ffmpeg_features)

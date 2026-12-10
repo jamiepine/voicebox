@@ -64,6 +64,7 @@ import type {
   VoiceProfileResponse,
 } from '@/lib/api/types';
 import type { LanguageCode } from '@/lib/constants/languages';
+import { sttModelLabel } from '@/lib/constants/stt';
 import { BOTTOM_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
@@ -596,7 +597,7 @@ export function CapturesTab() {
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               <span>
                 {t('captures.header.modelSummary', {
-                  stt: sttModel.charAt(0).toUpperCase() + sttModel.slice(1),
+                  stt: sttModelLabel(sttModel),
                   llm: llmModel,
                 })}
               </span>
