@@ -103,11 +103,12 @@ export const useServerStore = create<ServerStore>()(
       migrate: (persistedState) => {
         const state = persistedState as Partial<ServerStore>;
         // Older versions did not record whether a URL was saved by the user.
-        // Only exact known defaults are safe to treat as automatic. Preserve
+        // Only exact known defaults (including the pre-0.1.1 desktop default) are safe to treat as automatic. Preserve
         // all other URLs, including custom loopback ports, paths and protocols.
         const isDefault =
           !state.serverUrl ||
           state.serverUrl === 'http://127.0.0.1:17493' ||
+          state.serverUrl === 'http://localhost:8000' ||
           state.serverUrl === getDefaultServerUrl();
         return { ...state, serverUrlSource: isDefault ? 'auto' : 'custom' };
       },
