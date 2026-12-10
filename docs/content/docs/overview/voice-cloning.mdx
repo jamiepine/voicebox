@@ -11,7 +11,7 @@ Five engines in 0.4 support cloning:
 
 | Engine                      | Languages | Strengths                                                                  |
 | --------------------------- | --------- | -------------------------------------------------------------------------- |
-| **Qwen3-TTS** (0.6B / 1.7B) | 10        | High-quality multilingual, supports delivery instructions on the same kwarg |
+| **Qwen3-TTS Base** (0.6B / 1.7B) | 10    | High-quality multilingual voice cloning |
 | **Chatterbox Multilingual** | 23        | Broadest language coverage — Arabic, Hindi, Swahili, Hebrew, more          |
 | **Chatterbox Turbo**        | English   | Fast 350M model with paralinguistic emotion tags (`[laugh]`, `[sigh]`)     |
 | **LuxTTS**                  | English   | Lightweight (~1 GB VRAM), 48 kHz output, 150x realtime on CPU              |
@@ -93,6 +93,8 @@ Adding multiple samples from the same speaker can improve quality:
 For complete language tables and engine-specific notes, see the [TTS Engines developer guide](/developer/tts-engines).
 
 ## Limitations
+
+Qwen3-TTS Base does not follow delivery instructions for cloned voices, so Voicebox hides the control for both Base model sizes. [Qwen CustomVoice](/overview/preset-voices) accepts delivery instructions, but uses preset speakers rather than your cloned voice.
 
 <Callout type="warn">
   Voice cloning should only be used with consent. Ensure you have permission to clone someone's voice. See the project's [SECURITY.md](https://github.com/jamiepine/voicebox/blob/main/SECURITY.md) and your local laws on synthetic voice content.
