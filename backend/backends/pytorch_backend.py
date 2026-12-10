@@ -471,7 +471,7 @@ class PyTorchSTTBackend:
                     detected = _language_from_tokens(tokenizer, [int(lang_ids.flatten()[0])])
                 except Exception as exc:
                     logger.debug("Whisper language detection failed: %s", exc)
-            language_name = _whisper_language_name(detected) if detected else None
+            language_name = _whisper_language_name(whisper_language(detected)) if detected else None
 
             raw_segments = []
             for segment in segments:
