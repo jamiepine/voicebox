@@ -31,6 +31,7 @@ export function useAudioRecording({
   const nativeRecordingRef = useRef<boolean>(false);
   const nativeSessionRef = useRef<number | null>(null);
   const unmountedRef = useRef<boolean>(false);
+  const startingRef = useRef<boolean>(false);
 
   const stopNativeRecording = useCallback(
     async (cancelled: boolean) => {
@@ -67,6 +68,14 @@ export function useAudioRecording({
   );
 
   const startRecording = useCallback(async () => {
+    if (
+      startingRef.current ||
+      nativeRecordingRef.current ||
+      mediaRecorderRef.current?.state === 'recording'
+    ) {
+      return;
+    }
+    startingRef.current = true;
     try {
       setError(null);
       chunksRef.current = [];
@@ -256,6 +265,8 @@ export function useAudioRecording({
             ? err
             : 'Failed to access microphone. Please check permissions.';
       setError(errorMessage);
+    } finally {
+      startingRef.current = false;
     }
   }, [
     maxDurationSeconds,

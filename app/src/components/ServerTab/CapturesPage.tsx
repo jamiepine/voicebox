@@ -788,6 +788,7 @@ function MicrophoneInputSetting() {
   const pollRef = useRef<number | null>(null);
   const nativeSessionRef = useRef<number | null>(null);
   const unmountedRef = useRef(false);
+  const startingRef = useRef(false);
 
   const loadDevices = useCallback(async () => {
     if (isTauriRuntime) {
@@ -858,6 +859,16 @@ function MicrophoneInputSetting() {
   }, [loadDevices, stopTest]);
 
   const startTest = async () => {
+    if (startingRef.current || isTesting) return;
+    startingRef.current = true;
+    try {
+      await runStartTest();
+    } finally {
+      startingRef.current = false;
+    }
+  };
+
+  const runStartTest = async () => {
     setTestError(null);
     if (isTauriRuntime) {
       try {
