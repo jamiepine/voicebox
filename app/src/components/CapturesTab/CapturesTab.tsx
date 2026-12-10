@@ -63,10 +63,11 @@ import type {
   CaptureSource,
   VoiceProfileResponse,
 } from '@/lib/api/types';
-import type { LanguageCode } from '@/lib/constants/languages';
+import { GENERATION_LANGUAGE_CODES, type LanguageCode } from '@/lib/constants/languages';
 import { sttModelFullLabel } from '@/lib/constants/stt';
 import { BOTTOM_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
+import { dubLanguageName } from '@/lib/hooks/useDub';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
 import { describeCapability, isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
@@ -274,6 +275,16 @@ export function CapturesTab() {
     profiles?.[0] ||
     null;
   const playAsVoiceId = playAsVoice?.id ?? null;
+  // Captures can be in languages speech generation doesn't take (Parakeet's
+  // Ukrainian, Romanian, ...); /generate would refuse them, so Play as is off.
+  const playAsLanguageBlocked =
+    !!selected?.language &&
+    !(GENERATION_LANGUAGE_CODES as readonly string[]).includes(selected.language);
+  const playAsBlockedReason = playAsLanguageBlocked
+    ? t('captures.actions.playAsUnsupportedLanguage', {
+        language: dubLanguageName(selected?.language, i18n.language),
+      })
+    : undefined;
 
   const deleteMutation = useMutation({
     mutationFn: async (captureId: string) => apiClient.deleteCapture(captureId),
@@ -751,12 +762,12 @@ export function CapturesTab() {
 
             {/* Bottom actions */}
             <div className="flex items-center gap-2 mt-4 flex-wrap">
-              <div className="inline-flex">
+              <div className="inline-flex" title={playAsBlockedReason}>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => handlePlayAs()}
-                  disabled={!playAsVoice || playAsMutation.isPending}
+                  disabled={!playAsVoice || playAsMutation.isPending || playAsLanguageBlocked}
                   className={cn(
                     'gap-2 rounded-r-none border-r-0 pr-3 pl-2 transition-colors',
                     playbackState !== 'idle' &&
@@ -794,7 +805,7 @@ export function CapturesTab() {
                         playbackState !== 'idle' &&
                           'border-accent/50 bg-accent/10 hover:bg-accent/15 hover:text-foreground hover:border-accent/50',
                       )}
-                      disabled={!profiles || !profiles.length}
+                      disabled={!profiles || !profiles.length || playAsLanguageBlocked}
                     >
                       <ChevronDown className="h-3.5 w-3.5 opacity-70" />
                     </Button>

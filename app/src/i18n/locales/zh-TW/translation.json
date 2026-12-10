@@ -175,7 +175,8 @@
       "playAsGenerating": "生成中…",
       "playAsStop": "停止 · {{name}}",
       "playAsStopFallback": "停止 · 聲音",
-      "playAsDropdownLabel": "以聲音播放轉錄文字"
+      "playAsDropdownLabel": "以聲音播放轉錄文字",
+      "playAsUnsupportedLanguage": "語音生成尚不支援{{language}}，因此無法以聲音播放此錄音。"
     },
     "empty": {
       "noMatches": "找不到符合 \"{{query}}\" 的擷取",

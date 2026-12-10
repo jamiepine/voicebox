@@ -131,7 +131,8 @@
       "playAsGenerating": "Đang tạo…",
       "playAsStop": "Dừng · {{name}}",
       "playAsStopFallback": "Dừng · Giọng nói",
-      "playAsDropdownLabel": "Đọc bản chép lời bằng giọng"
+      "playAsDropdownLabel": "Đọc bản chép lời bằng giọng",
+      "playAsUnsupportedLanguage": "Tính năng tạo giọng nói chưa hỗ trợ {{language}}, nên không thể phát bản ghi này bằng giọng."
     },
     "empty": {
       "noMatches": "Không có bản ghi nào khớp với \"{{query}}\"",

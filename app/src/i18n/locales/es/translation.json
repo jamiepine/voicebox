@@ -177,7 +177,8 @@
       "playAsGenerating": "Generando…",
       "playAsStop": "Detener · {{name}}",
       "playAsStopFallback": "Detener · Voz",
-      "playAsDropdownLabel": "Reproducir transcripción como"
+      "playAsDropdownLabel": "Reproducir transcripción como",
+      "playAsUnsupportedLanguage": "La generación de voz aún no admite {{language}}, así que esta captura no se puede reproducir con una voz."
     },
     "empty": {
       "noMatches": "Ninguna captura coincide con \"{{query}}\"",
