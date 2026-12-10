@@ -1239,6 +1239,7 @@
           "title": "Microfono di input",
           "description": "Scegli quale microfono usare per la dettatura e le acquisizioni, e verifica il livello di ingresso.",
           "systemDefault": "Predefinito di sistema",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "Microfono",
           "refresh": "Aggiorna",
           "test": "Prova microfono",

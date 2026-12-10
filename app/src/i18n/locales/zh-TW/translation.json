@@ -1237,6 +1237,7 @@
           "title": "輸入麥克風",
           "description": "選擇用於口述與擷取的麥克風，並測試其輸入音量。",
           "systemDefault": "系統預設",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "麥克風",
           "refresh": "重新整理",
           "test": "測試麥克風",

@@ -786,6 +786,8 @@ function MicrophoneInputSetting() {
   const ctxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const pollRef = useRef<number | null>(null);
+  const nativeSessionRef = useRef<number | null>(null);
+  const unmountedRef = useRef(false);
 
   const loadDevices = useCallback(async () => {
     if (isTauriRuntime) {
@@ -820,7 +822,11 @@ function MicrophoneInputSetting() {
       pollRef.current = null;
       if (isTauriRuntime) {
         import('@tauri-apps/api/core')
-          .then(({ invoke }) => invoke('stop_mic_capture').catch(() => {}))
+          .then(({ invoke }) => {
+            const sessionId = nativeSessionRef.current;
+            nativeSessionRef.current = null;
+            if (sessionId !== null) return invoke('stop_mic_capture', { sessionId }).catch(() => {});
+          })
           .catch(() => {});
       }
     }
@@ -841,9 +847,11 @@ function MicrophoneInputSetting() {
   }, [isTauriRuntime]);
 
   useEffect(() => {
+    unmountedRef.current = false;
     loadDevices();
     navigator.mediaDevices?.addEventListener?.('devicechange', loadDevices);
     return () => {
+      unmountedRef.current = true;
       navigator.mediaDevices?.removeEventListener?.('devicechange', loadDevices);
       stopTest();
     };
@@ -854,7 +862,14 @@ function MicrophoneInputSetting() {
     if (isTauriRuntime) {
       try {
         const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('start_mic_capture', { deviceName: selectedMicDeviceId });
+        const sessionId = await invoke<number>('start_mic_capture', {
+          deviceName: selectedMicDeviceId,
+        });
+        if (unmountedRef.current) {
+          await invoke('stop_mic_capture', { sessionId }).catch(() => {});
+          return;
+        }
+        nativeSessionRef.current = sessionId;
         setIsTesting(true);
         pollRef.current = window.setInterval(() => {
           invoke<number>('get_mic_level')
@@ -868,7 +883,7 @@ function MicrophoneInputSetting() {
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      setTestError('navigator.mediaDevices.getUserMedia is not available');
+      setTestError(t('settings.captures.dictation.microphone.unavailable'));
       return;
     }
     try {

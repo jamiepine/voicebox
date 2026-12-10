@@ -1237,6 +1237,7 @@
           "title": "入力マイク",
           "description": "ディクテーションとキャプチャで使用するマイクを選択し、入力レベルをテストします。",
           "systemDefault": "システムの既定",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "マイク",
           "refresh": "更新",
           "test": "マイクをテスト",

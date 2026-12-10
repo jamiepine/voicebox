@@ -1263,6 +1263,7 @@
           "title": "Input microphone",
           "description": "Choose which microphone to use for dictation and captures, and test its input level.",
           "systemDefault": "System default",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "Microphone",
           "refresh": "Refresh",
           "test": "Test microphone",

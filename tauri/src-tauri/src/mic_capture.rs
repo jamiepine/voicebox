@@ -12,7 +12,7 @@ use base64::{engine::general_purpose, Engine as _};
 use hound::{WavSpec, WavWriter};
 use serde::Serialize;
 use std::io::Cursor;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use tauri::{command, State};
@@ -25,19 +25,28 @@ pub struct MicDeviceInfo {
 }
 
 struct ActiveCapture {
+    id: u64,
     stop_flag: Arc<AtomicBool>,
     handle: JoinHandle<Result<(Vec<f32>, u32), String>>,
 }
 
+enum CaptureSlot {
+    Idle,
+    Starting,
+    Running(ActiveCapture),
+}
+
 pub struct MicCaptureState {
-    active: Mutex<Option<ActiveCapture>>,
+    active: Mutex<CaptureSlot>,
+    next_id: AtomicU64,
     level_bits: Arc<AtomicU32>,
 }
 
 impl MicCaptureState {
     pub fn new() -> Self {
         Self {
-            active: Mutex::new(None),
+            active: Mutex::new(CaptureSlot::Idle),
+            next_id: AtomicU64::new(1),
             level_bits: Arc::new(AtomicU32::new(0.0_f32.to_bits())),
         }
     }
@@ -386,14 +395,13 @@ mod platform_impl {
                 loop {
                     let has_frames = match audio_client.get_sharemode() {
                         Some(ShareMode::Exclusive) => true,
-                        _ => {
-                            capture_client
-                                .get_next_packet_size()
-                                .ok()
-                                .flatten()
-                                .unwrap_or(0)
-                                > 0
-                        }
+                        _ => match capture_client.get_next_packet_size() {
+                            Ok(packets) => packets.unwrap_or(0) > 0,
+                            Err(e) => {
+                                let _ = audio_client.stop_stream();
+                                return Err(format!("The microphone stopped working: {e}"));
+                            }
+                        },
                     };
                     if !has_frames {
                         break;
@@ -411,7 +419,11 @@ mod platform_impl {
                             let lvl = push_mono_chunk(&mut collected, &decoded_buf, channels);
                             level_bits.store(lvl.to_bits(), Ordering::Relaxed);
                         }
-                        _ => break,
+                        Ok(_) => break,
+                        Err(e) => {
+                            let _ = audio_client.stop_stream();
+                            return Err(format!("The microphone stopped working: {e}"));
+                        }
                     }
                     if audio_client.get_sharemode() == Some(ShareMode::Exclusive) {
                         break;
@@ -491,8 +503,15 @@ mod platform_impl {
             let samples_cb = samples.clone();
             let level_cb = level_bits.clone();
 
-            let err_fn = |err: cpal::StreamError| {
-                eprintln!("[mic_capture] stream error: {err}");
+            let stream_error = Arc::new(Mutex::new(None::<String>));
+            let err_fn = {
+                let stream_error = stream_error.clone();
+                move |err: cpal::StreamError| {
+                    eprintln!("[mic_capture] stream error: {err}");
+                    if let Ok(mut slot) = stream_error.lock() {
+                        slot.get_or_insert_with(|| err.to_string());
+                    }
+                }
             };
 
             let stream = match sample_format {
@@ -556,10 +575,16 @@ mod platform_impl {
             let _ = ready_tx.send(Ok(()));
 
             while !stop_flag.load(Ordering::Relaxed) {
+                if stream_error.lock().map(|e| e.is_some()).unwrap_or(false) {
+                    break;
+                }
                 thread::sleep(std::time::Duration::from_millis(20));
             }
 
             drop(stream);
+            if let Some(err) = stream_error.lock().ok().and_then(|mut e| e.take()) {
+                return Err(format!("The microphone stopped working: {err}"));
+            }
             let collected = std::mem::take(&mut *samples.lock().unwrap());
             Ok((collected, sample_rate))
         })
@@ -575,13 +600,17 @@ pub fn list_mic_devices() -> Result<Vec<MicDeviceInfo>, String> {
 pub async fn start_mic_capture(
     state: State<'_, MicCaptureState>,
     device_name: Option<String>,
-) -> Result<(), String> {
-    if let Some(prev) = state.active.lock().unwrap().take() {
-        prev.stop_flag.store(true, Ordering::Relaxed);
-        let _ = prev.handle.join();
+) -> Result<u64, String> {
+    {
+        let mut slot = state.active.lock().unwrap();
+        if !matches!(*slot, CaptureSlot::Idle) {
+            return Err("A microphone capture is already in progress".to_string());
+        }
+        *slot = CaptureSlot::Starting;
     }
     state.set_level(0.0);
 
+    let id = state.next_id.fetch_add(1, Ordering::Relaxed);
     let stop_flag = Arc::new(AtomicBool::new(false));
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();
 
@@ -592,16 +621,24 @@ pub async fn start_mic_capture(
         ready_tx,
     );
 
-    match ready_rx.recv() {
+    let outcome = ready_rx.recv();
+    let mut slot = state.active.lock().unwrap();
+    match outcome {
         Ok(Ok(())) => {
-            *state.active.lock().unwrap() = Some(ActiveCapture { stop_flag, handle });
-            Ok(())
+            *slot = CaptureSlot::Running(ActiveCapture {
+                id,
+                stop_flag,
+                handle,
+            });
+            Ok(id)
         }
         Ok(Err(e)) => {
+            *slot = CaptureSlot::Idle;
             let _ = handle.join();
             Err(e)
         }
         Err(_) => {
+            *slot = CaptureSlot::Idle;
             let _ = handle.join();
             Err("Microphone capture thread exited unexpectedly".to_string())
         }
@@ -614,13 +651,20 @@ pub fn get_mic_level(state: State<'_, MicCaptureState>) -> f32 {
 }
 
 #[command]
-pub async fn stop_mic_capture(state: State<'_, MicCaptureState>) -> Result<String, String> {
-    let active = state
-        .active
-        .lock()
-        .unwrap()
-        .take()
-        .ok_or_else(|| "No active microphone capture".to_string())?;
+pub async fn stop_mic_capture(
+    state: State<'_, MicCaptureState>,
+    session_id: u64,
+) -> Result<String, String> {
+    let active = {
+        let mut slot = state.active.lock().unwrap();
+        match std::mem::replace(&mut *slot, CaptureSlot::Idle) {
+            CaptureSlot::Running(active) if active.id == session_id => active,
+            other => {
+                *slot = other;
+                return Err("That microphone capture is no longer active".to_string());
+            }
+        }
+    };
 
     active.stop_flag.store(true, Ordering::Relaxed);
     state.set_level(0.0);
