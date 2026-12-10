@@ -282,7 +282,7 @@ export function CapturesTab() {
     !(GENERATION_LANGUAGE_CODES as readonly string[]).includes(selected.language);
   const playAsBlockedReason = playAsLanguageBlocked
     ? t('captures.actions.playAsUnsupportedLanguage', {
-        language: dubLanguageName(selected?.language, i18n.language),
+        language: dubLanguageName(selected?.language?.replace('_', '-').split('-')[0], i18n.language),
       })
     : undefined;
 
@@ -767,7 +767,11 @@ export function CapturesTab() {
                   variant="outline"
                   size="sm"
                   onClick={() => handlePlayAs()}
-                  disabled={!playAsVoice || playAsMutation.isPending || playAsLanguageBlocked}
+                  disabled={
+                    !playAsVoice ||
+                    playAsMutation.isPending ||
+                    (playAsLanguageBlocked && playbackState !== 'playing')
+                  }
                   className={cn(
                     'gap-2 rounded-r-none border-r-0 pr-3 pl-2 transition-colors',
                     playbackState !== 'idle' &&
