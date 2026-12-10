@@ -80,6 +80,13 @@ test('legacy bundled defaults remain automatic, including after reload', async (
   expect(useServerStore.getState().serverUrlSource).toBe('auto');
 });
 
+test('the retired pre-0.1.1 desktop default is treated as automatic', async () => {
+  await loadLegacyUrl('http://localhost:8000');
+  expect(useServerStore.getState().serverUrlSource).toBe('auto');
+  useServerStore.getState().setDiscoveredServerUrl(defaultUrl);
+  expect(useServerStore.getState().serverUrl).toBe(defaultUrl);
+});
+
 test('saving the default URL explicitly prevents future automatic changes', () => {
   useServerStore.getState().setServerUrl(defaultUrl);
   useServerStore.getState().setDiscoveredServerUrl('http://127.0.0.1:19000');
