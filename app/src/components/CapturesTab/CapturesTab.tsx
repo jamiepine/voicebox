@@ -282,7 +282,7 @@ export function CapturesTab() {
     !(GENERATION_LANGUAGE_CODES as readonly string[]).includes(selected.language);
   const playAsBlockedReason = playAsLanguageBlocked
     ? t('captures.actions.playAsUnsupportedLanguage', {
-        language: dubLanguageName(selected?.language?.replace('_', '-').split('-')[0], i18n.language),
+        language: dubLanguageName(selected?.language?.trim().replace('_', '-').split('-')[0], i18n.language),
       })
     : undefined;
 

@@ -181,7 +181,11 @@ export function dubLanguageName(code: string | null | undefined, locale: string)
     }
     displayNames.set(locale, names);
   }
-  return names.of(code) ?? code;
+  try {
+    return names.of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 export function formatTimecode(seconds: number): string {
