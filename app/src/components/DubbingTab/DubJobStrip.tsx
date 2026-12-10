@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
-import type { DubJob } from '@/lib/api/types';
+import type { DubJob, DubOptions } from '@/lib/api/types';
 import { jobCounts } from '@/lib/hooks/useDub';
 import { useDubStore } from '@/stores/dubStore';
 
@@ -36,6 +36,15 @@ export function DubJobStrip({ active, last }: { active: DubJob | null; last: Dub
   });
   const resume = useMutation({
     mutationFn: (id: string) => apiClient.resumeDubJob(id),
+    onSuccess: refresh,
+    onError,
+  });
+
+  const useModel = useMutation({
+    mutationFn: async ({ job, size }: { job: DubJob; size: DubOptions['translation_model'] }) => {
+      await apiClient.updateDubProject(job.project_id, { options: { translation_model: size } });
+      return apiClient.resumeDubJob(job.id);
+    },
     onSuccess: refresh,
     onError,
   });
@@ -82,6 +91,11 @@ export function DubJobStrip({ active, last }: { active: DubJob | null; last: Dub
         : last.status === 'cancelled'
           ? t('dubbing.job.cancelled')
           : last.error || t('dubbing.job.failed');
+    const action = last.result?.action as
+      | { use_downloaded?: DubOptions['translation_model'][] }
+      | undefined;
+    const downloadedSizes =
+      last.error_code === 'model_missing' ? (action?.use_downloaded ?? []) : [];
     return (
       <div className="flex items-center gap-4 bg-background px-4 py-3">
         <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
@@ -92,6 +106,17 @@ export function DubJobStrip({ active, last }: { active: DubJob | null; last: Dub
         <Button variant="ghost" size="sm" onClick={() => setDismissed(last.id)}>
           {t('dubbing.job.dismiss')}
         </Button>
+        {downloadedSizes.map((size) => (
+          <Button
+            key={size}
+            variant="outline"
+            size="sm"
+            disabled={useModel.isPending}
+            onClick={() => useModel.mutate({ job: last, size })}
+          >
+            {t('dubbing.job.useModel', { size })}
+          </Button>
+        ))}
         <Button size="sm" disabled={resume.isPending} onClick={() => resume.mutate(last.id)}>
           {t('dubbing.job.resume')}
         </Button>

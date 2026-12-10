@@ -79,7 +79,7 @@ async def capabilities():
         "ffmpeg": media.available(),
         "speech_recognition": await asyncio.to_thread(_whisper_status),
         "speaker_detection": {"ready": False, "available": False},
-        "llm": translate.llm_status(),
+        "llm": await asyncio.to_thread(translate.llm_status),
         "separation": await asyncio.to_thread(dub_models.status, dub_models.SEPARATOR_STANDARD),
         "models": await asyncio.to_thread(lambda: [dub_models.status(name) for name in dub_models.DUB_MODELS]),
         "stages": jobs.registered_stages(),
