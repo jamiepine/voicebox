@@ -139,8 +139,9 @@ async def _resolve_backend(project: DubProject):
     if isinstance(backend, OpenAICompatLLMBackend):
         return backend, "llm", None
     size = builtin_size(projects.options_of(project))
-    if not backend._is_model_cached(size):
-        downloaded = [s["size"] for s in builtin_sizes(backend) if s["downloaded"]]
+    if not await asyncio.to_thread(backend._is_model_cached, size):
+        sizes = await asyncio.to_thread(builtin_sizes, backend)
+        downloaded = [s["size"] for s in sizes if s["downloaded"]]
         action = {"kind": "install_model", "model": f"qwen3-{size.lower()}", "alternative": "setup_llm"}
         message = (
             f"No LLM is set up and the built-in Qwen3 {size} model isn't downloaded. Set up an LLM in "

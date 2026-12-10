@@ -580,3 +580,19 @@ def test_skipped_paste_creates_no_translation_row(client, monkeypatch):
     res = client.post(f"/dub/projects/{pid}/paste", json={"language": "es", "text": "Uno", "preview": False}).json()
     assert res["skipped"] == 1
     assert client.get(f"/dub/projects/{pid}/lines", params={"lang": "es"}).json()["lines"][0]["translation"] is None
+
+
+def test_legacy_translation_model_value_does_not_break_reads(client):
+    from backend.database import DubProject, get_db
+    from backend.services.dub import projects
+
+    pid, _ = _project(_rows(1))
+    db = next(get_db())
+    try:
+        project = db.get(DubProject, pid)
+        project.options = {**(project.options or {}), "translation_model": ""}
+        db.commit()
+        assert projects.options_of(project).translation_model == "4B"
+    finally:
+        db.close()
+    assert client.get("/dub/projects").status_code == 200

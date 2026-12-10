@@ -2038,6 +2038,7 @@
     "job": {
       "cancel": "Cancel",
       "resume": "Resume",
+      "useModel": "Use Qwen3 {{size}} and resume",
       "dismiss": "Dismiss",
       "generatingCount": "Generating {{done}}/{{total}}",
       "interrupted": "Stopped before it finished.",

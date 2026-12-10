@@ -69,7 +69,10 @@ def get_project(db: Session, project_id: str) -> DubProject:
 
 
 def options_of(project: DubProject) -> DubOptions:
-    return DubOptions.model_validate(project.options or {})
+    options = dict(project.options or {})
+    if options.get("translation_model") not in DubOptions.model_fields["translation_model"].annotation.__args__:
+        options.pop("translation_model", None)
+    return DubOptions.model_validate(options)
 
 
 def create_project(
