@@ -859,7 +859,7 @@ function MicrophoneInputSetting() {
   }, [loadDevices, stopTest]);
 
   const startTest = async () => {
-    if (startingRef.current || isTesting) return;
+    if (startingRef.current || nativeSessionRef.current !== null || streamRef.current) return;
     startingRef.current = true;
     try {
       await runStartTest();
