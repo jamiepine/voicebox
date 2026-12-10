@@ -43,12 +43,11 @@ import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { useProfiles } from '@/lib/hooks/useProfiles';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
-import { LANGUAGE_CODES } from '@/lib/constants/languages';
 import { useUIStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils/cn';
 import { defaultChordKeys, displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
 import type { Qwen3ModelSize, SttModel, VoiceProfileResponse } from '@/lib/api/types';
-import { PARAKEET_MODEL, sttSupportsLanguage } from '@/lib/constants/stt';
+import { PARAKEET_MODEL, sttSupportsLanguage, TRANSCRIPTION_LANGUAGE_CODES } from '@/lib/constants/stt';
 import { SettingRow, SettingSection } from './SettingRow';
 
 function ChordPreview({ keys }: { keys: string[] }) {
@@ -138,11 +137,11 @@ function HotkeyPillPreview({ enabled }: { enabled: boolean }) {
 }
 
 /**
- * Every language Whisper transcribes that the capture settings accept (the
- * backend validates the same codes), named in the UI language and sorted.
+ * Every language a capture can be transcribed in (the voice-profile
+ * languages plus Parakeet's), named in the UI language and sorted.
  */
 function transcriptionLanguageOptions(locale: string): { code: string; label: string }[] {
-  return LANGUAGE_CODES.map((code) => {
+  return TRANSCRIPTION_LANGUAGE_CODES.map((code) => {
     const name = dubLanguageName(code, locale);
     return { code, label: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) };
   }).sort((a, b) => a.label.localeCompare(b.label, locale));

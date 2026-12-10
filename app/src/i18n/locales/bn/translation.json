@@ -96,7 +96,7 @@
     "noTranscriptError": "ক্যাপচারে এখনো কোনো ট্রান্সক্রিপ্ট নেই",
     "captureCardLabel": "ক্যাপচার · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "বক্তৃতা",
@@ -1551,7 +1551,8 @@
       "languagesCount": "{{count}}টি ভাষা সমর্থিত",
       "languagesList": "ভাষা: {{list}}",
       "onDisk": "ডিস্কে {{size}}",
-      "zonos3Description": "Zyphra-র ZONOS3-Mini (পরীক্ষামূলক)। একটি রেফারেন্স ক্লিপ থেকে Voicebox-এর ২২টি ভাষায় (মডেলটি ৪৩টি ভাষা সমর্থন করে) জিরো-শট ভয়েস ক্লোনিং, ৪৪.১ kHz আউটপুট, কোনো ফোনেমাইজার লাগে না। transformers সংস্করণে চলে: স্ট্রিমিং বা আবেগ নিয়ন্ত্রণ নেই। ওয়েট Apache 2.0, কোড MIT।"
+      "zonos3Description": "Zyphra-র ZONOS3-Mini (পরীক্ষামূলক)। একটি রেফারেন্স ক্লিপ থেকে Voicebox-এর ২২টি ভাষায় (মডেলটি ৪৩টি ভাষা সমর্থন করে) জিরো-শট ভয়েস ক্লোনিং, ৪৪.১ kHz আউটপুট, কোনো ফোনেমাইজার লাগে না। transformers সংস্করণে চলে: স্ট্রিমিং বা আবেগ নিয়ন্ত্রণ নেই। ওয়েট Apache 2.0, কোড MIT।",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3। ২৫টি ইউরোপীয় ভাষায় (বুলগেরিয়ান থেকে ইউক্রেনীয়) শব্দ-টাইমস্ট্যাম্পসহ দ্রুত ও নির্ভুল ট্রান্সক্রিপশন; অন্য যেকোনো ভাষার জন্য Whisper ব্যবহার করুন। Apple Silicon-এ MLX-এ এবং অন্যত্র CPU-তে চলে। NVIDIA-র CC-BY-4.0 ওয়েটস।"
     },
     "actions": {
       "download": "ডাউনলোড",

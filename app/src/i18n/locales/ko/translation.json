@@ -139,7 +139,7 @@
     "noTranscriptError": "아직 대본이 없는 캡처입니다",
     "captureCardLabel": "캡처 · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "받아쓰기",
@@ -1572,7 +1572,8 @@
       "languagesCount": "{{count}}개 언어 지원",
       "languagesList": "언어: {{list}}",
       "onDisk": "디스크 {{size}}",
-      "zonos3Description": "Zyphra의 ZONOS3-Mini(실험적). 참조 클립으로 Voicebox의 22개 언어(모델은 43개 지원)에서 제로샷 음성 복제를 하며 44.1kHz로 출력하고 음소 변환기가 필요 없습니다. transformers 버전으로 실행되므로 스트리밍과 감정 조절은 지원하지 않습니다. 가중치는 Apache 2.0, 코드는 MIT."
+      "zonos3Description": "Zyphra의 ZONOS3-Mini(실험적). 참조 클립으로 Voicebox의 22개 언어(모델은 43개 지원)에서 제로샷 음성 복제를 하며 44.1kHz로 출력하고 음소 변환기가 필요 없습니다. transformers 버전으로 실행되므로 스트리밍과 감정 조절은 지원하지 않습니다. 가중치는 Apache 2.0, 코드는 MIT.",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3. 유럽 25개 언어(불가리아어부터 우크라이나어까지)를 단어 타임스탬프와 함께 빠르고 정확하게 받아씁니다. 그 밖의 언어에는 Whisper를 사용하세요. Apple Silicon에서는 MLX로, 그 외에는 CPU에서 실행됩니다. NVIDIA의 CC-BY-4.0 가중치."
     },
     "actions": {
       "download": "다운로드",

@@ -15,6 +15,14 @@ from .utils.capture_chords import (
 GenerationSource = Literal["mcp", "rest", "manual", "import", "personality_speak", "dub"]
 
 
+# Languages a capture retranscription may name: the voice-profile languages plus
+# the rest of Parakeet's 25 (Whisper transcribes all of them).
+STT_LANGUAGE_PATTERN = (
+    "^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr"
+    "|bg|cs|et|hr|hu|lt|lv|mt|ro|sk|sl|uk)$"
+)
+
+
 class VoiceProfileCreate(BaseModel):
     """Request model for creating a voice profile."""
 
@@ -276,7 +284,7 @@ class CaptureRetranscribeRequest(BaseModel):
     """Request to re-run STT on a capture's audio with a different model."""
 
     model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo|parakeet-v3)$")
-    language: Optional[str] = Field(None, pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr)$")
+    language: Optional[str] = Field(None, pattern=STT_LANGUAGE_PATTERN)
 
 
 class CaptureSettingsResponse(BaseModel):

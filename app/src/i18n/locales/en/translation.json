@@ -140,7 +140,7 @@
     "noTranscriptError": "Capture has no transcript yet",
     "captureCardLabel": "Capture · {{when}}",
     "header": {
-      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+      "modelSummary": "{{stt}} · Qwen3 · {{llm}}"
     },
     "source": {
       "dictation": "Dictation",
@@ -1624,7 +1624,8 @@
       "languagesCount": "{{count}} languages supported",
       "languagesList": "Languages: {{list}}",
       "onDisk": "{{size}} on disk",
-      "zonos3Description": "ZONOS3-Mini by Zyphra (experimental). Zero-shot voice cloning from a reference clip in 22 of Voicebox's languages (the model covers 43), 44.1 kHz output, no phonemizer. Runs through the transformers port: no streaming or emotion steering. Apache 2.0 weights, MIT code."
+      "zonos3Description": "ZONOS3-Mini by Zyphra (experimental). Zero-shot voice cloning from a reference clip in 22 of Voicebox's languages (the model covers 43), 44.1 kHz output, no phonemizer. Runs through the transformers port: no streaming or emotion steering. Apache 2.0 weights, MIT code.",
+      "parakeetDescription": "NVIDIA Parakeet TDT 0.6B v3. Fast, accurate transcription with word timestamps for 25 European languages (Bulgarian to Ukrainian); use Whisper for any other language. Runs on MLX on Apple Silicon and on the CPU elsewhere. CC-BY-4.0 weights by NVIDIA."
     },
     "actions": {
       "download": "Download",

@@ -142,6 +142,7 @@ function formatBytes(bytes: number): string {
 /** Descriptions that go through i18n, keyed by model name. */
 const MODEL_DESCRIPTION_KEYS: Record<string, string> = {
   'zonos3-mini': 'models.detail.zonos3Description',
+  'parakeet-tdt-0.6b-v3': 'models.detail.parakeetDescription',
 };
 
 function modelDescription(modelName: string, t: TFunction): string | undefined {

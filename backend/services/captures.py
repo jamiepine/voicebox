@@ -19,7 +19,7 @@ import soundfile as sf
 from sqlalchemy.orm import Session
 
 from .. import config
-from ..backends import load_stt_model
+from ..backends import UnsupportedSTTLanguageError, load_stt_model, stt_language_error
 from ..database import Capture as DBCapture
 from ..models import CaptureResponse, RefinementFlagsModel
 from ..utils.audio import load_audio
@@ -90,6 +90,13 @@ def get_capture_transcript(capture_id: str, db: Session) -> Optional[TimedTransc
     return capture_transcript(row) if row else None
 
 
+def _check_stt_language(stt_model: Optional[str], language: Optional[str]) -> None:
+    """Refuse a model/language pair before anything downloads or loads."""
+    problem = stt_language_error(stt_model or get_whisper_model().model_size, language)
+    if problem:
+        raise UnsupportedSTTLanguageError(problem)
+
+
 async def create_capture(
     *,
     audio_bytes: bytes,
@@ -102,6 +109,7 @@ async def create_capture(
     """Persist raw audio, run STT, store the row."""
     if source not in VALID_SOURCES:
         raise ValueError(f"Invalid source '{source}'. Must be one of {sorted(VALID_SOURCES)}")
+    _check_stt_language(stt_model, language)
 
     capture_id = str(uuid.uuid4())
     suffix = Path(filename).suffix.lower() or ".wav"
@@ -249,6 +257,7 @@ async def retranscribe_capture(
     row = db.query(DBCapture).filter(DBCapture.id == capture_id).first()
     if not row:
         return None
+    _check_stt_language(stt_model, language)
 
     resolved = config.resolve_storage_path(row.audio_path)
     if not resolved or not resolved.exists():
