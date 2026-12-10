@@ -144,26 +144,26 @@ test('production web uses its origin automatically and preserves custom selectio
   }
 });
 
-test.each(['http://tauri.localhost', 'tauri://localhost'])(
-  'production desktop origin %s keeps the bundled default',
-  async (origin) => {
-    const oldProd = process.env.PROD;
-    const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
-    process.env.PROD = 'true';
-    Object.defineProperty(globalThis, 'window', {
-      value: { location: new URL(origin) },
-      configurable: true,
-    });
-    try {
-      const { getDefaultServerUrl } = await import('../src/stores/serverStore');
-      expect(getDefaultServerUrl()).toBe(defaultUrl);
-      await loadLegacyUrl(defaultUrl);
-      expect(useServerStore.getState().serverUrlSource).toBe('auto');
-    } finally {
-      if (oldProd === undefined) delete process.env.PROD;
-      else process.env.PROD = oldProd;
-      if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);
-      else Reflect.deleteProperty(globalThis, 'window');
-    }
-  },
-);
+test.each([
+  'http://tauri.localhost',
+  'tauri://localhost',
+])('production desktop origin %s keeps the bundled default', async (origin) => {
+  const oldProd = process.env.PROD;
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  process.env.PROD = 'true';
+  Object.defineProperty(globalThis, 'window', {
+    value: { location: new URL(origin) },
+    configurable: true,
+  });
+  try {
+    const { getDefaultServerUrl } = await import('../src/stores/serverStore');
+    expect(getDefaultServerUrl()).toBe(defaultUrl);
+    await loadLegacyUrl(defaultUrl);
+    expect(useServerStore.getState().serverUrlSource).toBe('auto');
+  } finally {
+    if (oldProd === undefined) delete process.env.PROD;
+    else process.env.PROD = oldProd;
+    if (oldWindow) Object.defineProperty(globalThis, 'window', oldWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
