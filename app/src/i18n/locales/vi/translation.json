@@ -1196,6 +1196,7 @@
           "title": "Micrô đầu vào",
           "description": "Chọn micrô dùng cho đọc chính tả và bản ghi, rồi kiểm tra mức âm lượng đầu vào.",
           "systemDefault": "Mặc định của hệ thống",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "Micrô",
           "refresh": "Làm mới",
           "test": "Kiểm tra micrô",

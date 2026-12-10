@@ -29,11 +29,15 @@ export function useAudioRecording({
   const startTimeRef = useRef<number | null>(null);
   const cancelledRef = useRef<boolean>(false);
   const nativeRecordingRef = useRef<boolean>(false);
+  const nativeSessionRef = useRef<number | null>(null);
+  const unmountedRef = useRef<boolean>(false);
 
   const stopNativeRecording = useCallback(
     async (cancelled: boolean) => {
-      if (!nativeRecordingRef.current) return;
+      const sessionId = nativeSessionRef.current;
+      if (!nativeRecordingRef.current || sessionId === null) return;
       nativeRecordingRef.current = false;
+      nativeSessionRef.current = null;
       setIsRecording(false);
       if (timerRef.current !== null) {
         clearInterval(timerRef.current);
@@ -44,7 +48,7 @@ export function useAudioRecording({
         : undefined;
       try {
         const { invoke } = await import('@tauri-apps/api/core');
-        const wavBase64 = await invoke<string>('stop_mic_capture');
+        const wavBase64 = await invoke<string>('stop_mic_capture', { sessionId });
         if (cancelled) return;
         const bin = atob(wavBase64);
         const bytes = new Uint8Array(bin.length);
@@ -68,6 +72,36 @@ export function useAudioRecording({
       chunksRef.current = [];
       cancelledRef.current = false;
       setDuration(0);
+
+      // Dictation runs in its own webview with its own store, so pick up a
+      // microphone chosen in Settings since this webview last hydrated.
+      await useUIStore.persist.rehydrate();
+      const selectedDeviceId = useUIStore.getState().selectedMicDeviceId;
+
+      if (isTauriRuntime) {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const sessionId = await invoke<number>('start_mic_capture', {
+          deviceName: selectedDeviceId,
+        });
+        if (unmountedRef.current) {
+          await invoke('stop_mic_capture', { sessionId }).catch(() => {});
+          return;
+        }
+        nativeSessionRef.current = sessionId;
+        nativeRecordingRef.current = true;
+        setIsRecording(true);
+        startTimeRef.current = Date.now();
+        timerRef.current = window.setInterval(() => {
+          if (startTimeRef.current) {
+            const elapsed = (Date.now() - startTimeRef.current) / 1000;
+            setDuration(elapsed);
+            if (maxDurationSeconds !== undefined && elapsed >= maxDurationSeconds) {
+              void stopNativeRecording(false);
+            }
+          }
+        }, 100);
+        return;
+      }
 
       // Check if getUserMedia is available
       // In Tauri, navigator.mediaDevices might not be available immediately
@@ -96,26 +130,6 @@ export function useAudioRecording({
           setError(errorMsg);
           throw new Error(errorMsg);
         }
-      }
-
-      const selectedDeviceId = useUIStore.getState().selectedMicDeviceId;
-
-      if (isTauriRuntime) {
-        const { invoke } = await import('@tauri-apps/api/core');
-        await invoke('start_mic_capture', { deviceName: selectedDeviceId });
-        nativeRecordingRef.current = true;
-        setIsRecording(true);
-        startTimeRef.current = Date.now();
-        timerRef.current = window.setInterval(() => {
-          if (startTimeRef.current) {
-            const elapsed = (Date.now() - startTimeRef.current) / 1000;
-            setDuration(elapsed);
-            if (maxDurationSeconds !== undefined && elapsed >= maxDurationSeconds) {
-              void stopNativeRecording(false);
-            }
-          }
-        }, 100);
-        return;
       }
 
       // Request microphone access (honor selected device and fall back to bare
@@ -296,7 +310,17 @@ export function useAudioRecording({
 
   // Cleanup on unmount
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
+      const sessionId = nativeSessionRef.current;
+      if (nativeRecordingRef.current && sessionId !== null) {
+        nativeRecordingRef.current = false;
+        nativeSessionRef.current = null;
+        import('@tauri-apps/api/core')
+          .then(({ invoke }) => invoke('stop_mic_capture', { sessionId }).catch(() => {}))
+          .catch(() => {});
+      }
       if (timerRef.current !== null) {
         clearInterval(timerRef.current);
       }

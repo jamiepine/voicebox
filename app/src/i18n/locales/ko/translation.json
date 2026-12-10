@@ -1237,6 +1237,7 @@
           "title": "입력 마이크",
           "description": "받아쓰기와 캡처에 사용할 마이크를 선택하고 입력 레벨을 테스트하세요.",
           "systemDefault": "시스템 기본값",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "마이크",
           "refresh": "새로 고침",
           "test": "마이크 테스트",

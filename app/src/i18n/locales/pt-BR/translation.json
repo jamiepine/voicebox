@@ -1264,6 +1264,7 @@
           "title": "Microfone de entrada",
           "description": "Escolha qual microfone usar no ditado e nas capturas, e teste o nível de áudio.",
           "systemDefault": "Padrão do sistema",
+          "unavailable": "O acesso ao microfone não está disponível aqui. Use o app de desktop ou abra o Voicebox por HTTPS ou localhost.",
           "unnamedDevice": "Microfone",
           "refresh": "Atualizar",
           "test": "Testar microfone",

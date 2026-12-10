@@ -1197,6 +1197,7 @@
           "title": "ইনপুট মাইক্রোফোন",
           "description": "বক্তৃতা ও ক্যাপচারে কোন মাইক্রোফোন ব্যবহার করবেন তা বেছে নিন এবং এর ইনপুট লেভেল পরীক্ষা করুন।",
           "systemDefault": "সিস্টেম ডিফল্ট",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "মাইক্রোফোন",
           "refresh": "রিফ্রেশ",
           "test": "মাইক্রোফোন পরীক্ষা করুন",

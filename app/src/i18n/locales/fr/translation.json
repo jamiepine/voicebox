@@ -1239,6 +1239,7 @@
           "title": "Microphone d'entrée",
           "description": "Choisissez le microphone à utiliser pour la dictée et les captures, et testez son niveau d'entrée.",
           "systemDefault": "Valeur par défaut du système",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
           "unnamedDevice": "Microphone",
           "refresh": "Actualiser",
           "test": "Tester le microphone",
