@@ -105,12 +105,9 @@ export const useServerStore = create<ServerStore>()(
         // Older versions did not record whether a URL was saved by the user.
         // Only exact known defaults are safe to treat as automatic. Preserve
         // all other URLs, including custom loopback ports, paths and protocols.
-        // The pre-0.1.1 desktop default only counts where the bundled server is the default.
         const isDefault =
           !state.serverUrl ||
           state.serverUrl === 'http://127.0.0.1:17493' ||
-          (state.serverUrl === 'http://localhost:8000' &&
-            getDefaultServerUrl() === 'http://127.0.0.1:17493') ||
           state.serverUrl === getDefaultServerUrl();
         return { ...state, serverUrlSource: isDefault ? 'auto' : 'custom' };
       },
