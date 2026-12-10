@@ -504,6 +504,9 @@ export function DubImportDialog({
                             size: m.size,
                             gb: m.size_mb ? (m.size_mb / 1000).toFixed(1) : '?',
                           })}
+                          {m.size === '0.6B'
+                            ? ` · ${t('dubbing.import.translationModelBasic')}`
+                            : ''}
                           {m.downloaded ? ' ✓' : ''}
                         </SelectItem>
                       ))}
