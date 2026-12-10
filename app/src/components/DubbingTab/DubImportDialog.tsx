@@ -504,9 +504,6 @@ export function DubImportDialog({
                             size: m.size,
                             gb: m.size_mb ? (m.size_mb / 1000).toFixed(1) : '?',
                           })}
-                          {m.size === '0.6B'
-                            ? ` · ${t('dubbing.import.translationModelBasic')}`
-                            : ''}
                           {m.downloaded ? ' ✓' : ''}
                         </SelectItem>
                       ))}
@@ -515,6 +512,11 @@ export function DubImportDialog({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {t('dubbing.import.translationModelHint')}
                   </p>
+                  {translationModel === '0.6B' && (
+                    <p className="mt-1 text-xs text-amber-500">
+                      {t('dubbing.import.translationModelBasic')}
+                    </p>
+                  )}
                 </Field>
               )}
               <div className="flex items-start justify-between gap-3 pt-6">
