@@ -1006,6 +1006,7 @@
     },
     "capabilities": {
       "instructUnsupported": "{{engine}} doesn't follow delivery instructions, so they're turned off for this model.",
+      "instructUnsupportedQwenBase": "{{engine}} is a Base model: it clones voices but doesn't follow delivery instructions. Qwen CustomVoice 1.7B and Qwen VoiceDesign do, with their own voices rather than a cloned one.",
       "cloningUnsupported": "{{engine}} can't use cloned voices. Pick one of its voices, or switch to a model that clones.",
       "designUnsupported": "{{engine}} can't use designed voices. Switch to Qwen VoiceDesign to use this voice.",
       "presetOtherEngine": "{{name}} is a built-in {{engine}} voice and only works with that model.",

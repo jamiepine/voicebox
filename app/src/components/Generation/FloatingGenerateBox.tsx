@@ -683,9 +683,12 @@ export function FloatingGenerateBox({
                       <UnsupportedControl
                         icon={SlidersHorizontal}
                         label={t('generation.instruct.tooltip')}
-                        reason={t('generation.capabilities.instructUnsupported', {
-                          engine: engineName,
-                        })}
+                        reason={t(
+                          engine === 'qwen'
+                            ? 'generation.capabilities.instructUnsupportedQwenBase'
+                            : 'generation.capabilities.instructUnsupported',
+                          { engine: engineName },
+                        )}
                         capability="instruct"
                       />
                     </motion.div>
