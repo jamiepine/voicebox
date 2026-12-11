@@ -98,3 +98,31 @@ async def test_model_without_reference_audio_support_raises(ref_wav):
         await backend.generate("hello", {"ref_audio": ref_wav, "ref_text": "hi there"}, "en")
 
     assert model.called is False
+
+
+@pytest.mark.asyncio
+async def test_failed_clone_after_unload_does_not_keep_the_model_alive(ref_wav, monkeypatch):
+    import gc
+    import weakref
+
+    monkeypatch.setattr(mlx_backend, "empty_mlx_cache", lambda: None)
+    backend = mlx_backend.MLXTTSBackend(model_size="0.6B")
+
+    class _UnloadThenFailModel:
+        def generate(self, text, ref_audio=None, ref_text=None, lang_code=None):
+            backend.unload_model()
+            raise RuntimeError("clone exploded")
+            yield  # pragma: no cover - makes this a generator
+
+    model = _UnloadThenFailModel()
+    model_ref = weakref.ref(model)
+    backend.model = model
+    backend._current_model_size = "0.6B"
+    del model
+
+    with pytest.raises(RuntimeError, match="clone exploded") as excinfo:
+        await backend.generate("hello", {"ref_audio": ref_wav, "ref_text": "hi there"}, "en")
+
+    gc.collect()
+    assert excinfo.value is not None
+    assert model_ref() is None

@@ -5,6 +5,7 @@ MLX backend implementation for TTS and STT using mlx-audio.
 from typing import Optional, List, Tuple
 import asyncio
 import logging
+import traceback
 import numpy as np
 from pathlib import Path
 
@@ -255,8 +256,8 @@ class MLXTTSBackend:
                 # (issue #1453). Fail the generation instead.
                 if ref_audio and not Path(ref_audio).exists():
                     raise FileNotFoundError(
-                        f"Reference audio for this voice is missing: {ref_audio}. "
-                        "Re-add the voice's sample and generate again."
+                        "Reference audio for this voice is missing. "
+                        "Retry the generation; if it still fails, check the voice's samples."
                     )
 
                 # Inference runs with the process's default HF_HUB_OFFLINE
@@ -286,6 +287,13 @@ class MLXTTSBackend:
                     audio = np.array([], dtype=np.float32)
 
                 return audio, sample_rate
+            except BaseException as exc:
+                # The failed generator's frame still holds the model as `self`;
+                # clear the unwound frames so an unload that landed mid-call can
+                # free the weights at the caller's drain, not at the next one.
+                results = None
+                traceback.clear_frames(exc.__traceback__)
+                raise
             finally:
                 # Drop the local binding here, inside the frame a propagating
                 # traceback would keep alive, so the caller's drain can
