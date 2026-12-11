@@ -231,7 +231,7 @@ class MLXTTSBackend:
             """Run synchronous generation in thread pool."""
             # Bind the model once so an inline unload_model() from another
             # thread mid-generation cannot turn a later self.model read into
-            # None (the fallback path below runs seconds into a request).
+            # None (generation runs for seconds).
             model = self.model
             try:
                 # MLX generate() returns a generator yielding GenerationResult objects
@@ -250,45 +250,33 @@ class MLXTTSBackend:
                 ref_audio = voice_prompt.get("ref_audio") or voice_prompt.get("ref_audio_path")
                 ref_text = voice_prompt.get("ref_text", "")
 
-                # Validate that the audio file exists
+                # A cloned voice must never fall back to the model's own voice:
+                # the result sounds like a stranger with no error to explain it
+                # (issue #1453). Fail the generation instead.
                 if ref_audio and not Path(ref_audio).exists():
-                    logger.warning("Audio file not found: %s", ref_audio)
-                    logger.warning("This may be due to a cached voice prompt referencing a deleted temp file.")
-                    logger.warning("Regenerating without voice prompt.")
-                    ref_audio = None
+                    raise FileNotFoundError(
+                        f"Reference audio for this voice is missing: {ref_audio}. "
+                        "Re-add the voice's sample and generate again."
+                    )
 
                 # Inference runs with the process's default HF_HUB_OFFLINE
                 # state. Forcing offline here (previously used to avoid lazy
                 # mlx_audio lookups hanging when the network drops mid-inference,
                 # issue #462) regressed online users because libraries make
                 # legitimate metadata calls during generation.
-                try:
-                    if ref_audio:
-                        # Check if generate accepts ref_audio parameter
-                        import inspect
+                if ref_audio:
+                    import inspect
 
-                        sig = inspect.signature(model.generate)
-                        if "ref_audio" in sig.parameters:
-                            # Generate with voice cloning
-                            for result in model.generate(text, ref_audio=ref_audio, ref_text=ref_text, lang_code=lang):
-                                audio_chunks.append(np.array(result.audio))
-                                sample_rate = result.sample_rate
-                        else:
-                            # Fallback: generate without voice cloning
-                            for result in model.generate(text, lang_code=lang):
-                                audio_chunks.append(np.array(result.audio))
-                                sample_rate = result.sample_rate
-                    else:
-                        # No voice prompt, generate normally
-                        for result in model.generate(text, lang_code=lang):
-                            audio_chunks.append(np.array(result.audio))
-                            sample_rate = result.sample_rate
-                except Exception as e:
-                    # If voice cloning fails, try without it
-                    logger.warning("Voice cloning failed, generating without voice prompt: %s", e)
-                    for result in model.generate(text, lang_code=lang):
-                        audio_chunks.append(np.array(result.audio))
-                        sample_rate = result.sample_rate
+                    if "ref_audio" not in inspect.signature(model.generate).parameters:
+                        raise RuntimeError(
+                            "This MLX model can't clone voices: its generate() takes no reference audio."
+                        )
+                    results = model.generate(text, ref_audio=ref_audio, ref_text=ref_text, lang_code=lang)
+                else:
+                    results = model.generate(text, lang_code=lang)
+                for result in results:
+                    audio_chunks.append(np.array(result.audio))
+                    sample_rate = result.sample_rate
 
                 # Concatenate all chunks
                 if audio_chunks:
