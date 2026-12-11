@@ -8,8 +8,8 @@
  * Kokoro supports 8 languages.
  */
 
-/** All languages that any engine supports. */
-export const ALL_LANGUAGES = {
+/** Languages available for voice profile metadata. */
+const PROFILE_LANGUAGES = {
   ar: 'Arabic',
   da: 'Danish',
   de: 'German',
@@ -34,6 +34,9 @@ export const ALL_LANGUAGES = {
   tr: 'Turkish',
   zh: 'Chinese',
 } as const;
+
+/** Languages available in the speech generation form. */
+export const ALL_LANGUAGES = { ...PROFILE_LANGUAGES, sl: 'Slovene' } as const;
 
 export type LanguageCode = keyof typeof ALL_LANGUAGES;
 
@@ -71,9 +74,9 @@ export const ENGINE_LANGUAGES: Record<string, readonly LanguageCode[]> = {
   kokoro: ['en', 'es', 'fr', 'hi', 'it', 'pt', 'ja', 'zh'],
   qwen_custom_voice: ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it'],
   qwen_voice_design: ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it'],
-  // OmniVoice covers 600+ languages. Listed here are the ones ALL_LANGUAGES
-  // already knows -- widening that list is a separate change.
-  omnivoice: [
+  // ZONOS3-Mini covers 43 languages; these are the ones ALL_LANGUAGES knows
+  // (all but Swahili and Slovene).
+  zonos3: [
     'ar',
     'da',
     'de',
@@ -94,6 +97,32 @@ export const ENGINE_LANGUAGES: Record<string, readonly LanguageCode[]> = {
     'pt',
     'ru',
     'sv',
+    'tr',
+    'zh',
+  ],
+  // Only list languages that the generation form and schema accept.
+  omnivoice: [
+    'ar',
+    'da',
+    'de',
+    'el',
+    'en',
+    'es',
+    'fi',
+    'fr',
+    'he',
+    'hi',
+    'it',
+    'ja',
+    'ko',
+    'ms',
+    'nl',
+    'no',
+    'pl',
+    'pt',
+    'ru',
+    'sl',
+    'sv',
     'sw',
     'tr',
     'zh',
@@ -111,7 +140,8 @@ export function getLanguageOptionsForEngine(engine: string) {
 
 // ── Backwards-compatible exports used elsewhere ──────────────────────
 export const SUPPORTED_LANGUAGES = ALL_LANGUAGES;
-export const LANGUAGE_CODES = Object.keys(ALL_LANGUAGES) as LanguageCode[];
+export const GENERATION_LANGUAGE_CODES = Object.keys(ALL_LANGUAGES) as LanguageCode[];
+export const LANGUAGE_CODES = Object.keys(PROFILE_LANGUAGES) as LanguageCode[];
 export const LANGUAGE_OPTIONS = LANGUAGE_CODES.map((code) => ({
   value: code,
   label: ALL_LANGUAGES[code],

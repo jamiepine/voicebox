@@ -5,6 +5,7 @@ path is exercised everywhere by patching the lookup.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -93,7 +94,10 @@ def test_encode_audio_rejects_unknown_format(tmp_path):
 
 
 def test_find_ffmpeg_honours_override_dir(tmp_path, monkeypatch):
-    fake = tmp_path / "ffmpeg"
+    # find_ffmpeg looks for ffmpeg.exe on Windows, so the fake has to carry the
+    # platform's name; otherwise the override is skipped and whatever ffmpeg is
+    # on PATH wins, which is what made this fail on Windows machines.
+    fake = tmp_path / ("ffmpeg.exe" if sys.platform == "win32" else "ffmpeg")
     fake.write_text("#!/bin/sh\n")
     monkeypatch.setenv("VOICEBOX_FFMPEG_DIR", str(tmp_path))
     assert ffmpeg_util.find_ffmpeg() == str(fake)
@@ -120,3 +124,48 @@ def test_mp3_export_is_real_mp3(client, tmp_path):
     assert abs(float(info["format"]["duration"]) - 2.0) < 0.2
     # Nothing was cached beside the WAV.
     assert sorted(p.name for p in (tmp_path / "generations").iterdir()) == ["gen-1.wav"]
+
+
+def test_tool_env_inherits_outside_a_frozen_build(monkeypatch):
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/custom/lib")
+    assert ffmpeg_util.tool_env() is None
+
+
+def test_tool_env_restores_the_users_library_path_when_frozen(monkeypatch):
+    # #1400: a system ffmpeg inherited the bundle's LD_LIBRARY_PATH and loaded
+    # its libtinfo, which needs a newer glibc than Linux Mint 22 has.
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/app/backends/cuda/_internal")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/opt/custom/lib")
+    env = ffmpeg_util.tool_env()
+    assert env is not None
+    assert env["LD_LIBRARY_PATH"] == "/opt/custom/lib"
+    assert "LD_LIBRARY_PATH_ORIG" not in env
+
+
+def test_tool_env_drops_the_bundle_library_path_when_the_user_had_none(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/app/backends/cuda/_internal")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    env = ffmpeg_util.tool_env()
+    assert env is not None
+    assert "LD_LIBRARY_PATH" not in env
+    assert env["PATH"] == os.environ["PATH"]
+
+
+def test_encode_audio_runs_ffmpeg_with_the_restored_environment(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/app/_internal")
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    monkeypatch.setattr(ffmpeg_util, "find_ffmpeg", lambda name="ffmpeg": "/usr/bin/ffmpeg")
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen.update(kwargs)
+        return subprocess.CompletedProcess(cmd, 0, b"", b"")
+
+    monkeypatch.setattr(ffmpeg_util.subprocess, "run", fake_run)
+    ffmpeg_util.encode_audio(tmp_path / "in.wav", tmp_path / "out.mp3", "mp3")
+    assert seen["env"] is not None
+    assert "LD_LIBRARY_PATH" not in seen["env"]

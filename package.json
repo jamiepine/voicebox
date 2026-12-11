@@ -1,6 +1,6 @@
 {
   "name": "voicebox",
-  "version": "0.6.0",
+  "version": "0.7.1",
   "private": true,
   "workspaces": [
     "app",
@@ -12,7 +12,7 @@
     "dev:web": "cd web && bun run dev",
     "dev:server": "uvicorn backend.main:app --reload --port 17493",
     "setup:dev": "bun run scripts/setup-dev-sidecar.js",
-    "build": "./scripts/build-server.sh && cd tauri && bun run tauri build",
+    "build": "./scripts/build-server.sh && backend/venv/bin/python scripts/fetch_ffmpeg.py \"$(rustc --print host-tuple)\" && cd tauri && bun run tauri build",
     "build:web": "cd web && bun run build",
     "build:release": "./scripts/prepare-release.sh",
     "generate:api": "./scripts/generate-api.sh",
@@ -44,6 +44,6 @@
     "react-loaders": "^3.0.1"
   },
   "overrides": {
-    "seroval": "1.5.3"
+    "seroval": "1.8.3"
   }
 }

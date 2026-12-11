@@ -100,6 +100,8 @@ class PyTorchQwenLLMBackend:
         progress_model_name = _progress_name(model_size)
         is_cached = self._is_model_cached(model_size)
         repo = self._get_model_path(model_size)
+        # Re-resolve per load: the GPU self-test or device preference may have changed.
+        self.device = self._get_device()
 
         with model_load_progress(progress_model_name, is_cached):
             logger.info("Loading Qwen3 %s on %s...", model_size, self.device)
@@ -232,6 +234,9 @@ class MLXQwenLLMBackend:
 
     def _load_model_sync(self, model_size: str) -> None:
         from mlx_lm import load as mlx_load
+        from ..services.accelerator import apply_mlx_device
+
+        apply_mlx_device()
 
         progress_model_name = _progress_name(model_size)
         is_cached = self._is_model_cached(model_size)

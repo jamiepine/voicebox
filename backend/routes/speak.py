@@ -17,6 +17,7 @@ from .. import models
 from ..database import MCPClientBinding, get_db
 from ..mcp_server import events as mcp_events
 from ..mcp_server.resolve import resolve_profile
+from ..utils.speakable import to_speakable
 
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,13 @@ async def speak(
     ``status="generating"`` and an ``id`` the caller polls at
     ``GET /generate/{id}/status``.
     """
+    text = to_speakable(data.text)
+    if not text:
+        raise HTTPException(
+            status_code=400,
+            detail="Nothing left to speak after removing markdown formatting.",
+        )
+
     client_id = request.headers.get("X-Voicebox-Client-Id")
     profile = resolve_profile(data.profile, client_id, db)
     if profile is None:
@@ -74,12 +82,13 @@ async def speak(
     generation = await generate_speech(
         models.GenerationRequest(
             profile_id=profile.id,
-            text=data.text,
+            text=text,
             language=data.language or profile.language or "en",
             engine=engine,
             personality=bool(personality_flag),
         ),
         db,
+        source="rest",
     )
 
     mcp_events.publish(

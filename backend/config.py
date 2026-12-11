@@ -64,14 +64,16 @@ def to_storage_path(path: str | Path) -> str:
     """Convert a filesystem path to a DB-safe path relative to the data dir."""
     resolved_path = Path(path).resolve()
 
+    try:
+        return str(resolved_path.relative_to(_data_dir))
+    except ValueError:
+        pass
+
     relative_to_any_data_dir = _path_relative_to_any_data_dir(resolved_path)
     if relative_to_any_data_dir is not None:
         return str(relative_to_any_data_dir)
 
-    try:
-        return str(resolved_path.relative_to(_data_dir))
-    except ValueError:
-        return str(resolved_path)
+    return str(resolved_path)
 
 
 def resolve_storage_path(path: str | Path | None) -> Path | None:
@@ -167,3 +169,13 @@ def get_cloud_api_url() -> str:
 def is_cloud_enabled() -> bool:
     """Whether Voicebox Cloud login/sync is enabled for this backend."""
     return os.environ.get("VOICEBOX_CLOUD_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+# Engines still under evaluation stay out of the app, the API and the model
+# list unless VOICEBOX_EXPERIMENTAL_ENGINES names them (comma-separated, e.g.
+# "zonos3"). Like VOICEBOX_CLOUD_ENABLED it is read per call, and the desktop
+# sidecar inherits it from the launcher's environment.
+def experimental_engines() -> frozenset[str]:
+    """Experimental TTS engines switched on for this backend."""
+    raw = os.environ.get("VOICEBOX_EXPERIMENTAL_ENGINES", "")
+    return frozenset(name.strip().lower() for name in raw.split(",") if name.strip())

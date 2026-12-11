@@ -7,6 +7,7 @@ Usage:
     python -m pytest backend/tests/test_amd_gpu_detect.py -v
 """
 
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -41,6 +42,27 @@ class TestAmdGpuWindows:
     def test_detects_amd_via_wmi(self, _mock_run, _mock_system):
         """WMI reporting an AMD adapter should return True."""
         assert is_amd_gpu_windows() is True
+
+    @patch("backend.utils.platform_detect.platform.system", return_value="Windows")
+    @patch("backend.utils.platform_detect.subprocess.run")
+    def test_detects_amd_via_full_manufacturer_name(self, _mock_run: MagicMock, _mock_system: MagicMock) -> None:
+        """WMI's full AMD manufacturer name should also enable ROCm detection."""
+        manufacturer = "Advanced Micro Devices, Inc."
+
+        def run_powershell(command: list[str], **_kwargs: Any) -> MagicMock:
+            # PowerShell is unavailable on macOS; model its count for the
+            # reported AdapterCompatibility value using the query predicate.
+            matches_manufacturer = (
+                "Advanced Micro Devices" in manufacturer
+                and "*Advanced Micro Devices*" in command[-1]
+            )
+            count = "1\n" if matches_manufacturer else "0\n"
+            return MagicMock(stdout=count, returncode=0)
+
+        _mock_run.side_effect = run_powershell
+        with patch.dict("sys.modules", {"torch": None}):
+            detected = is_amd_gpu_windows()
+            assert detected is True
 
     @patch("backend.utils.platform_detect.platform.system", return_value="Windows")
     @patch(

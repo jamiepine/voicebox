@@ -20,6 +20,7 @@ import backend.backends as backends
 import backend.mcp_server.resolve as resolve_mod
 import backend.services.generation as generation_svc
 import backend.services.profiles as profiles_svc
+import backend.services.voices as voices_svc
 import backend.utils.chunked_tts as chunked_tts
 from backend.database import get_db
 from backend.routes import openai_compat
@@ -84,6 +85,7 @@ def app(monkeypatch):
     monkeypatch.setattr(profiles_svc, "create_voice_prompt_for_profile", fake_voice_prompt)
     monkeypatch.setattr(chunked_tts, "generate_chunked", fake_generate_chunked)
     monkeypatch.setattr(generation_svc, "release_generation_memory", lambda tts_model: None)
+    monkeypatch.setattr(voices_svc, "profile_names", lambda db: ["Morgan", "Scarlett"])
 
     application = FastAPI()
     application.include_router(openai_compat.router)
@@ -198,6 +200,13 @@ async def test_speech_instructions_forwarded_as_instruct(client, app):
     assert app.state.calls["generate_kwargs"]["instruct"] == "Whisper, slowly."
 
 
+async def test_speech_input_markdown_is_stripped(client, app):
+    await client.audio.speech.create(
+        model="tts-1", voice="Morgan", input="# Hi\n\nThis is **bold** and [linked](https://example.com)."
+    )
+    assert app.state.calls["text"] == "Hi.\n\nThis is bold and linked."
+
+
 async def test_speech_without_voice_uses_client_binding(raw_client, app):
     response = await raw_client.post(
         "/v1/audio/speech",
@@ -219,12 +228,53 @@ async def test_unknown_voice_is_openai_error(client):
     assert err.code == "voice_not_found"
     assert err.param == "voice"
     assert "alloy" in err.message
+    assert "Morgan, Scarlett" in err.message
+    assert "kokoro:af_heart" in err.message
+    assert "/v1/audio/voices" in err.message
+
+
+async def test_preset_voice_id_synthesizes_without_a_profile(client, app):
+    response = await client.audio.speech.create(model="tts-1", voice="kokoro:af_heart", input="Hello")
+    assert response.response.headers["content-type"] == "audio/wav"
+    calls = app.state.calls
+    assert calls["load"] == ("kokoro", "default")
+    assert "voice_prompt_engine" not in calls
+
+
+async def test_preset_voice_id_is_case_insensitive_on_the_voice_part(client, app):
+    await client.audio.speech.create(model="kokoro", voice="kokoro:AF_HEART", input="Hello")
+    assert app.state.calls["load"] == ("kokoro", "default")
+
+
+async def test_preset_voice_on_wrong_engine_names_compatible_engines(client):
+    with pytest.raises(BadRequestError) as exc_info:
+        await client.audio.speech.create(model="qwen", voice="kokoro:af_heart", input="Hello")
+    err = exc_info.value
+    assert err.code == "engine_not_compatible"
+    assert "Engines that can render this voice: kokoro" in err.message
+
+
+async def test_unknown_preset_voice_is_voice_not_found(client):
+    with pytest.raises(BadRequestError) as exc_info:
+        await client.audio.speech.create(model="tts-1", voice="kokoro:nobody", input="Hello")
+    assert exc_info.value.code == "voice_not_found"
 
 
 async def test_missing_voice_without_default_is_openai_error(raw_client):
     response = await raw_client.post("/v1/audio/speech", json={"model": "tts-1", "input": "Hi"})
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "voice_required"
+
+
+async def test_markdown_only_input_is_openai_error(raw_client, app):
+    response = await raw_client.post(
+        "/v1/audio/speech", json={"model": "tts-1", "voice": "Morgan", "input": "```\ncode\n```"}
+    )
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "empty_input"
+    assert error["param"] == "input"
+    assert "text" not in app.state.calls
 
 
 async def test_unknown_model_is_openai_404(client):
@@ -332,3 +382,31 @@ def test_aac_without_ffmpeg_is_unsupported(monkeypatch):
         openai_compat.encode_audio(np.zeros(100, dtype=np.float32), 24000, "aac")
     assert exc_info.value.code == "unsupported_format"
     assert json.loads(exc_info.value.response().body)["error"]["param"] == "response_format"
+
+
+# ─── Behind the Host / Origin guard ─────────────────────────────────────
+
+
+async def test_sdk_reaches_guarded_app_over_loopback(app):
+    from backend.utils.request_guard import configure_request_security
+
+    configure_request_security(app)
+    transport = httpx.ASGITransport(app=app)
+    sdk = AsyncOpenAI(
+        base_url="http://127.0.0.1:17493/v1",
+        api_key="not-used",
+        http_client=httpx.AsyncClient(transport=transport),
+    )
+    models = await sdk.models.list()
+    assert "tts-1" in {m.id for m in models.data}
+    response = await sdk.audio.speech.create(model="tts-1", voice="Morgan", input="Hi")
+    assert response.response.headers["content-type"] == "audio/wav"
+    assert response.response.headers["x-content-type-options"] == "nosniff"
+
+    async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:17493") as raw:
+        rejected = await raw.post(
+            "/v1/audio/speech",
+            json={"model": "tts-1", "voice": "Morgan", "input": "Hi"},
+            headers={"Origin": "http://evil.com"},
+        )
+    assert rejected.status_code == 403

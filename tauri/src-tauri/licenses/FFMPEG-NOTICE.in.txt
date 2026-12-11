@@ -1,0 +1,31 @@
+Voicebox bundles FFmpeg (ffmpeg and ffprobe)
+============================================
+
+Voicebox ships unmodified ffmpeg and ffprobe executables next to the
+application binary. Voicebox runs them as separate programs; it does not
+link against any FFmpeg library.
+
+FFmpeg is free software licensed under the GNU Lesser General Public
+License. This build: {licence}.
+Configured without --enable-gpl and without --enable-nonfree.
+
+  Version:        {version_line}
+  Target:         {triple}
+  Obtained from:  {origin}
+  Source code:    {source_url}
+  Archive SHA256: {sha256}
+
+Configure flags of the bundled build (from "ffmpeg -version"):
+
+{configuration}
+
+You may replace the bundled ffmpeg/ffprobe with your own build: put them
+in the same folder as the Voicebox executable under the same names, or
+point the VOICEBOX_FFMPEG_DIR environment variable at a folder that holds
+them. Voicebox's build script for these binaries is scripts/fetch_ffmpeg.py
+in https://github.com/jamiepine/voicebox.
+
+FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
+
+------------------------------------------------------------------------
+{licence_text}

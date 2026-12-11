@@ -12,6 +12,7 @@ export interface VoiceProfileCreate {
   preset_voice_id?: string;
   design_prompt?: string;
   default_engine?: string;
+  default_model_size?: string;
   /** Free-form character prompt used by compose and the `/generate` personality-rewrite path. */
   personality?: string;
 }
@@ -28,6 +29,7 @@ export interface VoiceProfileResponse {
   preset_voice_id?: string;
   design_prompt?: string;
   default_engine?: string;
+  default_model_size?: string;
   personality?: string | null;
   generation_count: number;
   sample_count: number;
@@ -46,6 +48,44 @@ export interface PresetVoice {
   name: string;
   gender: 'male' | 'female';
   language: string;
+}
+
+/** What one TTS engine can do (GET /engines). */
+export interface EngineCapabilities {
+  engine: string;
+  display_name: string;
+  models: {
+    model_name: string;
+    display_name: string;
+    /** Null for engines with a single model. */
+    model_size: string | null;
+    languages: string[];
+  }[];
+  instruct: boolean;
+  instruct_style: 'prose' | 'attributes' | null;
+  paralinguistic_tags: string[];
+  voice_types: ('cloned' | 'preset' | 'designed')[];
+  unavailable_reason: string | null;
+}
+
+/** What Voicebox reads from a voice description (backend services/voice_design.py). */
+export interface VoiceDesignAttributes {
+  gender: string | null;
+  age: string | null;
+  pitch: string | null;
+  pace: string | null;
+  accent: string | null;
+  tone: string[];
+}
+
+export interface VoiceDescriptionReading {
+  description: string;
+  attributes: VoiceDesignAttributes;
+  tips: string[];
+}
+
+export interface DesignStartingPoint extends VoiceDescriptionReading {
+  id: string;
 }
 
 export interface ProfileSampleCreate {
@@ -80,7 +120,8 @@ export interface GenerationRequest {
     | 'chatterbox_turbo'
     | 'tada'
     | 'kokoro'
-    | 'omnivoice';
+    | 'omnivoice'
+    | 'zonos3';
   instruct?: string;
   /** When true and the profile has a personality prompt, input text is rewritten in-character before TTS. */
   personality?: boolean;
@@ -88,6 +129,8 @@ export interface GenerationRequest {
   crossfade_ms?: number;
   normalize?: boolean;
   effects_chain?: EffectConfig[];
+  /** Return 409 instead of downloading a missing model. The app always sets it. */
+  require_downloaded?: boolean;
 }
 
 export interface GenerationVersionResponse {
@@ -118,6 +161,12 @@ export interface GenerationResponse {
   created_at: string;
   versions?: GenerationVersionResponse[];
   active_version_id?: string;
+  /** How long the last successful run took, in seconds (includes model loading). */
+  generation_seconds?: number | null;
+  /** Jobs ahead of this one in the generation queue; 0 while running. */
+  queue_position?: number | null;
+  /** Sample rate of the rendered audio in Hz. */
+  sample_rate?: number | null;
 }
 
 export interface HistoryQuery {
@@ -172,6 +221,7 @@ export interface CaptureResponse {
   stt_model?: string | null;
   llm_model?: string | null;
   refinement_flags?: RefinementFlags | null;
+  has_timestamps?: boolean;
   created_at: string;
 }
 
@@ -269,7 +319,10 @@ export interface GenerationSettings {
   crossfade_ms: number;
   normalize_audio: boolean;
   autoplay_on_generate: boolean;
+  device_preference?: DevicePreference;
 }
+
+export type DevicePreference = 'auto' | 'cpu' | 'cuda' | 'xpu' | 'directml' | 'mps' | 'mlx';
 
 export type GenerationSettingsUpdate = Partial<GenerationSettings>;
 
@@ -278,10 +331,29 @@ export interface TranscriptionRequest {
   model?: WhisperModelSize;
 }
 
+export interface TranscriptWord {
+  word: string;
+  start: number;
+  end: number;
+  probability?: number | null;
+}
+
+export interface TranscriptSegment {
+  id: number;
+  start: number;
+  end: number;
+  text: string;
+  words?: TranscriptWord[] | null;
+}
+
 export interface TranscriptionResponse {
   text: string;
   duration: number;
+  language?: string | null;
+  segments?: TranscriptSegment[] | null;
 }
+
+export type TranscriptFileFormat = 'srt' | 'vtt' | 'txt';
 
 export interface HealthResponse {
   status: string;
@@ -295,6 +367,78 @@ export interface HealthResponse {
   backend_variant?: string; // "cpu", "cuda", or "rocm"
   supports_rocm?: boolean; // AMD GPU on Windows or Linux (/dev/kfd) — the ROCm backend is applicable
   cloud_enabled?: boolean; // VOICEBOX_CLOUD_ENABLED on the backend — show the Cloud section
+  accelerator?: AcceleratorReport;
+}
+
+export interface AcceleratorWarning {
+  code: string;
+  message: string;
+}
+
+export interface AcceleratorSelfTest {
+  kind: string;
+  device: string;
+  name?: string | null;
+  status: 'pending' | 'passed' | 'failed';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  duration_ms?: number | null;
+  details: Record<string, unknown>;
+  warnings: AcceleratorWarning[];
+}
+
+export type CapabilityId = 'speech' | 'dictation' | 'transcription' | 'writing_help';
+export type CapabilityState =
+  | 'ready'
+  | 'not_downloaded'
+  | 'downloading'
+  | 'loading'
+  | 'needs_setup'
+  | 'error';
+
+// One row of GET /system/readiness (schema_version 1).
+export interface CapabilityReadiness {
+  id: CapabilityId;
+  label: string;
+  state: CapabilityState;
+  engine?: string | null;
+  model_name?: string | null;
+  display_name?: string | null;
+  size_mb?: number | null;
+  progress?: number | null;
+  remote: boolean;
+  reason?: string | null;
+  fix?: 'download' | 'retry' | 'choose_another' | null;
+}
+
+export interface ReadinessResponse {
+  schema_version: number;
+  capabilities: CapabilityReadiness[];
+  accelerator: {
+    selected: string;
+    status: string;
+    fallback_to_cpu: boolean;
+    reason?: string | null;
+    suggested_fix?: string | null;
+  };
+}
+
+// GPU self-test outcome from /health and /system/accelerator.
+export interface AcceleratorReport {
+  available: { kind: string; device: string; name?: string | null }[];
+  preference: DevicePreference;
+  preference_source: 'default' | 'settings' | 'env' | 'force_cpu_env';
+  selected: string;
+  selected_name?: string | null;
+  fallback_to_cpu: boolean;
+  status: 'not_run' | 'pending' | 'passed' | 'failed' | 'skipped';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  warnings: AcceleratorWarning[];
+  self_tests: AcceleratorSelfTest[];
+  checked_at?: string | null;
 }
 
 export interface CudaDownloadProgress {
@@ -354,10 +498,15 @@ export interface ModelStatus {
   model_name: string;
   display_name: string;
   hf_repo_id?: string; // HuggingFace repository ID
+  licence?: string; // Weights licence, e.g. "Apache-2.0"
+  commercial_use?: boolean; // Whether the licence permits commercial use
   downloaded: boolean;
   downloading: boolean; // True if download is in progress
   size_mb?: number;
   loaded: boolean;
+  engine?: string;
+  available?: boolean;
+  unavailable_reason?: string;
 }
 
 export interface HuggingFaceModelInfo {
@@ -586,4 +735,369 @@ export interface CloudStatus {
   key_prefix: string | null;
   connected_at: string | null;
   dashboard_url: string;
+}
+
+/* ─── First-run setup ─────────────────────────────────────────────────── */
+
+export type SetupTierId = 'light' | 'balanced' | 'best';
+
+export interface SetupStatus {
+  completed: boolean;
+  outcome: 'finished' | 'skipped' | 'existing_install' | null;
+  completed_at: string | null;
+  starter_tier: SetupTierId | null;
+  starter_profile_id: string | null;
+}
+
+export interface SetupCompleteRequest {
+  skipped: boolean;
+  starter_tier?: SetupTierId;
+  starter_profile_id?: string;
+}
+
+export type SetupProbeId = 'os' | 'ram' | 'disk' | 'cache' | 'accelerator' | 'network';
+
+export interface SetupProbe {
+  id: SetupProbeId;
+  status: 'ok' | 'warn' | 'error';
+  value: string | null;
+  detail: Record<string, unknown>;
+}
+
+export interface SetupTierModel {
+  model_name: string;
+  display_name: string;
+  size_mb: number;
+  licence: string | null;
+  commercial_use: boolean | null;
+  downloaded: boolean;
+}
+
+export interface SetupTier {
+  id: SetupTierId;
+  models: SetupTierModel[];
+  voice: {
+    engine: NonNullable<GenerationRequest['engine']>;
+    voice_id: string;
+    name: string;
+    language: LanguageCode;
+    model_size: GenerationRequest['model_size'] | null;
+  };
+  total_mb: number;
+  remaining_mb: number;
+  ready: boolean;
+  disabled_reason: 'disk' | 'offline' | 'unavailable' | null;
+  unavailable_reason: string | null;
+}
+
+export interface SetupCheck {
+  probes: SetupProbe[];
+  accelerator: string | null;
+  accelerator_name: string | null;
+  accelerator_source: 'self_test' | 'health';
+  ram_total_mb: number | null;
+  disk_free_mb: number | null;
+  cache_dir: string;
+  online: boolean;
+  tiers: SetupTier[];
+  recommended_tier: SetupTierId | null;
+  checked_at: string;
+}
+
+export type DubBackgroundMode = 'separate' | 'voice_only' | 'voice_over';
+export type DubVoiceMode = 'clone' | 'library';
+export type DubProjectStatus =
+  | 'new'
+  | 'empty'
+  | 'preparing'
+  | 'generating'
+  | 'exporting'
+  | 'working'
+  | 'ready'
+  | 'done'
+  | 'needs_attention'
+  | 'interrupted';
+export type DubJobStatus =
+  | 'queued'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'interrupted';
+export type DubTakeState = 'ready' | 'stale' | 'failed' | 'queued' | 'none';
+export type DubFitStatus = 'fits' | 'tight' | 'overflow' | string;
+export type DubLineIssue =
+  | 'overflow'
+  | 'tight'
+  | 'translation_failed'
+  | 'synthesis_failed'
+  | 'missing_voice'
+  | 'empty_translation'
+  | 'wrong_language'
+  | 'check_translation'
+  | 'low_confidence';
+export type DubExportFormat = 'mp4' | 'wav' | 'srt' | 'vtt' | 'txt';
+export type DubTextChoice = 'target' | 'source' | 'both';
+
+export interface DubOptions {
+  background: DubBackgroundMode;
+  background_level: number;
+  duck_background: boolean;
+  voice: DubVoiceMode;
+  voice_profile_id: string | null;
+  engine: string | null;
+  model_size: string | null;
+  whisper_model: string | null;
+  speakers: number | null;
+  fit_auto: boolean;
+  phrase_pace: boolean;
+  translation_model: '0.6B' | '1.7B' | '4B';
+}
+
+export interface DubJob {
+  id: string;
+  project_id: string;
+  kind: string;
+  language: string | null;
+  status: DubJobStatus;
+  stage: string | null;
+  stage_label: string | null;
+  progress: number;
+  message: string | null;
+  error: string | null;
+  error_code: string | null;
+  steps: string[];
+  done_steps: string[];
+  params: Record<string, unknown>;
+  result: Record<string, unknown> | null;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface DubJobEvent extends Partial<DubJob> {
+  job_id: string;
+  project_id: string;
+}
+
+export interface DubMediaSummary {
+  duration: number | null;
+  size: number | null;
+  has_video: boolean;
+  width: number | null;
+  height: number | null;
+  video_codec: string | null;
+  web_playable: boolean;
+  available: string[];
+}
+
+export interface DubLanguageSummary {
+  language: string;
+  lines: number;
+  translated: number;
+  takes: Record<DubTakeState, number>;
+  issues: Partial<Record<DubLineIssue, number>>;
+  issue_count: number;
+  mixed: boolean;
+}
+
+export interface DubSpeaker {
+  id: string;
+  label: string;
+  name: string;
+  color: string;
+  voice_mode: DubVoiceMode;
+  profile_id: string | null;
+  clone_profile_id: string | null;
+  engine: string | null;
+  model_size: string | null;
+  gain_db: number | null;
+  reference: unknown;
+}
+
+export interface DubProject {
+  id: string;
+  name: string;
+  source_kind: 'video' | 'audio' | 'subtitles' | string;
+  source_path: string | null;
+  source_missing: boolean;
+  source_copied: boolean;
+  source_language: string | null;
+  detected_language: string | null;
+  target_languages: string[];
+  options: DubOptions;
+  status: DubProjectStatus;
+  media: DubMediaSummary;
+  line_count: number;
+  consent_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  active_job: DubJob | null;
+  last_job: DubJob | null;
+}
+
+export interface DubProjectDetail extends DubProject {
+  languages: Record<string, DubLanguageSummary>;
+  glossary: unknown[];
+  speakers: DubSpeaker[];
+  jobs: DubJob[];
+  warnings: { code: string; message: string }[];
+}
+
+export interface DubSubtitleInput {
+  text: string;
+  role: 'source' | 'target';
+  language?: string | null;
+}
+
+export interface DubProjectCreate {
+  path?: string | null;
+  name?: string | null;
+  source_language?: string | null;
+  target_languages: string[];
+  options?: Partial<DubOptions>;
+  copy_source?: boolean;
+  subtitles?: DubSubtitleInput | null;
+  subtitles_role?: 'source' | 'target';
+  consent: boolean;
+  auto_generate?: boolean;
+}
+
+export interface DubTranslation {
+  take_state: DubTakeState;
+  language: string;
+  text: string;
+  origin: string | null;
+  budget_chars: number | null;
+  status: string | null;
+  error: string | null;
+  flags: string[];
+  suggestion: string | null;
+  allow_overlap: boolean;
+  generation_id: string | null;
+  take_status: string | null;
+  take_error: string | null;
+  take_duration: number | null;
+  slot_seconds: number | null;
+  fit_ratio: number | null;
+  fit_factor: number | null;
+  fit_status: DubFitStatus | null;
+}
+
+export interface DubLine {
+  id: string;
+  position: number;
+  start: number;
+  end: number;
+  speaker_id: string | null;
+  source_text: string;
+  words: unknown;
+  locked: boolean;
+  direction: string | null;
+  voice_profile_id: string | null;
+  flags: string[];
+  translation: DubTranslation | null;
+  issues: DubLineIssue[];
+}
+
+export interface DubLineEdit {
+  id: string;
+  source_text?: string;
+  translation?: string;
+  locked?: boolean;
+  allow_overlap?: boolean;
+  accept_suggestion?: boolean;
+}
+
+export interface DubLinesPatchResponse {
+  lines: DubLine[];
+  deleted: string[];
+  stale: number;
+}
+
+export interface DubPlan {
+  language: string;
+  generate: number;
+  line_ids: string[];
+  reuse: number;
+  issues: Partial<Record<DubLineIssue, number>>;
+}
+
+export interface DubPastePlanRow {
+  line_id: string;
+  position: number;
+  source_text: string;
+  before: string;
+  after: string | null;
+  matched: boolean;
+  locked: boolean;
+  /** Matched and not locked: Apply writes this row. */
+  applies: boolean;
+}
+
+export interface DubPastePlan {
+  shape: 'timed' | 'numbered' | 'plain';
+  rows: DubPastePlanRow[];
+  unmatched: string[];
+  matched: number;
+  applies: number;
+  applied?: number;
+}
+
+export interface DubModelStatus {
+  name: string;
+  display_name: string;
+  role: string;
+  size_mb: number;
+  licence: string;
+  credit: string;
+  source_url: string;
+  installed: boolean;
+  installing: boolean;
+  progress_name: string;
+}
+
+export interface DubCapabilities {
+  ffmpeg: boolean;
+  speech_recognition: { ready: boolean; downloaded: string[]; default: string | null };
+  speaker_detection: { ready: boolean; available: boolean };
+  llm: {
+    kind: 'custom' | 'builtin';
+    model: string;
+    ready: boolean;
+    notice: string | null;
+    size?: string;
+    sizes?: { size: string; model: string; downloaded: boolean; size_mb: number | null }[];
+  };
+  separation: DubModelStatus;
+  models: DubModelStatus[];
+  stages: string[];
+}
+
+export interface DubExportRequest {
+  language?: string | null;
+  format: DubExportFormat;
+  output_path?: string | null;
+  overwrite?: boolean;
+  include_original?: boolean;
+  original_only?: boolean;
+  skip_missing?: boolean;
+  text?: DubTextChoice;
+  speaker_prefix?: boolean;
+}
+
+export interface DubExportRecord {
+  id: string;
+  project_id: string;
+  format: string;
+  languages: string[] | null;
+  path: string;
+  size: number | null;
+  created_at: string | null;
+  url: string;
+}
+
+export interface DubExportResponse {
+  export: DubExportRecord | null;
+  job: DubJob | null;
 }

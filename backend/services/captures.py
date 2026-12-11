@@ -7,6 +7,7 @@ uploaded file). Storage mirrors the generations flow: audio lives under
 ``data/captures/<id>.wav`` and rows live in the ``captures`` table.
 """
 
+import asyncio
 import contextlib
 import json
 import logging
@@ -18,9 +19,11 @@ import soundfile as sf
 from sqlalchemy.orm import Session
 
 from .. import config
+from ..backends import load_stt_model
 from ..database import Capture as DBCapture
 from ..models import CaptureResponse, RefinementFlagsModel
 from ..utils.audio import load_audio
+from ..utils.transcript import TimedTranscript, TranscriptSegment, single_segment
 from .refinement import RefinementFlags, refine_transcript
 from .transcribe import get_whisper_model
 
@@ -53,8 +56,38 @@ def _to_response(row: DBCapture) -> CaptureResponse:
         stt_model=row.stt_model,
         llm_model=row.llm_model,
         refinement_flags=flags_model,
+        has_timestamps=bool(row.transcript_segments),
         created_at=row.created_at,
     )
+
+
+def _segments_json(timed: TimedTranscript) -> str:
+    return json.dumps([seg.model_dump(exclude_none=True) for seg in timed.segments])
+
+
+def capture_transcript(row: DBCapture) -> TimedTranscript:
+    """The capture's raw transcript with its segment times.
+
+    Captures made before timed transcripts have no stored segments; they get
+    one segment spanning the clip so subtitle exports still work.
+    """
+    text = row.transcript_raw or ""
+    duration = (row.duration_ms or 0) / 1000
+    segments: list[TranscriptSegment] = []
+    if row.transcript_segments:
+        try:
+            segments = [TranscriptSegment(**seg) for seg in json.loads(row.transcript_segments)]
+        except (ValueError, TypeError):
+            logger.warning("Capture %s has unreadable transcript segments", row.id)
+            segments = []
+    if not segments:
+        segments = single_segment(text, duration)
+    return TimedTranscript(text=text, segments=segments, language=row.language, duration=duration)
+
+
+def get_capture_transcript(capture_id: str, db: Session) -> Optional[TimedTranscript]:
+    row = db.query(DBCapture).filter(DBCapture.id == capture_id).first()
+    return capture_transcript(row) if row else None
 
 
 async def create_capture(
@@ -79,7 +112,7 @@ async def create_capture(
     written_files: list[Path] = []
 
     try:
-        raw_path.write_bytes(audio_bytes)
+        await asyncio.to_thread(raw_path.write_bytes, audio_bytes)
         written_files.append(raw_path)
 
         # Decode once with librosa — its audioread fallback handles webm/opus
@@ -87,7 +120,7 @@ async def create_capture(
         # The decoded array gives us an accurate duration and becomes the
         # canonical WAV we hand to whisper.
         try:
-            audio, sr = load_audio(str(raw_path))
+            audio, sr = await asyncio.to_thread(load_audio, str(raw_path))
             duration_ms = int((len(audio) / sr) * 1000) if sr else None
         except Exception as decode_err:
             logger.warning(
@@ -111,7 +144,7 @@ async def create_capture(
             # Transcode to WAV so downstream loaders (miniaudio, soundfile) work
             # regardless of what format the client shipped.
             audio_path = config.get_captures_dir() / f"{capture_id}.wav"
-            sf.write(str(audio_path), audio, sr, format="WAV")
+            await asyncio.to_thread(sf.write, str(audio_path), audio, sr, format="WAV")
             written_files.append(audio_path)
             with contextlib.suppress(OSError):
                 raw_path.unlink()
@@ -119,7 +152,8 @@ async def create_capture(
 
         whisper = get_whisper_model()
         resolved_stt = stt_model or whisper.model_size
-        transcript = await whisper.transcribe(str(audio_path), language, resolved_stt)
+        await load_stt_model(whisper, resolved_stt)
+        timed = await whisper.transcribe_timed(str(audio_path), language, resolved_stt)
 
         row = DBCapture(
             id=capture_id,
@@ -127,7 +161,8 @@ async def create_capture(
             source=source,
             language=language,
             duration_ms=duration_ms,
-            transcript_raw=transcript,
+            transcript_raw=timed.text,
+            transcript_segments=_segments_json(timed),
             stt_model=resolved_stt,
         )
         db.add(row)
@@ -221,9 +256,11 @@ async def retranscribe_capture(
 
     whisper = get_whisper_model()
     resolved_stt = stt_model or whisper.model_size
-    transcript = await whisper.transcribe(str(resolved), language, resolved_stt)
+    await load_stt_model(whisper, resolved_stt)
+    timed = await whisper.transcribe_timed(str(resolved), language, resolved_stt)
 
-    row.transcript_raw = transcript
+    row.transcript_raw = timed.text
+    row.transcript_segments = _segments_json(timed)
     row.stt_model = resolved_stt
     if language:
         row.language = language

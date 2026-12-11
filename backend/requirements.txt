@@ -8,11 +8,16 @@ sqlalchemy>=2.0.0
 alembic>=1.13.0
 
 # ML models
-# 2.5 is the first release with torch.nn.Buffer, which the vendored Higgs
-# Audio V2 codec uses (backend/vendor/higgs_audio_v2_tokenizer). The old >=2.2
-# floor was already well below what the CUDA/ROCm install paths and the
-# transformers 4.57 workarounds actually run against.
-torch>=2.5.0
+# 2.10 is the floor for CVE-2026-24747: earlier torch lets a crafted
+# checkpoint run code during torch.load even with weights_only=True.
+# Two platforms cannot reach it and keep their last available torch:
+#   - Intel macOS: PyTorch stopped publishing x86_64 macOS wheels after
+#     2.2.2. 2.2.x has no torch.nn.Buffer, so the vendored Higgs Audio V2
+#     codec (OmniVoice) cannot load there.
+#   - Windows ROCm: AMD's newest stable wheel is 2.9.1+rocm7.2.1, pinned in
+#     requirements-rocm.txt and installed by build_binary.py --rocm.
+torch>=2.10.0; sys_platform != "darwin" or platform_machine != "x86_64"
+torch>=2.2.0,<2.3; sys_platform == "darwin" and platform_machine == "x86_64"
 transformers>=4.36.0,<=4.57.6
 accelerate>=0.26.0
 huggingface_hub>=0.20.0
@@ -43,7 +48,8 @@ pyloudnorm
 # descript-audio-codec is NOT installed — it pulls onnx/tensorboard
 # via descript-audiotools.  A lightweight shim in utils/dac_shim.py
 # provides the only class TADA uses: Snake1d.)
-torchaudio
+torchaudio>=2.10.0; sys_platform != "darwin" or platform_machine != "x86_64"
+torchaudio>=2.2.0,<2.3; sys_platform == "darwin" and platform_machine == "x86_64"
 
 # OmniVoice sub-dependencies (omnivoice itself is installed --no-deps
 # in the setup script because it requires transformers>=5.3, while several
@@ -54,6 +60,12 @@ torchaudio
 # numpy, soundfile, librosa) are all listed elsewhere in this file; gradio,
 # tensorboardX and webdataset are demo/training-only and deliberately skipped.
 pydub
+
+# ZONOS3-Mini (experimental engine) text normalization: reads numbers, dates,
+# currencies and units aloud in 9 languages. Rust extension, no FST runtime.
+# MIT AND Apache-2.0 AND Unicode-3.0. The model code is vendored under
+# backend/vendor/zonos3_mini and needs only torch and transformers.
+zyphra-textnorm>=0.3.2
 
 # Kokoro TTS (lightweight 82M-param engine)
 kokoro>=0.9.4
@@ -85,6 +97,13 @@ numba>=0.61.0; python_version >= "3.13"
 # upstream fixes it: https://github.com/spotify/pedalboard/issues/454
 pedalboard>=0.9.0,<0.9.21
 
+# Dubbing: ONNX runtime for background separation (UVR-MDX-NET, MIT) and
+# later the speaker-detection models. MIT licensed.
+onnxruntime>=1.20
+# Dubbing: pitch-preserving time compression to fit dubbed lines (Signalsmith
+# Stretch bindings, MIT). Never Rubber Band or pedalboard's time_stretch (GPL).
+python-stretch>=0.3.1
+
 # HTTP client (for CUDA backend download)
 httpx>=0.27.0
 
@@ -92,6 +111,9 @@ httpx>=0.27.0
 # voicebox_speak / voicebox_transcribe / voicebox_list_captures / voicebox_list_profiles
 fastmcp>=3.0,<4.0
 sse-starlette>=2.0
+# fastapi's telemetry (fastapi/telemetry/_asgi.py) calls _logs.get_logger with
+# a signature opentelemetry-api 1.46.0 rejects; 1.45.x is what release builds ran.
+opentelemetry-api>=1.20.0,<1.46
 
 # Utilities
 python-multipart>=0.0.6

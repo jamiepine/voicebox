@@ -1,4 +1,48 @@
 {
+  "readiness": {
+    "capability": {
+      "speech": "語音",
+      "dictation": "聽寫",
+      "transcription": "轉錄",
+      "writing_help": "寫作協助"
+    },
+    "state": {
+      "ready": "就緒",
+      "not_downloaded": "未下載",
+      "downloading": "下載中",
+      "loading": "載入中",
+      "needs_setup": "需要設定",
+      "error": "錯誤"
+    },
+    "actions": {
+      "download": "下載",
+      "retry": "重試",
+      "chooseAnother": "選擇其他"
+    },
+    "banner": {
+      "downloading": "{{capability}}：正在下載 {{model}}…"
+    },
+    "reason": {
+      "notDownloaded": "{{capability}}：尚未下載 {{model}}。",
+      "notDownloadedSize": "{{capability}}：尚未下載 {{model}}（{{size}}）。",
+      "loading": "正在載入 {{model}}…",
+      "unavailable": "{{capability}}：{{model}} 無法在此裝置上執行。",
+      "unknownModel": "{{capability}}：找不到模型 {{model}}。",
+      "error": "{{capability}}：{{model}} 發生錯誤，請重試。"
+    },
+    "status": {
+      "title": "引擎狀態",
+      "allReady": "全部就緒",
+      "needsAttention": "有項目需要處理"
+    },
+    "serverDown": {
+      "title": "Voicebox 引擎未執行。",
+      "openLogs": "開啟記錄"
+    },
+    "dictate": {
+      "needsSetup": "聽寫需要設定。請依照本頁的清單操作。"
+    }
+  },
   "common": {
     "cancel": "取消",
     "save": "儲存",
@@ -20,7 +64,72 @@
     "audio": "音訊",
     "models": "模型",
     "settings": "設定",
-    "updateBadge": "更新"
+    "updateBadge": "更新",
+    "dubbing": "Dubbing",
+    "preview": "預覽版",
+    "home": "首頁",
+    "label": "主導覽",
+    "showLabels": "顯示標籤",
+    "hideLabels": "隱藏標籤",
+    "sub": {
+      "allVoices": "所有聲音",
+      "newClone": "新增複製",
+      "describeVoice": "描述一個聲音"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "早安",
+      "afternoon": "午安",
+      "evening": "晚安"
+    },
+    "start": "開始創作",
+    "cards": {
+      "generate": {
+        "title": "生成",
+        "description": "用你的任何聲音把文字轉成語音。"
+      },
+      "newVoice": {
+        "title": "新增聲音",
+        "description": "用一段簡短樣本複製聲音，或用文字描述一個。"
+      },
+      "dictate": {
+        "title": "聽寫",
+        "description": "開口說話，得到可貼到任何地方的整潔文字。"
+      },
+      "stories": {
+        "title": "故事",
+        "description": "在時間軸上編排多個聲音的片段。"
+      },
+      "effects": {
+        "title": "效果",
+        "description": "建立效果鏈並套用到聲音上。"
+      },
+      "mcp": {
+        "title": "代理與 MCP",
+        "description": "讓 AI 代理用你的聲音說話。"
+      }
+    },
+    "takes": {
+      "title": "最近的片段",
+      "viewAll": "查看全部",
+      "play": "播放 {{name}} 的片段",
+      "pause": "暫停 {{name}} 的片段",
+      "open": "開啟",
+      "generating": "生成中…",
+      "emptyTitle": "你生成的內容會顯示在這裡",
+      "emptyDescription": "在「生成」中寫一句話，片段就會出現在這裡。"
+    },
+    "voices": {
+      "title": "聲音",
+      "viewAll": "所有聲音",
+      "use": "使用",
+      "useNamed": "在「生成」中使用 {{name}}",
+      "takes_other": "{{count}} 個片段",
+      "emptyTitle": "建立你的第一個聲音",
+      "emptyDescription": "用一段簡短錄音複製，或用文字描述它。",
+      "emptyClone": "複製聲音"
+    }
   },
   "captures": {
     "title": "擷取",
@@ -46,6 +155,7 @@
     "actions": {
       "configure": "設定",
       "import": "匯入",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
       "importing": "上傳中…",
       "dictate": "口述",
       "stop": "停止",
@@ -57,6 +167,8 @@
       "exportAudio": "音訊 (WAV)",
       "exportTranscript": "文字稿 (TXT)",
       "exportMarkdown": "Markdown (MD)",
+      "exportSrt": "字幕 (SRT)",
+      "exportVtt": "字幕 (VTT)",
       "delete": "刪除",
       "playAs": "以 {{name}} 播放",
       "playAsFallback": "以聲音播放……",
@@ -256,7 +368,121 @@
       "placeholder": "一位聲音溫暖沙啞的年長男性，帶著緩慢的蘇格蘭口音和一絲笑意。",
       "engineNote": "使用 Qwen VoiceDesign",
       "badge": "設計的聲音",
-      "note": "此設定檔使用描述產生的聲音。建立後描述無法變更。"
+      "note": "此設定檔使用描述產生的聲音。修改描述會改變之後產生的聲音。",
+      "startingPoints": {
+        "label": "Start from",
+        "items": {
+          "narrator": "Narrator",
+          "newsreader": "Newsreader",
+          "bedtime": "Bedtime story",
+          "whisper": "Whisper",
+          "sage": "Old sage",
+          "hype": "Hype",
+          "kid": "Kid",
+          "villain": "Villain",
+          "helpdesk": "Helpdesk",
+          "meditation": "Meditation",
+          "radio": "Late-night radio",
+          "professor": "Professor",
+          "gamer": "Streamer"
+        }
+      },
+      "details": {
+        "title": "Details",
+        "updating": "Updating",
+        "error": "Couldn't read the description. Check that the server is running.",
+        "unset": "Not set",
+        "fields": {
+          "gender": "Gender",
+          "age": "Age",
+          "pitch": "Pitch",
+          "pace": "Pace",
+          "accent": "Accent"
+        },
+        "values": {
+          "male": "Male",
+          "female": "Female",
+          "neutral": "Neutral",
+          "child": "Child",
+          "young_adult": "Young adult",
+          "middle_aged": "Middle-aged",
+          "elderly": "Older",
+          "low": "Low",
+          "high": "High",
+          "slow": "Slow",
+          "fast": "Fast",
+          "american": "American",
+          "british": "British",
+          "english": "English",
+          "scottish": "Scottish",
+          "irish": "Irish",
+          "welsh": "Welsh",
+          "australian": "Australian",
+          "canadian": "Canadian",
+          "new_zealand": "New Zealand",
+          "south_african": "South African",
+          "indian": "Indian",
+          "southern": "Southern",
+          "texan": "Texan",
+          "new_york": "New York",
+          "french": "French",
+          "german": "German",
+          "italian": "Italian",
+          "spanish": "Spanish",
+          "mexican": "Mexican",
+          "russian": "Russian",
+          "japanese": "Japanese",
+          "chinese": "Chinese",
+          "korean": "Korean",
+          "nigerian": "Nigerian",
+          "jamaican": "Jamaican",
+          "cockney": "Cockney",
+          "posh": "Posh"
+        },
+        "tones": {
+          "warm": "Warm",
+          "calm": "Calm",
+          "gravelly": "Gravelly",
+          "raspy": "Raspy",
+          "husky": "Husky",
+          "breathy": "Breathy",
+          "soft": "Soft",
+          "gentle": "Gentle",
+          "bright": "Bright",
+          "cheerful": "Cheerful",
+          "authoritative": "Authoritative",
+          "confident": "Confident",
+          "friendly": "Friendly",
+          "smooth": "Smooth",
+          "rich": "Rich",
+          "crisp": "Crisp",
+          "clear": "Clear",
+          "nasal": "Nasal",
+          "sarcastic": "Sarcastic",
+          "serious": "Serious",
+          "playful": "Playful",
+          "energetic": "Energetic",
+          "whispery": "Whispery",
+          "harsh": "Harsh",
+          "mellow": "Mellow",
+          "sultry": "Sultry",
+          "robotic": "Robotic",
+          "soothing": "Soothing",
+          "dramatic": "Dramatic",
+          "excited": "Excited",
+          "tired": "Tired",
+          "sad": "Sad",
+          "angry": "Angry",
+          "nervous": "Nervous",
+          "wise": "Wise",
+          "stern": "Stern",
+          "formal": "Formal",
+          "casual": "Casual",
+          "melancholic": "Melancholic",
+          "upbeat": "Upbeat",
+          "resonant": "Resonant"
+        }
+      }
     },
     "sampleTabs": {
       "upload": "上傳",
@@ -277,6 +503,10 @@
       "defaultEngine": "預設引擎",
       "noPreference": "無偏好",
       "defaultEngineHint": "選擇此檔案時自動使用此引擎。",
+      "defaultModelSize": "模型規格",
+      "defaultModelSizeHint": "選擇要使用的模型規格，避免意外下載。",
+      "modelDownloaded": "已下載",
+      "modelNotDownloaded": "未下載",
       "defaultEffects": "預設效果",
       "defaultEffectsHint": "自動套用於使用此聲音所有新生成的效果。",
       "personalityLabel": "個性",
@@ -296,7 +526,7 @@
       "referenceRequired": "新增樣本時需要參考文字",
       "sampleRequired": "需要音訊樣本",
       "referenceTextRequired": "需要參考文字",
-      "audioTooLong": "音訊過長({{duration}})。最大時長為 {{max}}。",
+      "audioTooLong": "音訊過長({{duration}} 秒)。最大時長為 {{max}} 秒。",
       "audioFailed": "音訊檔案驗證失敗。請嘗試其他檔案。"
     },
     "toast": {
@@ -336,7 +566,7 @@
       "referenceTextRequired": "需要參考文字",
       "referenceTextRequiredDescription": "請提供音訊樣本的參考文字。",
       "invalidAudio": "音訊檔案無效",
-      "invalidAudioDescription": "音訊時長為 {{duration}},但最大為 {{max}}。",
+      "invalidAudioDescription": "音訊時長為 {{duration}} 秒,但最大為 {{max}} 秒。",
       "validationError": "驗證錯誤",
       "rollbackFailed": "復原失敗",
       "rollbackFailedDescription": "樣本上傳失敗後無法移除已建立的檔案。",
@@ -698,9 +928,16 @@
       "sourcePlaceholder": "選擇來源版本",
       "apply": "套用",
       "applying": "套用中…"
-    }
+    },
+    "renderedIn": "rendered in {{time}}",
+    "rtfFaster": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, faster than real time. Includes loading the model when it had to load.",
+    "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
   },
   "generation": {
+    "modelPicker": {
+      "vramHint": "需要約 6 GB 顯示記憶體；此 GPU 只有 {{gb}} GB",
+      "experimental": "{{name}}（實驗性）"
+    },
     "placeholder": {
       "storyWithEffects": "為 \"{{name}}\" 生成語音… (輸入 / 使用效果)",
       "story": "為 \"{{name}}\" 生成語音…",
@@ -711,7 +948,10 @@
     "button": {
       "generate": "生成語音",
       "generating": "生成中…",
-      "selectFirst": "請先選擇聲音檔案"
+      "selectFirst": "請先選擇聲音檔案",
+      "unsupportedProfile": "此語音設定檔無法用於所選模型",
+      "addToQueue_one": "Add to queue ({{count}} in progress)",
+      "addToQueue_other": "Add to queue ({{count}} in progress)"
     },
     "instruct": {
       "show": "顯示傳達指示",
@@ -737,6 +977,56 @@
       "tooltipInactive": "以角色發話",
       "ariaLabelActive": "以角色發話中",
       "ariaLabelInactive": "以角色發話"
+    },
+    "capabilities": {
+      "instructUnsupported": "{{engine}} doesn't follow delivery instructions, so they're turned off for this model.",
+      "cloningUnsupported": "{{engine}} can't use cloned voices. Pick one of its voices, or switch to a model that clones.",
+      "designUnsupported": "{{engine}} can't use designed voices. Switch to Qwen VoiceDesign to use this voice.",
+      "presetOtherEngine": "{{name}} is a built-in {{engine}} voice and only works with that model.",
+      "tagsReadAloud_one": "{{engine}} would read {{tags}} aloud instead of performing it.",
+      "tagsReadAloud_other": "{{engine}} would read {{tags}} aloud instead of performing them.",
+      "link": {
+        "instruct": "Models that follow instructions",
+        "tags": "Models that perform tags",
+        "cloning": "Models that clone voices",
+        "presets": "Models with built-in voices",
+        "design": "Models that design voices"
+      }
+    },
+    "tags": {
+      "label": "Insert a sound or style tag",
+      "hint": "Tags {{engine}} performs. Click one to insert it.",
+      "noneSupported": "{{engine}} doesn't perform tags. Any tag you type is read aloud as words.",
+      "readAloud": "would be read aloud"
+    },
+    "presetPicker": {
+      "label": "{{engine}} voice",
+      "placeholder": "Pick a {{engine}} voice",
+      "yourVoices": "Your voices",
+      "builtIn": "Add a built-in {{engine}} voice",
+      "added": "Added {{name}} to your voices",
+      "addFailed": "Couldn't add the voice",
+      "gender": {
+        "male": "male",
+        "female": "female"
+      }
+    },
+    "queue": {
+      "title": "Queue",
+      "summaryRunning_one": "{{count}} generating",
+      "summaryRunning_other": "{{count}} generating",
+      "summaryQueued_one": "{{count}} queued",
+      "summaryQueued_other": "{{count}} queued",
+      "summaryDone_one": "{{count}} done",
+      "summaryDone_other": "{{count}} done",
+      "clearFinished": "Clear finished",
+      "cancel": "Cancel",
+      "cancelFailed": "Couldn't cancel",
+      "loadingModel": "Loading model",
+      "generating": "Generating",
+      "failed": "Failed",
+      "done": "Done",
+      "cancelled": "Cancelled"
     }
   },
   "main": {
@@ -851,6 +1141,15 @@
           "profiles": "聲音清單",
           "history": "歷史生成"
         }
+      },
+      "runSetup": {
+        "title": "首次執行設定",
+        "description": "檢查這台電腦、選擇入門聲音並再次試聽。",
+        "action": "重新執行設定"
+      },
+      "showLabels": {
+        "title": "顯示標籤",
+        "description": "加寬側邊欄以顯示每個頁面的名稱。"
       }
     },
     "generation": {
@@ -933,6 +1232,17 @@
         "autoPaste": {
           "title": "自動貼到目前作用中的文字欄位",
           "description": "若另一個 App 中已聚焦於文字輸入,直接貼進去。Voicebox 會儲存並還原您原本剪貼簿上的內容。"
+        },
+        "microphone": {
+          "title": "輸入麥克風",
+          "description": "選擇用於口述與擷取的麥克風，並測試其輸入音量。",
+          "systemDefault": "系統預設",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
+          "unnamedDevice": "麥克風",
+          "refresh": "重新整理",
+          "test": "測試麥克風",
+          "stopTest": "停止測試",
+          "listening": "正在聆聽… 說話以測試輸入音量。"
         }
       },
       "transcription": {
@@ -957,14 +1267,7 @@
         "language": {
           "title": "語言",
           "description": "自動偵測適用於大多數擷取。若您總是說同一種語言,可以鎖定它。",
-          "auto": "自動偵測",
-          "en": "英文",
-          "es": "西班牙文",
-          "fr": "法文",
-          "de": "德文",
-          "ja": "日文",
-          "zh": "中文",
-          "hi": "印地文"
+          "auto": "自動偵測"
         },
         "archive": {
           "title": "封存音訊",
@@ -1113,6 +1416,12 @@
       "vramUsed": "{{mb}} MB 顯示記憶體",
       "noAcceleration": "未偵測到 GPU 加速",
       "active": "啟用中",
+      "selfTest": {
+        "passed": "自我檢測通過",
+        "failed": "自我檢測失敗，正在使用 CPU 執行",
+        "pending": "正在自我檢測…",
+        "skipped": "已略過自我檢測"
+      },
       "cuda": {
         "title": "CUDA 後端",
         "description": "透過可下載的 CUDA 後端實現 NVIDIA GPU 加速。",
@@ -1171,8 +1480,24 @@
     "about": {
       "tagline": "開源語音合成工作室。複製聲音、生成語音、套用效果、打造語音驅動的應用程式——全部在您的本機執行。",
       "createdBy": "作者",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
       "buyCoffee": "請我喝杯咖啡",
       "license": "採用 <link>MIT</link> 授權"
+    },
+    "search": {
+      "placeholder": "搜尋設定",
+      "label": "搜尋設定",
+      "clear": "清除搜尋",
+      "noMatches": "此頁面中沒有符合「{{query}}」的設定。",
+      "otherSections": "試試其他區段"
     }
   },
   "models": {
@@ -1214,7 +1539,8 @@
       "license": "授權",
       "languagesCount": "支援 {{count}} 種語言",
       "languagesList": "語言:{{list}}",
-      "onDisk": "磁碟佔用 {{size}}"
+      "onDisk": "磁碟佔用 {{size}}",
+      "zonos3Description": "Zyphra 的 ZONOS3-Mini（實驗性）。依據參考音訊，在 Voicebox 的 22 種語言中進行零樣本聲音複製（模型本身支援 43 種），輸出 44.1 kHz，無需音素轉換器。透過 transformers 版本執行：不支援串流與情緒控制。權重採用 Apache 2.0，程式碼採用 MIT。"
     },
     "actions": {
       "download": "下載",
@@ -1260,6 +1586,451 @@
       "migrationFailed": "遷移失敗",
       "migrationFailedGeneric": "遷移模型失敗",
       "migrationConnectionLost": "遷移期間連線中斷"
+    },
+    "capabilityFilter": {
+      "instruct": "Showing voice models that follow delivery instructions.",
+      "tags": "Showing voice models that perform tags like [laugh].",
+      "cloning": "Showing voice models that clone a voice from a sample.",
+      "presets": "Showing voice models with built-in voices.",
+      "design": "Showing voice models that design a voice from a description.",
+      "showAll": "Show all models"
+    }
+  },
+  "microphonePermission": {
+    "title": "麥克風存取已被封鎖",
+    "blockedError": "麥克風存取已被封鎖。",
+    "body": {
+      "windows": "由於存取遭拒，Voicebox 無法使用你的麥克風。如果是 Windows 封鎖了存取，請選擇「開啟隱私權設定」，開啟「麥克風存取權」和「允許桌面應用程式存取你的麥克風」，然後選擇「重試」。",
+      "macos": "由於存取遭拒，Voicebox 無法使用你的麥克風。請選擇「開啟隱私權設定」，在「隱私權與安全性」→「麥克風」中開啟 Voicebox。結束並重新開啟 Voicebox 後，macOS 才會套用此變更。",
+      "linux": "由於存取遭拒，Voicebox 無法使用你的麥克風。請確認已連接麥克風，且桌面的聲音或隱私權設定允許 Voicebox 使用它，然後選擇「重試」。",
+      "browser": "瀏覽器已封鎖此頁面存取麥克風。請點擊網址列旁的網站設定圖示，允許使用麥克風，然後選擇「重試」。"
+    },
+    "stillBlocked": {
+      "default": "麥克風存取仍被封鎖。請檢查上述設定，然後重試。",
+      "macos": "麥克風存取仍被封鎖。如果你剛剛開啟了權限，請結束並重新開啟 Voicebox。"
+    },
+    "retry": "重試",
+    "retrying": "正在重試…",
+    "openSettings": "開啟隱私權設定"
+  },
+  "setup": {
+    "title": "設定 Voicebox",
+    "subtitle": "只要幾個簡單步驟，就能取得您的第一個聲音。每個步驟都可以略過。",
+    "stepOf": "第 {{current}} 步，共 {{total}} 步",
+    "steps": {
+      "check": "檢查",
+      "starter": "入門聲音",
+      "privacy": "隱私",
+      "try": "試試看"
+    },
+    "actions": {
+      "skip": "略過設定",
+      "back": "返回",
+      "continue": "繼續",
+      "finish": "開啟 Voicebox",
+      "recheck": "重新檢查",
+      "download": "下載 {{size}}",
+      "useVoice": "使用此聲音",
+      "cancel": "取消",
+      "retry": "重試",
+      "changeFolder": "變更資料夾",
+      "openLogs": "開啟日誌"
+    },
+    "check": {
+      "title": "正在檢查這台電腦",
+      "description": "Voicebox 會檢查您的硬體，選擇能在這台電腦上順暢執行的語音引擎。",
+      "running": "檢查中…",
+      "failed": "無法執行檢查：{{error}}",
+      "probe": {
+        "os": "系統",
+        "ram": "記憶體",
+        "disk": "可用磁碟空間",
+        "cache": "模型資料夾",
+        "accelerator": "加速器",
+        "network": "模型下載"
+      },
+      "ramLow": "{{value}} · 不到 8 GB，因此將使用輕量引擎",
+      "cacheWritable": "可寫入",
+      "cacheNotWritable": "無法寫入此處：{{error}}",
+      "diskLow": "{{value}} · 下載模型的空間有點吃緊",
+      "cpuOnly": "在 CPU 上執行。每句話需要數秒。我們已為您選擇輕量引擎。",
+      "selfTestFailed": "GPU 自我測試失敗，Voicebox 將改用 CPU。{{reason}}",
+      "selfTestPending": "正在測試 GPU…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms，下載可能較慢",
+      "networkOffline": "無法連線至 {{host}}。您仍可使用已下載的模型。"
+    },
+    "starter": {
+      "title": "選擇入門聲音",
+      "description": "我們已為這台電腦選好合適的等級。所有入門聲音皆已取得商業用途授權。",
+      "recommended": "推薦",
+      "tiers": {
+        "light": {
+          "name": "輕量",
+          "summary": "在任何電腦上都很快，包括僅有 CPU 的電腦。"
+        },
+        "balanced": {
+          "name": "均衡",
+          "summary": "語音更自然。搭配 GPU 效果最佳。"
+        },
+        "best": {
+          "name": "最佳",
+          "summary": "最高品質。需要效能強大的 GPU 與更多磁碟空間。"
+        }
+      },
+      "voice": "聲音：{{name}}",
+      "commercialOk": "可商用",
+      "nonCommercial": "非商用",
+      "totalDownload": "下載：{{size}}",
+      "alreadyDownloaded": "已下載",
+      "needsDisk": "需要 {{needed}}，目前可用 {{free}}",
+      "needsNetwork": "需要連線才能下載",
+      "unavailable": "此電腦無法使用",
+      "offlineNothing": "您目前處於離線狀態，且尚未下載任何入門聲音。可以先略過，稍後再從「模型」下載。",
+      "downloading": "正在下載 {{name}}…",
+      "progress": "{{percent}}% · {{done}} / {{total}}",
+      "speed": "{{speed}}/s",
+      "eta": "剩餘 {{eta}}",
+      "connecting": "連線中…",
+      "downloadDone": "下載完成。您的入門聲音已準備就緒。",
+      "downloadFailed": "下載失敗",
+      "folderHint": "模型儲存在 {{path}}。日誌位於「設定 → 伺服器日誌」。",
+      "continueWhileDownloading": "下載期間可以繼續下一步。"
+    },
+    "privacy": {
+      "title": "您的聲音只留在這台電腦上",
+      "local": "文字、錄音和聲音都在這台電腦上處理與儲存，不會上傳任何內容。",
+      "network": "Voicebox 僅在下載您選擇的模型，以及在桌面應用程式中檢查更新時連上網路。",
+      "noAccount": "無須建立帳戶，也沒有需要關閉的使用情況追蹤。"
+    },
+    "try": {
+      "title": "打聲招呼",
+      "description": "您的入門聲音會朗讀一句簡短的歡迎詞。",
+      "waitingDownload": "正在等待聲音下載完成…",
+      "preparing": "正在準備聲音…",
+      "generating": "朗讀中…",
+      "renderedIn": "生成用時 {{seconds}} 秒",
+      "play": "再次播放",
+      "failed": "沒有成功：{{error}}",
+      "noVoice": "還沒有入門聲音。返回上一步選擇一個，或開啟 Voicebox 稍後再下載。",
+      "sttTitle": "口述檢查",
+      "sttAction": "重播範例",
+      "sttRunning": "轉錄中…",
+      "sttResult": "辨識結果：「{{text}}」"
+    }
+  },
+  "palette": {
+    "title": "命令面板",
+    "placeholder": "搜尋動作、頁面、聲音與最近的語音…",
+    "empty": "沒有符合「{{query}}」的內容",
+    "groups": {
+      "actions": "動作",
+      "goTo": "前往",
+      "voices": "聲音",
+      "takes": "最近的語音",
+      "dubs": "Dubs"
+    },
+    "actions": {
+      "generate": "產生語音",
+      "newVoice": "新增聲音",
+      "describeVoice": "描述一個聲音",
+      "dictate": "開始聽寫",
+      "downloadModel": "下載模型…",
+      "switchTheme": "切換主題",
+      "openSettings": "開啟設定",
+      "openLogs": "開啟記錄",
+      "shortcuts": "鍵盤快速鍵",
+      "newDub": "New dub",
+      "openDub": "Open dub…"
+    },
+    "hints": {
+      "themeTo": "切換為{{theme}}"
+    },
+    "footer": {
+      "navigate": "導覽",
+      "select": "選取"
+    }
+  },
+  "shortcuts": {
+    "title": "鍵盤快速鍵",
+    "description": "目前在 Voicebox 中可用的快速鍵。",
+    "scopes": {
+      "global": "全域",
+      "generate": "產生",
+      "stories": "故事"
+    },
+    "items": {
+      "palette": "開啟命令面板",
+      "settings": "開啟設定",
+      "cheatsheet": "顯示此清單",
+      "close": "關閉對話框或選單",
+      "playPause": "播放或暫停目前語音",
+      "generate": "依腳本產生語音",
+      "splitClip": "分割所選片段",
+      "duplicateClip": "複製所選片段",
+      "deleteClip": "刪除所選片段"
+    }
+  },
+  "dubbing": {
+    "title": "Dubbing",
+    "newDub": "New dub",
+    "searchPlaceholder": "Search dubs…",
+    "noMatches": "No dubs match your search.",
+    "lastEdited": "Edited {{time}}",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines",
+    "sourceAuto": "Auto",
+    "status": {
+      "new": "Waiting to start",
+      "empty": "No speech found",
+      "preparing": "Preparing",
+      "preparingPercent": "Preparing {{percent}}%",
+      "generating": "Generating",
+      "generatingCount": "Generating {{done}}/{{total}}",
+      "exporting": "Exporting",
+      "working": "Working",
+      "ready": "Ready to review",
+      "done": "Done",
+      "needsAttention": "Needs attention"
+    },
+    "actions": {
+      "open": "Open",
+      "rename": "Rename",
+      "delete": "Delete"
+    },
+    "rename": {
+      "title": "Rename dub",
+      "save": "Save"
+    },
+    "delete": {
+      "title": "Delete “{{name}}”?",
+      "description": "This removes the dub's transcript, translations, generated takes, voice clones made for it, and everything in its project folder, including exports saved there. Your original file stays where it is, and exports you saved to another folder or voices you saved to your library are kept.",
+      "copiedSource": "The copy of the source file kept in the project folder is removed too.",
+      "confirm": "Delete dub"
+    },
+    "empty": {
+      "title": "Dub a video into another language",
+      "description": "Voicebox transcribes it, translates each line, and speaks it in the original voice.",
+      "drop": "Drop a video or audio file here",
+      "browse": "Choose a file",
+      "formats": "MP4, MOV, MKV, WebM, M4V, WAV, MP3, M4A, FLAC or OGG"
+    },
+    "readiness": {
+      "speechRecognition": "Speech recognition",
+      "speakerDetection": "Speaker detection",
+      "separation": "Background separation",
+      "llm": "LLM",
+      "ready": "Ready",
+      "downloadsOnFirstUse": "Downloads on first use",
+      "notYet": "Not available yet",
+      "install": "Install",
+      "installing": "Installing…",
+      "setUp": "Set up",
+      "builtin": "Built-in",
+      "custom": "Custom",
+      "noFfmpeg": "ffmpeg wasn't found, so video and audio can't be read. Install ffmpeg and restart Voicebox."
+    },
+    "import": {
+      "title": "New dub",
+      "description": "Choose a file and how to dub it. Nothing runs until you press Start.",
+      "chooseFile": "Choose a file",
+      "replaceFile": "Choose another file",
+      "dropHint": "Drop a file or",
+      "spokenLanguage": "Spoken language",
+      "autoDetect": "Detect automatically",
+      "targetLanguages": "Translate into",
+      "targetPlaceholder": "Pick one or more languages",
+      "keepBackground": "Keep music and ambience",
+      "keepBackgroundHint": "Separates the voice from the background so the dub plays over the original music and sound.",
+      "voiceOnlyHint": "The dub has the new voice only, with no background.",
+      "separationMissing": "This needs the background separation model ({{size}} MB).",
+      "installSeparation": "Install",
+      "useVoiceOver": "Use voice-over instead",
+      "voiceOverOn": "Voice-over: the dub plays over the original audio, turned down.",
+      "useSeparation": "Separate instead",
+      "subtitles": "Subtitles",
+      "subtitlesHint": "Optional. Use an SRT or VTT file you already have.",
+      "addSubtitles": "Add SRT or VTT",
+      "removeSubtitles": "Remove",
+      "subtitlesRole": "These subtitles are",
+      "subtitlesSource": "In the spoken language (skip transcription)",
+      "subtitlesTarget": "A translation (skip translating)",
+      "subtitlesLanguage": "Translation language",
+      "voices": "Voices",
+      "voiceClone": "Clone the speaker from the video",
+      "voiceLibrary": "Use one voice from my library",
+      "pickVoice": "Pick a voice",
+      "consent": "I have the right to use the voices in this media, and to clone them for this dub.",
+      "more": "More",
+      "whisperModel": "Speech recognition model",
+      "whisperAuto": "Best downloaded",
+      "translationModel": "Translation model",
+      "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
+      "translationModelBasic": "Lower quality, for low-memory machines",
+      "translationModelHint": "4B is recommended. Smaller models use less memory but make more translation mistakes. Set up an LLM in Settings to use your own.",
+      "fitAuto": "Fit automatically",
+      "fitAutoHint": "Speed up or shorten lines that run over their time slot.",
+      "start": "Start",
+      "starting": "Starting…",
+      "failed": "Couldn't start the dub",
+      "needsTarget": "Pick at least one language to translate into.",
+      "needsVoice": "Pick a voice from your library.",
+      "needsSubtitleLanguage": "Say which language the subtitles are in.",
+      "unsupported": "That file type isn't supported.",
+      "remoteDrop": "This server runs on another computer, so a dropped file can't be read there. Choose the file instead to upload it.",
+      "voiceCantSpeak": "That voice can't speak {{languages}}. Pick another voice or clone the speaker.",
+      "voiceLanguages": "Can't speak {{languages}}"
+    },
+    "editor": {
+      "back": "All dubs",
+      "notFound": "This dub doesn't exist any more.",
+      "translate": "Translate",
+      "translateMissing": "Translate missing ({{count}})",
+      "moreTranslate": "More translation options",
+      "retranslateAll": "Retranslate all lines…",
+      "retranslateTitle": "Retranslate every line?",
+      "retranslateDescription": "This replaces the {{language}} translation of every unlocked line, including your edits. Locked lines stay as they are.",
+      "retranslateConfirm": "Retranslate",
+      "voiceCantSpeak": "The voice {{voice}} can't speak {{language}}, so its lines can't be generated. Pick a voice that can.",
+      "generate": "Generate",
+      "generateStale": "Generate ({{count}})",
+      "export": "Export",
+      "noLines": "No lines yet.",
+      "preparing": "The transcript appears here once preparing is done.",
+      "languageState": {
+        "untranslated": "Untranslated",
+        "translating": "Translating",
+        "ready": "Ready",
+        "issues_one": "{{count}} issue",
+        "issues_other": "{{count}} issues"
+      },
+      "llmSetUp": "Set up an LLM",
+      "search": "Search lines…",
+      "issuesCount_one": "{{count}} issue",
+      "issuesCount_other": "{{count}} issues",
+      "noIssues": "No issues",
+      "previousIssue": "Previous issue (P)",
+      "nextIssue": "Next issue (N)",
+      "onlyIssues": "Only issues",
+      "paste": "Paste translation",
+      "translationPlaceholder": "Translation",
+      "sourceMissing": "The source file is missing. Move it back or relink it to play and export.",
+      "warning": "Note",
+      "saveFailed": "Couldn't save the line",
+      "actionFailed": "That didn't work",
+      "keyboardHint": "Space play · ↑↓ lines · ` A/B · N/P issues · ⌘↵ regenerate"
+    },
+    "line": {
+      "fits": "Fits",
+      "tight": "Tight",
+      "overflow": "Overflow",
+      "stale": "Out of date",
+      "queued": "Queued",
+      "failed": "Failed",
+      "noTake": "No take",
+      "generate": "Generate this line (⌘↵)",
+      "lock": "Lock this line",
+      "unlock": "Unlock this line",
+      "shorten": "Shorten",
+      "suggestion": "Shorter:",
+      "accept": "Accept",
+      "edit": "Edit",
+      "issues": {
+        "overflow": "Too long",
+        "tight": "Tight",
+        "translation_failed": "Translation failed",
+        "synthesis_failed": "Voice failed",
+        "missing_voice": "No voice",
+        "empty_translation": "Untranslated",
+        "wrong_language": "Wrong language",
+        "check_translation": "Check length",
+        "low_confidence": "Unclear audio"
+      }
+    },
+    "player": {
+      "original": "Original",
+      "dub": "Dub",
+      "abHint": "Press ` to switch",
+      "noMix": "Generate to hear the dub.",
+      "noMedia": "No playable media for this project.",
+      "audioOnly": "Audio only"
+    },
+    "details": {
+      "title": "Line details",
+      "none": "Select a line to see its timing.",
+      "slot": "Slot",
+      "take": "Take",
+      "factor": "Speed",
+      "status": "Status",
+      "budget": "Character budget",
+      "mix": "Mix",
+      "backgroundLevel": "Background level",
+      "duck": "Lower background under speech",
+      "mixHint": "Changes apply the next time you generate."
+    },
+    "job": {
+      "cancel": "Cancel",
+      "resume": "Resume",
+      "useModel": "Use Qwen3 {{size}} and resume",
+      "dismiss": "Dismiss",
+      "generatingCount": "Generating {{done}}/{{total}}",
+      "interrupted": "Stopped before it finished.",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "paste": {
+      "title": "Paste a translation",
+      "description": "Paste one line per row, numbered lines, or an SRT/VTT file. You'll see how it maps before anything changes.",
+      "placeholder": "Paste the translation here…",
+      "preview": "Preview",
+      "back": "Edit text",
+      "matched": "{{matched}} of {{total}} lines matched",
+      "shape": {
+        "timed": "Matched by time",
+        "numbered": "Matched by number",
+        "plain": "Matched in order"
+      },
+      "unmatched_one": "{{count}} pasted line didn't match any line.",
+      "unmatched_other": "{{count}} pasted lines didn't match any line.",
+      "locked": "Locked",
+      "applied_one": "Applied {{count}} line",
+      "applied_other": "Applied {{count}} lines",
+      "apply_one": "Apply {{count}} line",
+      "apply_other": "Apply {{count}} lines"
+    },
+    "export": {
+      "title": "Export",
+      "format": "Format",
+      "formats": {
+        "mp4": "Video (MP4)",
+        "wav": "Audio (WAV)",
+        "srt": "Subtitles (SRT)",
+        "vtt": "Subtitles (VTT)",
+        "txt": "Transcript (TXT)"
+      },
+      "language": "Language",
+      "includeOriginal": "Include the original audio as a second track",
+      "text": "Subtitle text",
+      "textTarget": "Translation",
+      "textSource": "Original",
+      "textBoth": "Both",
+      "speakerPrefix": "Start each line with the speaker's name",
+      "destination": "Save to",
+      "defaultFolder": "The dub's exports folder",
+      "choose": "Choose…",
+      "overflow_one": "{{count}} line overflows; export anyway?",
+      "overflow_other": "{{count}} lines overflow; export anyway?",
+      "issues_one": "{{count}} line still has an issue.",
+      "issues_other": "{{count}} lines still have issues.",
+      "missing_one": "{{count}} line has no dubbed audio yet.",
+      "missing_other": "{{count}} lines have no dubbed audio yet.",
+      "skipMissing": "Leave those lines silent",
+      "noIssues": "No open issues.",
+      "start": "Export",
+      "exporting": "Exporting…",
+      "done": "Saved to",
+      "download": "Download",
+      "failed": "Export failed"
     }
   }
 }

@@ -41,7 +41,8 @@
   <a href="#download">Download</a> •
   <a href="#features">Features</a> •
   <a href="#api">API</a> •
-  <a href="docs/content/docs/overview/troubleshooting.mdx">Troubleshooting</a>
+  <a href="docs/content/docs/overview/troubleshooting.mdx">Troubleshooting</a> •
+  <a href="https://discord.gg/StkzQasqPS">Discord</a>
 </p>
 
 <br/>
@@ -68,6 +69,17 @@
 
 <br/>
 
+## What's new in 0.7
+
+- **Voice design** — describe a voice in words ("a warm, gravelly older man with a slow Scottish lilt") and get a profile back, via the new Qwen VoiceDesign engine
+- **OmniVoice** — an opt-in ninth engine with zero-shot cloning and attribute-based voice design across 23 languages (non-commercial weights)
+- **OpenAI-compatible API** — `POST /v1/audio/speech` and `GET /v1/models`, so any OpenAI TTS client works by changing only the base URL
+- **Bring your own LLM** — send dictation refinement and personalities to any OpenAI-compatible chat endpoint instead of the bundled Qwen3
+- **Native Linux GPU backends** — the CUDA and ROCm backends download as native Linux binaries
+- **Audiobook export** — export stories as chaptered M4B audiobooks or MP3, and single generations as MP3
+
+0.7 also tightens the local API against DNS rebinding and cross-site requests; if you reach Voicebox through a reverse proxy, a LAN hostname, or a Docker port mapping, read the Security section of the [0.7.0 changelog](CHANGELOG.md) before upgrading. 0.7 is the last release with an Intel macOS build. The changelog also covers everything else in the release.
+
 ## Built with Capy
 
 <p align="center">
@@ -79,7 +91,7 @@
   </a>
 </p>
 
-Voicebox is built and maintained with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=readme&utm_campaign=built-with-capy). A Capy Captain thread directs the project day to day, and its crew threads test, rebase, and review each contributor pull request on Linux and on a Mac Studio before Jamie merges it. Voicebox stays free and open source under the MIT license, with no splash screens, banners, or interruptions in the app.
+Voicebox is built and maintained with [Capy](https://capy.ai?utm_source=voicebox&utm_medium=readme&utm_campaign=built-with-capy). A Capy Captain thread directs the project day to day, and its crew threads test, rebase, and review each contributor pull request on Linux and on a Mac Studio before Jamie merges it. Voicebox stays free and open source (the source is MIT, see [License](#license)), with no splash screens, banners, or interruptions in the app.
 
 **[Try Capy →](https://capy.ai?utm_source=voicebox&utm_medium=readme&utm_campaign=built-with-capy)** · [How Voicebox is built](https://voicebox.sh/built-with-capy)
 
@@ -87,16 +99,16 @@ Voicebox is built and maintained with [Capy](https://capy.ai?utm_source=voicebox
 
 ## What is Voicebox?
 
-Voicebox is a **local-first AI voice studio** — a free and open-source alternative to **ElevenLabs** and **WisprFlow** in one app. Clone voices from a few seconds of audio, generate speech in 23 languages across 8 TTS engines, dictate into any text field with a global hotkey, and give any MCP-aware AI agent a voice of your choosing.
+Voicebox is a **local-first AI voice studio** — a free and open-source alternative to **ElevenLabs** and **WisprFlow** in one app. Clone voices from a few seconds of audio, generate speech in 23 languages across 9 TTS engines, dictate into any text field with a global hotkey, and give any MCP-aware AI agent a voice of your choosing.
 
 The two cloud incumbents sit on opposite halves of the voice I/O loop — ElevenLabs on output, WisprFlow on input. Voicebox does both, bridges them with a bundled local LLM for refinement and per-profile personas, and runs the whole thing on your machine.
 
 - **Complete privacy** — models, voice data, and captures never leave your machine
-- **8 TTS engines** — Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox Multilingual, Chatterbox Turbo, HumeAI TADA, and Kokoro
+- **9 TTS engines** — Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox Multilingual, Chatterbox Turbo, HumeAI TADA, Kokoro, and OmniVoice
 - **Voice cloning and preset voices** — zero-shot cloning from a reference sample, or 50+ curated preset voices via Kokoro and Qwen CustomVoice
 - **23 languages** — from English to Arabic, Japanese, Hindi, Swahili, and more
 - **Post-processing effects** — pitch shift, reverb, delay, chorus, compression, and filters
-- **Expressive speech** — paralinguistic tags like `[laugh]`, `[sigh]`, `[gasp]` via Chatterbox Turbo; natural-language delivery control via Qwen CustomVoice; voices described in plain language via Qwen VoiceDesign
+- **Expressive speech** — paralinguistic tags like `[laugh]`, `[sigh]`, `[gasp]` via Chatterbox Turbo; natural-language delivery control via Qwen CustomVoice; voices described in plain language via Qwen VoiceDesign and OmniVoice
 - **Unlimited length** — auto-chunking with crossfade for scripts, articles, and chapters
 - **Stories editor** — multi-track timeline for conversations, podcasts, and narratives
 - **Voice input** — global dictation hotkey with push-to-talk and toggle modes, accessibility-verified auto-paste on macOS, in-app mic on every text field, Whisper-based STT
@@ -104,7 +116,7 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 - **Voice personalities** — attach a free-form persona to any voice profile, then Compose, Rewrite, or Respond via a bundled local LLM — agents can invoke the same modes over MCP
 - **API-first** — REST API plus a built-in MCP server for integrating voice I/O into your own apps and agents
 - **Native performance** — built with Tauri (Rust), not Electron
-- **Runs everywhere** — macOS (MLX/Metal), Windows (CUDA), Linux, AMD ROCm, Intel Arc, Docker
+- **Runs everywhere** — macOS (MLX/Metal), Windows (CUDA), Linux (CUDA or ROCm), Docker. Installers ship CPU, CUDA and Linux ROCm; Intel Arc works only from source with an XPU build of PyTorch
 
 ---
 
@@ -115,11 +127,12 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 | macOS (Apple Silicon) | [Download DMG](https://voicebox.sh/download/mac-arm)   |
 | macOS (Intel)         | [Download DMG](https://voicebox.sh/download/mac-intel) |
 | Windows               | [Download MSI](https://voicebox.sh/download/windows)   |
+| Linux (x86_64)        | [AppImage or deb](https://github.com/jamiepine/voicebox/releases/latest)  |
 | Docker                | `docker compose up`                                    |
 
 > **[View all binaries →](https://github.com/jamiepine/voicebox/releases/latest)**
 
-> **Linux** — Pre-built binaries are not yet available. See [voicebox.sh/linux-install](https://voicebox.sh/linux-install) for build-from-source instructions.
+> **Linux** — Download `Voicebox_<version>_amd64.AppImage` (any distribution with glibc 2.35 or newer: `chmod +x` it and run it) or `Voicebox_<version>_amd64.deb` (Debian and Ubuntu: `sudo apt install ./Voicebox_<version>_amd64.deb`) from the [latest release](https://github.com/jamiepine/voicebox/releases/latest). Both update from inside the app; a deb update asks for your password to run `dpkg`. To build from source instead, see [voicebox.sh/linux-install](https://voicebox.sh/linux-install).
 
 > **Having trouble?** See the [Troubleshooting Guide](docs/content/docs/overview/troubleshooting.mdx) for common install, generation, model-download, and GPU issues.
 
@@ -129,7 +142,7 @@ The two cloud incumbents sit on opposite halves of the voice I/O loop — Eleven
 
 ### Multi-Engine Voice Cloning
 
-Eight TTS engines with different strengths, switchable per-generation:
+Nine TTS engines with different strengths, switchable per-generation:
 
 | Engine                      | Languages | Strengths                                                                                                                                |
 | --------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -140,7 +153,8 @@ Eight TTS engines with different strengths, switchable per-generation:
 | **Chatterbox Multilingual** | 23        | Broadest language coverage — Arabic, Danish, Finnish, Greek, Hebrew, Hindi, Malay, Norwegian, Polish, Swahili, Swedish, Turkish and more |
 | **Chatterbox Turbo**        | English   | Fast 350M model with paralinguistic emotion/sound tags                                                                                   |
 | **TADA** (1B / 3B)          | 10        | HumeAI speech-language model — 700s+ coherent audio, text-acoustic dual alignment                                                        |
-| **Kokoro**                  | 8         | 50 curated preset voices, tiny 82M model, fast CPU inference                                                                             |
+| **Kokoro**                  | 8         | 54 curated preset voices, tiny 82M model, fast CPU inference                                                                             |
+| **OmniVoice**               | 24        | Zero-shot cloning and attribute-based voice design (gender, age, pitch, accent). Non-commercial (CC-BY-NC) weights, opt-in; not available on Intel Macs |
 
 ### Emotions & Paralinguistic Tags
 
@@ -176,10 +190,10 @@ Ships with 4 built-in presets (Robotic, Radio, Echo Chamber, Deep Voice) and sup
 
 Text is automatically split at sentence boundaries and each chunk is generated independently, then crossfaded together. Works with all engines.
 
-- Configurable auto-chunking limit (100–5,000 chars)
+- Configurable auto-chunking limit (100–5,000 chars; Chatterbox uses a UTF-8 byte budget)
 - Crossfade slider (0–200ms) for smooth transitions
 - Max text length: 50,000 characters
-- Smart splitting respects abbreviations, CJK punctuation, and `[tags]`
+- Smart splitting respects abbreviations, Indic/Arabic/CJK punctuation, and `[tags]`
 
 ### Generation Versions
 
@@ -292,12 +306,12 @@ Use cases: agent dev loops (dictate a question, hear the answer in a cloned voic
 
 | Platform                 | Backend        | Notes                                          |
 | ------------------------ | -------------- | ---------------------------------------------- |
-| macOS (Apple Silicon)    | MLX (Metal)    | 4-5x faster via Neural Engine                  |
+| macOS (Apple Silicon)    | MLX (Metal)    | 4-5x faster via Metal GPU acceleration         |
 | Windows (NVIDIA)         | PyTorch (CUDA) | Auto-downloads CUDA binary from within the app |
-| Linux (NVIDIA)           | PyTorch (CUDA) | Use a local/remote Python backend with CUDA PyTorch |
-| Linux (AMD)              | PyTorch (ROCm) | Auto-configures HSA_OVERRIDE_GFX_VERSION       |
-| Windows (any GPU)        | DirectML       | Universal Windows GPU support                  |
-| Intel Arc                | IPEX/XPU       | Intel discrete GPU acceleration                |
+| Linux (NVIDIA)           | PyTorch (CUDA) | Auto-downloads native Linux CUDA binary from within the app |
+| Linux (AMD)              | PyTorch (ROCm) | Downloads native Linux ROCm binary in-app; auto-configures HSA_OVERRIDE_GFX_VERSION |
+| Windows (any GPU)        | DirectML       | From source only, with `torch-directml` installed; the installers do not include it |
+| Intel Arc                | PyTorch (XPU)  | From source only, with an XPU build of PyTorch; the installers do not include it |
 | Any                      | CPU            | Works everywhere, just slower                  |
 
 ---
@@ -320,11 +334,17 @@ curl -X POST http://127.0.0.1:17493/speak \
 
 # Transcribe an audio file
 curl -X POST http://127.0.0.1:17493/transcribe \
-  -F "audio=@recording.wav" \
-  -F "model=whisper-turbo"
+  -F "file=@recording.wav" \
+  -F "model=turbo"
 
 # List voice profiles
 curl http://127.0.0.1:17493/profiles
+
+# OpenAI-compatible text-to-speech (any OpenAI TTS client works with base URL http://127.0.0.1:17493/v1)
+curl -X POST http://127.0.0.1:17493/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"model": "tts-1", "voice": "Morgan", "input": "Hello world"}' \
+  --output hello.wav
 ```
 
 `POST /speak` accepts `profile` as a name (case-insensitive) or id, and resolves via the same precedence as the MCP tool: explicit arg → per-client binding → `capture_settings.default_playback_voice_id`.
@@ -336,9 +356,8 @@ Voicebox ships a built-in **Model Context Protocol** server so any MCP-aware age
 **Claude Code one-liner:**
 
 ```
-claude mcp add voicebox \
-  --transport http \
-  --url http://127.0.0.1:17493/mcp \
+claude mcp add --transport http voicebox \
+  http://127.0.0.1:17493/mcp \
   --header "X-Voicebox-Client-Id: claude-code"
 ```
 
@@ -393,7 +412,7 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 | Frontend      | React, TypeScript, Tailwind CSS                                                 |
 | State         | Zustand, React Query                                                            |
 | Backend       | FastAPI (Python)                                                                |
-| TTS Engines   | Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox, Chatterbox Turbo, TADA, Kokoro |
+| TTS Engines   | Qwen3-TTS, Qwen CustomVoice, Qwen VoiceDesign, LuxTTS, Chatterbox, Chatterbox Turbo, TADA, Kokoro, OmniVoice |
 | STT           | Whisper / Whisper Turbo (PyTorch or MLX)                                        |
 | Local LLM     | Qwen3 (0.6B / 1.7B / 4B), shared runtime with TTS / STT                         |
 | MCP Server    | FastMCP mounted at `/mcp` (Streamable HTTP) + bundled stdio shim binary         |
@@ -414,7 +433,6 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 | **Pipeline routing**               | Configurable source → transform → sink chains with webhook + MCP sinks and a preset editor |
 | **Streaming transcription**        | WebSocket `/transcribe/stream` for partial transcripts as you speak      |
 | **End-to-end speech LLMs**         | Moshi, GLM-4-Voice, Qwen2.5 Omni — real voice-to-voice, no text between  |
-| **Voice Design**                   | Create new voices from text descriptions                                 |
 | **Long-form capture**              | Dual-stream recorder (mic + system audio) with summary LLM transform     |
 | **Platform sinks**                 | Apple Notes, Obsidian, and other opt-in integrations                     |
 | **Plugin architecture**            | Extend with custom models, transforms, and sinks                         |
@@ -472,7 +490,7 @@ voicebox/
 
 ## Contributing
 
-Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, and join the [Discord](https://discord.gg/StkzQasqPS) to chat with other contributors.
 
 1. Fork the repo
 2. Create a feature branch
@@ -485,9 +503,42 @@ Found a security vulnerability? Please report it responsibly. See [SECURITY.md](
 
 ---
 
+## Model licences
+
+Voicebox's code is MIT, but each model's weights carry their own licence. Where an engine's code and weights are licensed differently, this table lists the weights licence, which is what governs the audio and text you generate. The Models page and the engine picker show the same licence as a badge.
+
+| Model | Licence | Commercial use | Weights |
+| --- | --- | --- | --- |
+| Qwen TTS 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) |
+| Qwen TTS 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-0.6B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) |
+| Qwen CustomVoice 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) |
+| Qwen CustomVoice 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) |
+| Qwen VoiceDesign 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) |
+| LuxTTS (Fast, CPU-friendly) | Apache-2.0 | Yes | [YatharthS/LuxTTS](https://huggingface.co/YatharthS/LuxTTS) |
+| Chatterbox TTS (Multilingual) | MIT | Yes | [ResembleAI/chatterbox](https://huggingface.co/ResembleAI/chatterbox) |
+| Chatterbox Turbo (English, Tags) | MIT | Yes | [ResembleAI/chatterbox-turbo](https://huggingface.co/ResembleAI/chatterbox-turbo) |
+| TADA 1B (English) | Llama-3.2 | Yes | [HumeAI/tada-1b](https://huggingface.co/HumeAI/tada-1b) |
+| TADA 3B Multilingual | Llama-3.2 | Yes | [HumeAI/tada-3b-ml](https://huggingface.co/HumeAI/tada-3b-ml) |
+| Kokoro 82M | Apache-2.0 | Yes | [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
+| OmniVoice (Multilingual, non-commercial) | CC-BY-NC | No | [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) |
+| Whisper Base | Apache-2.0 | Yes | [openai/whisper-base](https://huggingface.co/openai/whisper-base) |
+| Whisper Small | Apache-2.0 | Yes | [openai/whisper-small](https://huggingface.co/openai/whisper-small) |
+| Whisper Medium | Apache-2.0 | Yes | [openai/whisper-medium](https://huggingface.co/openai/whisper-medium) |
+| Whisper Large | Apache-2.0 | Yes | [openai/whisper-large-v3](https://huggingface.co/openai/whisper-large-v3) |
+| Whisper Turbo | MIT | Yes | [openai/whisper-large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) |
+| Qwen3 0.6B | Apache-2.0 | Yes | [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) |
+| Qwen3 1.7B | Apache-2.0 | Yes | [Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) |
+| Qwen3 4B | Apache-2.0 | Yes | [Qwen/Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) |
+
+- **OmniVoice is non-commercial.** Its weights are CC-BY-NC because of its training data (the OmniVoice code is Apache-2.0), and its bundled Higgs Audio V2 audio tokenizer is under the Boson Higgs Audio 2 Community License. Do not use OmniVoice output commercially.
+- **TADA** weights are under the Llama 3.2 Community License, which allows commercial use subject to its terms, including Meta's acceptable use policy and the 700 million monthly active user threshold.
+- On Apple Silicon, Qwen, Chatterbox and the Qwen3 language models download MLX conversions from `mlx-community`; their model cards declare the same licence as the upstream weights listed here. The MLX Chatterbox build also fetches the `mlx-community/S3TokenizerV2` speech tokenizer, whose model card declares no licence.
+
+---
+
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+Voicebox's source code is MIT licensed; see [LICENSE](LICENSE). The distributed desktop and server binaries bundle GPL-3.0 components (pedalboard, espeak-ng, phonemizer, pykakasi) and are distributed under GPL-3.0. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), the [GPL-3.0 text](legal/GPL-3.0.txt) and the [source offer](legal/SOURCE_OFFER.md). The exact source of each GPL-3.0 component is attached to every GitHub release.
 
 ---
 

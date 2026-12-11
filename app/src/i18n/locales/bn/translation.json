@@ -1,0 +1,2087 @@
+{
+  "common": {
+    "cancel": "বাতিল",
+    "save": "সংরক্ষণ",
+    "delete": "মুছুন",
+    "edit": "সম্পাদনা",
+    "close": "বন্ধ",
+    "confirm": "নিশ্চিত করুন",
+    "loading": "লোড হচ্ছে…",
+    "error": "ত্রুটি",
+    "unknown": "অজানা",
+    "unknownError": "অজানা ত্রুটি"
+  },
+  "nav": {
+    "generate": "তৈরি করুন",
+    "stories": "গল্প",
+    "captures": "ক্যাপচার",
+    "voices": "কণ্ঠস্বর",
+    "effects": "ইফেক্ট",
+    "audio": "অডিও",
+    "models": "মডেল",
+    "settings": "সেটিংস",
+    "updateBadge": "আপডেট",
+    "dubbing": "Dubbing",
+    "preview": "প্রিভিউ",
+    "home": "হোম",
+    "label": "প্রধান নেভিগেশন",
+    "showLabels": "লেবেল দেখান",
+    "hideLabels": "লেবেল লুকান",
+    "sub": {
+      "allVoices": "সব ভয়েস",
+      "newClone": "নতুন ক্লোন",
+      "describeVoice": "একটি ভয়েস বর্ণনা করুন"
+    }
+  },
+  "home": {
+    "greeting": {
+      "morning": "সুপ্রভাত",
+      "afternoon": "শুভ অপরাহ্ন",
+      "evening": "শুভ সন্ধ্যা"
+    },
+    "start": "কিছু শুরু করুন",
+    "cards": {
+      "generate": {
+        "title": "জেনারেট",
+        "description": "আপনার যেকোনো ভয়েসে লেখাকে কথায় রূপ দিন।"
+      },
+      "newVoice": {
+        "title": "নতুন ভয়েস",
+        "description": "ছোট একটি নমুনা থেকে ভয়েস ক্লোন করুন, বা একটি বর্ণনা করুন।"
+      },
+      "dictate": {
+        "title": "ডিক্টেট",
+        "description": "কথা বলুন, আর যেকোনো জায়গায় পেস্ট করার মতো পরিষ্কার লেখা পান।"
+      },
+      "stories": {
+        "title": "স্টোরি",
+        "description": "একাধিক ভয়েসের টেক টাইমলাইনে সাজান।"
+      },
+      "effects": {
+        "title": "ইফেক্ট",
+        "description": "ইফেক্ট চেইন বানিয়ে ভয়েসে প্রয়োগ করুন।"
+      },
+      "mcp": {
+        "title": "এজেন্ট ও MCP",
+        "description": "AI এজেন্টদের আপনার ভয়েসে কথা বলতে দিন।"
+      }
+    },
+    "takes": {
+      "title": "সাম্প্রতিক টেক",
+      "viewAll": "সব দেখুন",
+      "play": "{{name}}-এর টেক চালান",
+      "pause": "{{name}}-এর টেক থামান",
+      "open": "খুলুন",
+      "generating": "তৈরি হচ্ছে…",
+      "emptyTitle": "আপনার তৈরি করা অডিও এখানে দেখা যাবে",
+      "emptyDescription": "জেনারেট পেজে একটি লাইন লিখুন, আপনার টেক এখানে দেখা যাবে।"
+    },
+    "voices": {
+      "title": "ভয়েস",
+      "viewAll": "সব ভয়েস",
+      "use": "ব্যবহার করুন",
+      "useNamed": "জেনারেটে {{name}} ব্যবহার করুন",
+      "takes_one": "{{count}}টি টেক",
+      "takes_other": "{{count}}টি টেক",
+      "emptyTitle": "আপনার প্রথম ভয়েস তৈরি করুন",
+      "emptyDescription": "ছোট একটি রেকর্ডিং থেকে ক্লোন করুন, বা কথায় বর্ণনা করুন।",
+      "emptyClone": "ভয়েস ক্লোন করুন"
+    }
+  },
+  "captures": {
+    "title": "ক্যাপচার",
+    "beta": "বিটা",
+    "searchPlaceholder": "ট্রান্সক্রিপ্ট অনুসন্ধান করুন…",
+    "snippetEmpty": "(কোনো ট্রান্সক্রিপ্ট নেই)",
+    "noTranscriptError": "ক্যাপচারে এখনো কোনো ট্রান্সক্রিপ্ট নেই",
+    "captureCardLabel": "ক্যাপচার · {{when}}",
+    "header": {
+      "modelSummary": "Whisper {{stt}} · Qwen3 · {{llm}}"
+    },
+    "source": {
+      "dictation": "বক্তৃতা",
+      "recording": "রেকর্ডিং",
+      "file": "ফাইল"
+    },
+    "transcript": {
+      "refined": "পরিমার্জিত",
+      "raw": "অপরিমার্জিত",
+      "refinedHint": "Qwen3 দ্বারা পরিমার্জিত · {{model}}",
+      "rawHint": "Whisper দ্বারা ট্রান্সক্রিপ্ট করা হয়েছে · {{model}}"
+    },
+    "actions": {
+      "configure": "কনফিগার করুন",
+      "import": "ইমপোর্ট",
+      "importHint": "Import an audio or video file (mp4, mov, mkv, webm, m4v) to transcribe",
+      "importing": "আপলোড হচ্ছে…",
+      "dictate": "বলুন",
+      "stop": "বন্ধ করুন",
+      "copy": "কপি",
+      "refine": "পরিমার্জন করুন",
+      "reRefine": "পুনরায় পরিমার্জন করুন",
+      "export": "এক্সপোর্ট",
+      "exportDropdownLabel": "ক্যাপচার এক্সপোর্ট করুন",
+      "exportAudio": "অডিও (WAV)",
+      "exportTranscript": "ট্রান্সক্রিপ্ট (TXT)",
+      "exportMarkdown": "মার্কডাউন (MD)",
+      "exportSrt": "সাবটাইটেল (SRT)",
+      "exportVtt": "সাবটাইটেল (VTT)",
+      "delete": "মুছুন",
+      "playAs": "{{name}} হিসেবে চালান",
+      "playAsFallback": "হিসেবে চালান…",
+      "playAsGenerating": "তৈরি হচ্ছে…",
+      "playAsStop": "বন্ধ · {{name}}",
+      "playAsStopFallback": "বন্ধ · কণ্ঠস্বর",
+      "playAsDropdownLabel": "ট্রান্সক্রিপ্ট চালান"
+    },
+    "empty": {
+      "noMatches": "\"{{query}}\" এর সাথে কোনো ক্যাপচার মেলেনি",
+      "none": "এখনো কোনো ক্যাপচার নেই।",
+      "loading": "ক্যাপচার লোড হচ্ছে…",
+      "pickOne": "ট্রান্সক্রিপ্ট দেখতে একটি ক্যাপচার নির্বাচন করুন।",
+      "holdToRecord": "রেকর্ড করতে ধরে রাখুন",
+      "toggleHandsFree": "হ্যান্ডস-ফ্রি টগল করুন",
+      "pressShortcut": "প্রথম ক্যাপচার শুরু করতে আপনার মেশিনে যেকোনো জায়গায় শর্টকাট চাপুন।",
+      "turnOnShortcut": "যেকোনো জায়গা থেকে বলতে গ্লোবাল শর্টকাট চালু করুন — অথবা ইন-অ্যাপ ক্যাপচারের জন্য উপরে বলুন ক্লিক করুন।",
+      "openSettings": "ক্যাপচার সেটিংস খুলুন"
+    },
+    "deleteDialog": {
+      "title": "ক্যাপচার মুছুন",
+      "description": "এটি স্থায়ীভাবে ক্যাপচার, এর অডিও এবং ট্রান্সক্রিপ্ট মুছে দেবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    },
+    "toast": {
+      "deleteFailed": "মুছে ফেলা ব্যর্থ",
+      "playAsFailed": "চালানো ব্যর্থ",
+      "noVoice": "কোনো কণ্ঠস্বর প্রোফাইল নেই",
+      "noVoiceDescription": "চালানোর আগে একটি কণ্ঠস্বর প্রোফাইল তৈরি করুন।",
+      "transcriptCopied": "ট্রান্সক্রিপ্ট কপি হয়েছে",
+      "copyFailed": "কপি ব্যর্থ",
+      "exportSuccess": "{{path}} এ এক্সপোর্ট করা হয়েছে",
+      "exportFailed": "এক্সপোর্ট ব্যর্থ",
+      "exportEmpty": "এক্সপোর্ট করার কিছু নেই",
+      "shortcutNotArmed": "শর্টকাট চালু আছে, কিন্তু এখনো সক্রিয় হয়নি",
+      "shortcutNotArmedDescription_one": "{{names}} এখনো ডাউনলোড করা প্রয়োজন। শুরু করতে ক্যাপচার ট্যাব খুলুন।",
+      "shortcutNotArmedDescription_other": "{{names}} এখনো ডাউনলোড করা প্রয়োজন। শুরু করতে ক্যাপচার ট্যাব খুলুন।"
+    },
+    "pill": {
+      "recording": "রেকর্ড হচ্ছে",
+      "transcribing": "ট্রান্সক্রিপ্ট হচ্ছে",
+      "refining": "পরিমার্জন হচ্ছে",
+      "speaking": "বলা হচ্ছে",
+      "completed": "সম্পন্ন",
+      "stopAria": "রেকর্ডিং বন্ধ করুন",
+      "errorFallback": "কিছু ভুল হয়েছে",
+      "errorCopyTooltip": "ত্রুটি কপি করতে ক্লিক করুন"
+    },
+    "chord": {
+      "capturing": "ক্যাপচার হচ্ছে…",
+      "pressShortcut": "আপনার শর্টকাট চাপুন",
+      "noKeys": "এখনো কোনো কী নেই",
+      "unsupported": "\"{{key}}\" কর্ডে সমর্থিত নয়। একটি মডিফায়ার বা লেটার কী চেষ্টা করুন।",
+      "notSet": "সেট করা হয়নি"
+    },
+    "readiness": {
+      "title": "বলার আগে কিছু বিষয়",
+      "subheading": "নিচের সবকিছু প্রস্তুত না হওয়া পর্যন্ত শর্টকাট বন্ধ থাকবে।",
+      "downloadButton": "ডাউনলোড",
+      "downloading": "ডাউনলোড হচ্ছে…",
+      "downloadingPercent": "ডাউনলোড হচ্ছে… {{pct}}%",
+      "downloadStarted": "ডাউনলোড শুরু হয়েছে",
+      "downloadStartedDescription": "{{name}} ডাউনলোড হচ্ছে। সম্পন্ন হলে শর্টকাট সক্রিয় হয়ে যাবে।",
+      "downloadFailed": "ডাউনলোড ব্যর্থ",
+      "stt": {
+        "label": "{{name}} (বাক্য-থেকে-পাঠ্য)",
+        "ready": "মডেল ডাউনলোড হয়েছে।",
+        "missing": "আপনার অডিও ট্রান্সক্রিপ্ট করতে প্রয়োজন",
+        "missingWithSize": "আপনার অডিও ট্রান্সক্রিপ্ট করতে প্রয়োজন · {{size}}"
+      },
+      "llm": {
+        "label": "{{name}} (পরিমার্জন)",
+        "ready": "মডেল ডাউনলোড হয়েছে।",
+        "missing": "পেস্ট করার আগে অপরিমার্জিত ট্রান্সক্রিপ্ট পরিষ্কার করে",
+        "missingWithSize": "পেস্ট করার আগে অপরিমার্জিত ট্রান্সক্রিপ্ট পরিষ্কার করে · {{size}}"
+      },
+      "inputMonitoring": {
+        "label": "ইনপুট মনিটরিং অনুমতি",
+        "ready": "macOS Voicebox-কে আপনার গ্লোবাল শর্টকাট সনাক্ত করতে দেয়।",
+        "missing": "macOS-কে Voicebox-কে গ্লোবাল শর্টকাট সনাক্ত করতে দিতে হবে।",
+        "openSettings": "সেটিংস খুলুন"
+      },
+      "accessibility": {
+        "label": "অ্যাক্সেসিবিলিটি অনুমতি",
+        "ready": "Voicebox অন্যান্য অ্যাপে ট্রান্সক্রিপ্শন পেস্ট করতে পারে।",
+        "missing": "ট্রান্সক্রিপ্শন ফোকাসড অ্যাপে পেস্ট করতে প্রয়োজন।",
+        "openSettings": "সেটিংস খুলুন"
+      }
+    },
+    "permissions": {
+      "accessibility": {
+        "title": "অটো-পেস্ট সক্রিয় করতে অ্যাক্সেসিবিলিটি অনুমতি দিন",
+        "body": "Voicebox-কে অন্যান্য অ্যাপে ট্রান্সক্রিপ্শন পেস্ট করতে <path>সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → অ্যাক্সেসিবিলিটি</path> প্রয়োজন। এটি ছাড়াও আপনার বক্তৃতা ক্যাপচার ট্যাবে থাকবে।",
+        "openSettings": "সেটিংস খুলুন",
+        "recheck": "আমি এটি সক্রিয় করেছি",
+        "rechecking": "যাচাই হচ্ছে…",
+        "stillMissing": "এখনো সনাক্ত হয়নি। সাধারণত অনুমতি টগল করার পর Voicebox বন্ধ করে পুনরায় খুলতে হয়।"
+      },
+      "inputMonitoring": {
+        "title": "গ্লোবাল শর্টকাট সক্রিয় করতে ইনপুট মনিটরিং দিন",
+        "body": "Voicebox-কে আপনার বক্তৃতা কর্ড সনাক্ত করতে <path>সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → ইনপুট মনিটরিং</path> প্রয়োজন। টগল চালু আছে, কিন্তু আপনি অনুমতি না দেওয়া পর্যন্ত macOS কী ইভেন্ট ব্লক করছে।",
+        "openSettings": "সেটিংস খুলুন",
+        "recheck": "আমি এটি সক্রিয় করেছি",
+        "rechecking": "যাচাই হচ্ছে…",
+        "stillMissing": "এখনো সনাক্ত হয়নি। সাধারণত অনুমতি টগল করার পর Voicebox বন্ধ করে পুনরায় খুলতে হয়।"
+      }
+    }
+  },
+  "voicesTab": {
+    "title": "কণ্ঠস্বর",
+    "loading": "কণ্ঠস্বর লোড হচ্ছে…",
+    "searchPlaceholder": "কণ্ঠস্বর অনুসন্ধান করুন…",
+    "newVoice": "নতুন কণ্ঠস্বর",
+    "avatarAlt": "{{name}} অবতার",
+    "selectChannels": "চ্যানেল নির্বাচন করুন…",
+    "channelDefaultLabel": "{{name}} (ডিফল্ট)",
+    "columns": {
+      "name": "নাম",
+      "language": "ভাষা",
+      "generations": "জেনারেশন",
+      "samples": "স্যাম্পল",
+      "effects": "ইফেক্ট",
+      "channels": "চ্যানেল"
+    }
+  },
+  "voiceInspector": {
+    "loading": "লোড হচ্ছে…",
+    "defaultEffectsHint": "এই কণ্ঠস্বর দিয়ে নতুন জেনারেশনে স্বয়ংক্রিয়ভাবে প্রয়োগ করা হয়।",
+    "fields": {
+      "description": "বিবরণ"
+    },
+    "toast": {
+      "invalidImageFormat": "অনুগ্রহ করে PNG, JPG, বা WebP নির্বাচন করুন",
+      "avatarUpdated": "অবতার আপডেট হয়েছে",
+      "savedDescription": "\"{{name}}\" সংরক্ষিত হয়েছে।"
+    }
+  },
+  "audioChannels": {
+    "title": "অডিও চ্যানেল",
+    "newChannel": "নতুন চ্যানেল",
+    "loading": "লোড হচ্ছে…",
+    "confirmDelete": "এই চ্যানেল মুছে ফেলবেন?",
+    "noVoicesAssigned": "কোনো কণ্ঠস্বর নির্ধারিত নেই",
+    "selectDevice": "ডিভাইস নির্বাচন করুন",
+    "addDevice": "ডিভাইস যোগ করুন",
+    "addVoice": "কণ্ঠস্বর যোগ করুন",
+    "defaultSuffix": "ডিফল্ট",
+    "empty": {
+      "message": "এখনো কোনো অডিও চ্যানেল নেই। নির্দিষ্ট ডিভাইসে কণ্ঠস্বর পাঠাতে আপনার প্রথম চ্যানেল তৈরি করুন।",
+      "action": "চ্যানেল তৈরি করুন"
+    },
+    "labels": {
+      "outputDevices": "আউটপুট ডিভাইস",
+      "assignedVoices": "নির্ধারিত কণ্ঠস্বর"
+    },
+    "devices": {
+      "title": "উপলব্ধ ডিভাইস",
+      "defaultNote": "ডিফল্ট চ্যানেল সিস্টেম ডিফল্ট ডিভাইস ব্যবহার করে",
+      "toggleHint": "নির্বাচিত চ্যানেলে ডিভাইস যোগ বা সরাতে ক্লিক করুন",
+      "selectHint": "ডিভাইস নির্ধারণ করতে একটি চ্যানেল নির্বাচন করুন",
+      "empty": "কোনো অডিও ডিভাইস পাওয়া যায়নি",
+      "requiresTauri": "অডিও ডিভাইস নির্বাচনের জন্য Tauri প্রয়োজন"
+    },
+    "fields": {
+      "name": "চ্যানেলের নাম",
+      "namePlaceholder": "যেমন, ভার্চুয়াল কেবল, ব্রডকাস্ট"
+    },
+    "createDialog": {
+      "title": "অডিও চ্যানেল তৈরি করুন",
+      "description": "নির্দিষ্ট আউটপুট ডিভাইসে কণ্ঠস্বর পাঠাতে একটি নতুন অডিও চ্যানেল (বাস) তৈরি করুন।",
+      "action": "তৈরি করুন"
+    },
+    "editDialog": {
+      "title": "চ্যানেল সম্পাদনা",
+      "description": "চ্যানেল সেটিংস এবং কণ্ঠস্বর নির্ধারণ আপডেট করুন।"
+    }
+  },
+  "profileForm": {
+    "createTitle": "কণ্ঠস্বর তৈরি করুন",
+    "editTitle": "কণ্ঠস্বর সম্পাদনা",
+    "createDescription": "অডিও স্যাম্পল বা বিল্ট-ইন কণ্ঠস্বর থেকে একটি নতুন কণ্ঠস্বর প্রোফাইল তৈরি করুন।",
+    "editDescription": "আপনার কণ্ঠস্বর প্রোফাইলের বিবরণ আপডেট করুন এবং স্যাম্পল পরিচালনা করুন।",
+    "draftRestored": "খসড়া পুনরুদ্ধার হয়েছে",
+    "discard": "বর্জন করুন",
+    "source": {
+      "clone": "অডিও থেকে ক্লোন করুন",
+      "builtin": "বিল্ট-ইন কণ্ঠস্বর",
+      "design": "কণ্ঠস্বর বর্ণনা করুন"
+    },
+    "builtin": {
+      "hint": "একটি পূর্ব-নির্মিত কণ্ঠস্বর নির্বাচন করুন। এগুলোর জন্য অডিও স্যাম্পল প্রয়োজন হয় না।",
+      "badge": "বিল্ট-ইন কণ্ঠস্বর",
+      "note": "এই প্রোফাইল একটি বিল্ট-ইন কণ্ঠস্বর ব্যবহার করে। তৈরির পর কণ্ঠস্বর পরিবর্তন করা যায় না।"
+    },
+    "design": {
+      "hint": "আপনি যে কণ্ঠস্বর চান তা সহজ ভাষায় বর্ণনা করুন। কোনো অডিও স্যাম্পল লাগবে না।",
+      "placeholder": "ধীর স্কটিশ টানে কথা বলা, উষ্ণ ও খসখসে কণ্ঠের একজন বয়স্ক পুরুষ, কণ্ঠে হালকা কৌতুকের আভাস।",
+      "engineNote": "Qwen VoiceDesign ব্যবহার করে",
+      "badge": "বর্ণিত কণ্ঠস্বর",
+      "note": "এই প্রোফাইল একটি বর্ণনা থেকে তৈরি কণ্ঠস্বর ব্যবহার করে। বর্ণনা সম্পাদনা করলে নতুন জেনারেশনগুলো কেমন শোনাবে তা বদলে যায়।",
+      "startingPoints": {
+        "label": "Start from",
+        "items": {
+          "narrator": "Narrator",
+          "newsreader": "Newsreader",
+          "bedtime": "Bedtime story",
+          "whisper": "Whisper",
+          "sage": "Old sage",
+          "hype": "Hype",
+          "kid": "Kid",
+          "villain": "Villain",
+          "helpdesk": "Helpdesk",
+          "meditation": "Meditation",
+          "radio": "Late-night radio",
+          "professor": "Professor",
+          "gamer": "Streamer"
+        }
+      },
+      "details": {
+        "title": "Details",
+        "updating": "Updating",
+        "error": "Couldn't read the description. Check that the server is running.",
+        "unset": "Not set",
+        "fields": {
+          "gender": "Gender",
+          "age": "Age",
+          "pitch": "Pitch",
+          "pace": "Pace",
+          "accent": "Accent"
+        },
+        "values": {
+          "male": "Male",
+          "female": "Female",
+          "neutral": "Neutral",
+          "child": "Child",
+          "young_adult": "Young adult",
+          "middle_aged": "Middle-aged",
+          "elderly": "Older",
+          "low": "Low",
+          "high": "High",
+          "slow": "Slow",
+          "fast": "Fast",
+          "american": "American",
+          "british": "British",
+          "english": "English",
+          "scottish": "Scottish",
+          "irish": "Irish",
+          "welsh": "Welsh",
+          "australian": "Australian",
+          "canadian": "Canadian",
+          "new_zealand": "New Zealand",
+          "south_african": "South African",
+          "indian": "Indian",
+          "southern": "Southern",
+          "texan": "Texan",
+          "new_york": "New York",
+          "french": "French",
+          "german": "German",
+          "italian": "Italian",
+          "spanish": "Spanish",
+          "mexican": "Mexican",
+          "russian": "Russian",
+          "japanese": "Japanese",
+          "chinese": "Chinese",
+          "korean": "Korean",
+          "nigerian": "Nigerian",
+          "jamaican": "Jamaican",
+          "cockney": "Cockney",
+          "posh": "Posh"
+        },
+        "tones": {
+          "warm": "Warm",
+          "calm": "Calm",
+          "gravelly": "Gravelly",
+          "raspy": "Raspy",
+          "husky": "Husky",
+          "breathy": "Breathy",
+          "soft": "Soft",
+          "gentle": "Gentle",
+          "bright": "Bright",
+          "cheerful": "Cheerful",
+          "authoritative": "Authoritative",
+          "confident": "Confident",
+          "friendly": "Friendly",
+          "smooth": "Smooth",
+          "rich": "Rich",
+          "crisp": "Crisp",
+          "clear": "Clear",
+          "nasal": "Nasal",
+          "sarcastic": "Sarcastic",
+          "serious": "Serious",
+          "playful": "Playful",
+          "energetic": "Energetic",
+          "whispery": "Whispery",
+          "harsh": "Harsh",
+          "mellow": "Mellow",
+          "sultry": "Sultry",
+          "robotic": "Robotic",
+          "soothing": "Soothing",
+          "dramatic": "Dramatic",
+          "excited": "Excited",
+          "tired": "Tired",
+          "sad": "Sad",
+          "angry": "Angry",
+          "nervous": "Nervous",
+          "wise": "Wise",
+          "stern": "Stern",
+          "formal": "Formal",
+          "casual": "Casual",
+          "melancholic": "Melancholic",
+          "upbeat": "Upbeat",
+          "resonant": "Resonant"
+        }
+      }
+    },
+    "sampleTabs": {
+      "upload": "আপলোড",
+      "record": "রেকর্ড",
+      "system": "সিস্টেম অডিও"
+    },
+    "fields": {
+      "engine": "ইঞ্জিন",
+      "voice": "কণ্ঠস্বর",
+      "name": "নাম",
+      "namePlaceholder": "আমার কণ্ঠস্বর",
+      "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
+      "descriptionPlaceholder": "এই কণ্ঠস্বর বর্ণনা করুন…",
+      "language": "ভাষা",
+      "referenceText": "রেফারেন্স টেক্সট",
+      "designPrompt": "কণ্ঠস্বরের বর্ণনা",
+      "referenceTextPlaceholder": "অডিওতে বলা সঠিক টেক্সট লিখুন…",
+      "defaultEngine": "ডিফল্ট ইঞ্জিন",
+      "noPreference": "কোনো পছন্দ নেই",
+      "defaultEngineHint": "প্রোফাইল নির্বাচিত হলে স্বয়ংক্রিয়ভাবে এই ইঞ্জিন নির্বাচন করে।",
+      "defaultModelSize": "মডেল ভ্যারিয়েন্ট",
+      "defaultModelSizeHint": "অপ্রত্যাশিত ডাউনলোড এড়াতে কোন মডেল ভ্যারিয়েন্ট ব্যবহার হবে তা নির্বাচন করে।",
+      "modelDownloaded": "ডাউনলোড করা হয়েছে",
+      "modelNotDownloaded": "ডাউনলোড করা হয়নি",
+      "defaultEffects": "ডিফল্ট ইফেক্ট",
+      "defaultEffectsHint": "এই কণ্ঠস্বর দিয়ে সকল নতুন জেনারেশনে স্বয়ংক্রিয়ভাবে প্রয়োগ করা ইফেক্ট।",
+      "personalityLabel": "ব্যক্তিত্ব",
+      "personalityPlaceholder": "যেমন \"একজন রাগী জলদস্যু যে শুধু সমুদ্র রূপক দিয়ে কথা বলে\"",
+      "personalityHint": "এই কণ্ঠস্বর কে এবং কীভাবে কথা বলে। কম্পোজ বোতাম এবং জেনারেট পেজে ইন-ক্যারেক্টার পুনর্লিখন টগল চালায়। উভয় লুকাতে ফাঁকা রাখুন।"
+    },
+    "avatar": {
+      "alt": "অবতার পূর্বরূপ"
+    },
+    "actions": {
+      "saving": "সংরক্ষণ হচ্ছে…",
+      "saveChanges": "পরিবর্তন সংরক্ষণ করুন",
+      "createProfile": "প্রোফাইল তৈরি করুন"
+    },
+    "validation": {
+      "nameRequired": "নাম আবশ্যক",
+      "referenceRequired": "স্যাম্পল যোগ করার সময় রেফারেন্স টেক্সট আবশ্যক",
+      "sampleRequired": "অডিও স্যাম্পল আবশ্যক",
+      "referenceTextRequired": "রেফারেন্স টেক্সট আবশ্যক",
+      "audioTooLong": "অডিও খুব লম্বা ({{duration}} সেকেন্ড)। সর্বোচ্চ সময়কাল {{max}} সেকেন্ড।",
+      "audioFailed": "অডিও ফাইল যাচাই করতে ব্যর্থ। অনুগ্রহ করে অন্য একটি ফাইল চেষ্টা করুন।"
+    },
+    "toast": {
+      "recordingComplete": "রেকর্ডিং সম্পন্ন",
+      "recordingCompleteDescription": "অডিও সফলভাবে রেকর্ড হয়েছে।",
+      "recordingError": "রেকর্ডিং ত্রুটি",
+      "systemAudioCaptured": "সিস্টেম অডিও ক্যাপচার হয়েছে",
+      "systemAudioCapturedDescription": "অডিও সফলভাবে ক্যাপচার হয়েছে।",
+      "systemAudioError": "সিস্টেম অডিও ক্যাপচার ত্রুটি",
+      "transcribeFailed": "ট্রান্সক্রিপশন ব্যর্থ",
+      "transcribeFailedFallback": "অডিও ট্রান্সক্রিপ্ট করতে ব্যর্থ",
+      "noFile": "কোনো ফাইল নির্বাচিত হয়নি",
+      "noFileDescription": "অনুগ্রহ করে প্রথমে একটি অডিও ফাইল নির্বাচন করুন।",
+      "invalidFile": "অবৈধ ফাইল ধরন",
+      "invalidImageFormat": "অনুগ্রহ করে একটি ইমেজ ফাইল (PNG, JPG, বা WebP) নির্বাচন করুন",
+      "fileTooLarge": "ফাইল খুব বড়",
+      "imageTooLargeDescription": "ইমেজ 5MB এর কম হতে হবে",
+      "avatarRemoved": "অবতার সরানো হয়েছে",
+      "avatarRemovedDescription": "অবতার ছবি সফলভাবে সরানো হয়েছে।",
+      "avatarRemoveFailed": "অবতার সরাতে ব্যর্থ",
+      "avatarUploadFailed": "অবতার আপলোড ব্যর্থ",
+      "avatarUploadFailedFallback": "অবতার আপলোড করতে ব্যর্থ",
+      "effectsUpdateFailed": "ইফেক্ট আপডেট ব্যর্থ",
+      "effectsUpdateFailedFallback": "ইফেক্ট চেইন সংরক্ষণ করতে ব্যর্থ",
+      "voiceUpdated": "কণ্ঠস্বর আপডেট হয়েছে",
+      "voiceUpdatedDescription": "\"{{name}}\" সফলভাবে আপডেট হয়েছে।",
+      "noVoiceSelected": "কোনো কণ্ঠস্বর নির্বাচিত হয়নি",
+      "noVoiceSelectedDescription": "অনুগ্রহ করে একটি বিল্ট-ইন কণ্ঠস্বর নির্বাচন করুন।",
+      "noDesignPrompt": "কোনো বর্ণনা দেওয়া হয়নি",
+      "noDesignPromptDescription": "অনুগ্রহ করে আপনি যে কণ্ঠস্বর চান তা বর্ণনা করুন।",
+      "profileCreated": "প্রোফাইল তৈরি হয়েছে",
+      "profileCreatedBuiltin": "\"{{name}}\" একটি বিল্ট-ইন কণ্ঠস্বর দিয়ে তৈরি হয়েছে।",
+      "profileCreatedDesigned": "\"{{name}}\" একটি কণ্ঠস্বরের বর্ণনা থেকে তৈরি হয়েছে।",
+      "profileCreatedSample": "\"{{name}}\" একটি স্যাম্পল দিয়ে তৈরি হয়েছে।",
+      "sampleRequired": "অডিও স্যাম্পল প্রয়োজন",
+      "sampleRequiredDescription": "কণ্ঠস্বর প্রোফাইল তৈরি করতে অনুগ্রহ করে একটি অডিও স্যাম্পল প্রদান করুন।",
+      "referenceTextRequired": "রেফারেন্স টেক্সট প্রয়োজন",
+      "referenceTextRequiredDescription": "অনুগ্রহ করে অডিও স্যাম্পলের রেফারেন্স টেক্সট প্রদান করুন।",
+      "invalidAudio": "অবৈধ অডিও ফাইল",
+      "invalidAudioDescription": "অডিও সময়কাল {{duration}} সেকেন্ড, কিন্তু সর্বোচ্চ {{max}} সেকেন্ড।",
+      "validationError": "যাচাই ত্রুটি",
+      "rollbackFailed": "রোলব্যাক ব্যর্থ",
+      "rollbackFailedDescription": "স্যাম্পল আপলোড ব্যর্থ হওয়ার পর তৈরি প্রোফাইল মুছে ফেলা যায়নি।",
+      "profileRolledBack": "প্রোফাইল রোলব্যাক করা হয়েছে।",
+      "sampleFailed": "স্যাম্পল যোগ করতে ব্যর্থ",
+      "sampleFailedDescription": "স্যাম্পল যোগ করতে ব্যর্থ।",
+      "sampleFailedRolledBack": "স্যাম্পল যোগ করতে ব্যর্থ। প্রোফাইল রোলব্যাক করা হয়েছে।",
+      "saveFailed": "প্রোফাইল সংরক্ষণ করতে ব্যর্থ"
+    }
+  },
+  "audioSample": {
+    "chooseFile": "ফাইল নির্বাচন করুন",
+    "uploadHint": "ফাইল নির্বাচন করতে ক্লিক করুন বা ড্র্যাগ এবং ড্রপ করুন। সর্বোচ্চ সময়কাল: 30 সেকেন্ড।",
+    "fileUploaded": "ফাইল আপলোড হয়েছে",
+    "fileLabel": "ফাইল: {{name}}",
+    "play": "চালান",
+    "pause": "বিরতি",
+    "transcribe": "ট্রান্সক্রিপ্ট করুন",
+    "transcribing": "ট্রান্সক্রিপ্ট হচ্ছে…",
+    "remove": "সরান",
+    "startRecording": "রেকর্ডিং শুরু করুন",
+    "recordHint": "রেকর্ডিং শুরু করতে ক্লিক করুন। সর্বোচ্চ সময়কাল: 30 সেকেন্ড।",
+    "stopRecording": "রেকর্ডিং বন্ধ করুন",
+    "remaining": "{{time}} বাকি",
+    "recordingComplete": "রেকর্ডিং সম্পন্ন",
+    "recordAgain": "আবার রেকর্ড করুন",
+    "startCapture": "ক্যাপচার শুরু করুন",
+    "systemHint": "আপনার সিস্টেম থেকে অডিও ক্যাপচার করুন। সর্বোচ্চ সময়কাল: 30 সেকেন্ড।",
+    "stopCapture": "ক্যাপচার বন্ধ করুন",
+    "captureComplete": "ক্যাপচার সম্পন্ন",
+    "captureAgain": "আবার ক্যাপচার করুন"
+  },
+  "sampleList": {
+    "loading": "স্যাম্পল লোড হচ্ছে…",
+    "empty": {
+      "title": "এখনো কোনো স্যাম্পল নেই",
+      "hint": "শুরু করতে আপনার প্রথম অডিও স্যাম্পল যোগ করুন"
+    },
+    "editing": "ট্রান্সক্রিপ্শন সম্পাদনা হচ্ছে",
+    "placeholder": "রেফারেন্স টেক্সট লিখুন…",
+    "saving": "সংরক্ষণ হচ্ছে…",
+    "editTranscription": "ট্রান্সক্রিপ্শন সম্পাদনা",
+    "deleteSample": "স্যাম্পল মুছুন",
+    "addSample": "স্যাম্পল যোগ করুন",
+    "note": "দ্রষ্টব্য: একটি মাত্র 30-সেকেন্ডের স্যাম্পল সেরা। একাধিক স্যাম্পলের সাথে মান হ্রাস পেতে পারে। ভবিষ্যতের আপডেটে স্যাম্পল বিনিময়যোগ্য এবং একই কণ্ঠস্বরের বিভিন্ন স্টাইলের জন্য ট্যাগ করা যেতে পারে।",
+    "deleteDialog": {
+      "title": "স্যাম্পল মুছুন",
+      "description": "আপনি কি নিশ্চিতভাবে এই অডিও স্যাম্পল মুছে ফেলতে চান? এই কাজ পূর্বাবস্থায় ফেরানো যাবে না।",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    },
+    "player": {
+      "play": "স্যাম্পল চালান",
+      "pause": "স্যাম্পল বিরতি",
+      "stop": "বন্ধ",
+      "stopAria": "প্লেব্যাক বন্ধ করুন",
+      "position": "স্যাম্পল প্লেব্যাক অবস্থান",
+      "positionValue": "{{total}} এর মধ্যে {{current}}"
+    },
+    "toast": {
+      "invalidText": "অবৈধ টেক্সট",
+      "invalidTextDescription": "রেফারেন্স টেক্সট ফাঁকা রাখা যায় না।",
+      "updated": "স্যাম্পল আপডেট হয়েছে",
+      "updatedDescription": "রেফারেন্স টেক্সট সফলভাবে আপডেট হয়েছে।",
+      "updateFailed": "আপডেট ব্যর্থ",
+      "updateFailedFallback": "স্যাম্পল আপডেট করতে ব্যর্থ"
+    }
+  },
+  "profiles": {
+    "card": {
+      "noDescription": "কোনো বিবরণ নেই",
+      "designed": "ডিজাইন করা",
+      "export": "প্রোফাইল এক্সপোর্ট",
+      "edit": "প্রোফাইল সম্পাদনা",
+      "delete": "প্রোফাইল মুছুন",
+      "selectLabel": "{{name}}, {{language}}। জেনারেশনের জন্য কণ্ঠস্বর হিসেবে নির্বাচন করুন।",
+      "selectLabelSelected": "{{name}}, {{language}}। জেনারেশনের জন্য কণ্ঠস্বর হিসেবে নির্বাচিত।"
+    },
+    "list": {
+      "errorLoading": "প্রোফাইল লোড করতে ত্রুটি: {{message}}",
+      "empty": "এখনো কোনো কণ্ঠস্বর প্রোফাইল নেই। শুরু করতে আপনার প্রথম প্রোফাইল তৈরি করুন।",
+      "createVoice": "কণ্ঠস্বর তৈরি করুন",
+      "unsupportedNote": "বর্তমান মডেলের জন্য শুধুমাত্র সমর্থিত কণ্ঠস্বর প্রোফাইল নির্বাচন করা যায়।"
+    },
+    "deleteDialog": {
+      "title": "প্রোফাইল মুছুন",
+      "body": "আপনি কি নিশ্চিতভাবে \"{{name}}\" মুছে ফেলতে চান? এই কাজ পূর্বাবস্থায় ফেরানো যাবে না।",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    }
+  },
+  "effects": {
+    "title": "ইফেক্ট",
+    "newPreset": "নতুন প্রিসেট",
+    "noDescription": "কোনো বিবরণ নেই",
+    "placeholder": "একটি প্রিসেট নির্বাচন করুন বা নতুন তৈরি করুন",
+    "effectCount_one": "{{count}}টি ইফেক্ট",
+    "effectCount_other": "{{count}}টি ইফেক্ট",
+    "sections": {
+      "builtin": "বিল্ট-ইন",
+      "custom": "কাস্টম",
+      "new": "নতুন"
+    },
+    "badge": {
+      "builtin": "বিল্ট-ইন"
+    },
+    "unsaved": {
+      "title": "অসংরক্ষিত প্রিসেট",
+      "hint": "ডানদিকের প্যানেলে ইফেক্ট কনফিগার করুন।"
+    },
+    "detail": {
+      "newTitle": "নতুন প্রিসেট",
+      "editTitle": "প্রিসেট সম্পাদনা",
+      "savePreset": "প্রিসেট সংরক্ষণ করুন",
+      "saveAsCustom": "কাস্টম হিসেবে সংরক্ষণ",
+      "saving": "সংরক্ষণ হচ্ছে…",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    },
+    "fields": {
+      "name": "নাম",
+      "namePlaceholder": "আমার প্রিসেট…",
+      "description": "বিবরণ",
+      "descriptionPlaceholder": "এই প্রিসেট কী করে তা বর্ণনা করুন…"
+    },
+    "preview": {
+      "label": "পূর্বরূপ",
+      "button": "পূর্বরূপ",
+      "processing": "প্রক্রিয়া হচ্ছে…",
+      "hint": "পূর্বরূপ সংরক্ষণ না করে পরিষ্কার সংস্করণে ইফেক্ট প্রয়োগ করে।"
+    },
+    "saveAs": {
+      "title": "কাস্টম প্রিসেট হিসেবে সংরক্ষণ",
+      "description": "বর্তমান ইফেক্ট চেইনের উপর ভিত্তি করে একটি নতুন কাস্টম প্রিসেট তৈরি করুন।",
+      "suggestedName": "{{name}} (অনুলিপি)"
+    },
+    "toast": {
+      "saved": "প্রিসেট সংরক্ষিত",
+      "createdDescription": "\"{{name}}\" তৈরি হয়েছে।",
+      "updated": "প্রিসেট আপডেট হয়েছে",
+      "deleted": "প্রিসেট মুছে ফেলা হয়েছে",
+      "saveFailed": "সংরক্ষণ ব্যর্থ",
+      "deleteFailed": "মুছে ফেলা ব্যর্থ",
+      "previewFailed": "পূর্বরূপ ব্যর্থ",
+      "nameRequired": "নাম আবশ্যক"
+    },
+    "chain": {
+      "loadPreset": "প্রিসেট লোড করুন…",
+      "addEffect": "ইফেক্ট যোগ করুন…",
+      "clear": "পরিষ্কার",
+      "enable": "সক্রিয়",
+      "disable": "নিষ্ক্রিয়",
+      "remove": "সরান"
+    },
+    "types": {
+      "chorus": {
+        "label": "কোরাস / ফ্ল্যাঞ্জার",
+        "params": {
+          "rate_hz": "LFO গতি (Hz)",
+          "depth": "মডুলেশন গভীরতা",
+          "feedback": "ফিডব্যাক পরিমাণ",
+          "centre_delay_ms": "কেন্দ্রীয় বিলম্ব (ms)",
+          "mix": "ওয়েট/ড্রাই মিশ্রণ"
+        }
+      },
+      "reverb": {
+        "label": "রিভার্ব",
+        "params": {
+          "room_size": "ঘরের আকার",
+          "damping": "উচ্চ কম্পাঙ্ক ড্যাম্পিং",
+          "wet_level": "ওয়েট লেভেল",
+          "dry_level": "ড্রাই লেভেল",
+          "width": "স্টেরিও প্রস্থ"
+        }
+      },
+      "delay": {
+        "label": "ডিলে",
+        "params": {
+          "delay_seconds": "বিলম্ব সময় (সেকেন্ড)",
+          "feedback": "ফিডব্যাক পরিমাণ",
+          "mix": "ওয়েট/ড্রাই মিশ্রণ"
+        }
+      },
+      "compressor": {
+        "label": "কম্প্রেসর",
+        "params": {
+          "threshold_db": "সীমা (dB)",
+          "ratio": "সংকোচন অনুপাত",
+          "attack_ms": "অ্যাটাক সময় (ms)",
+          "release_ms": "রিলিজ সময় (ms)"
+        }
+      },
+      "gain": {
+        "label": "গেইন",
+        "params": {
+          "gain_db": "গেইন (dB)"
+        }
+      },
+      "highpass": {
+        "label": "হাই-পাস ফিল্টার",
+        "params": {
+          "cutoff_frequency_hz": "কাটঅফ কম্পাঙ্ক (Hz)"
+        }
+      },
+      "lowpass": {
+        "label": "লো-পাস ফিল্টার",
+        "params": {
+          "cutoff_frequency_hz": "কাটঅফ কম্পাঙ্ক (Hz)"
+        }
+      },
+      "pitch_shift": {
+        "label": "পিচ শিফট",
+        "params": {
+          "semitones": "শিফট করার সেমিটোন"
+        }
+      }
+    },
+    "builtinPresets": {
+      "Robotic": {
+        "name": "রোবোটিক",
+        "description": "ধাতব রোবোটিক কণ্ঠস্বর (ধীর LFO এবং উচ্চ ফিডব্যাক সহ ফ্ল্যাঞ্জার)"
+      },
+      "Radio": {
+        "name": "রেডিও",
+        "description": "ব্যান্ড-পাস ফিল্টারিং এবং হালকা সংকোচন সহ পাতলা AM-রেডিও কণ্ঠস্বর"
+      },
+      "Echo Chamber": {
+        "name": "ইকো চেম্বার",
+        "description": "পশ্চাৎ প্রতিধ্বনি সহ প্রশস্ত রিভার্ব"
+      },
+      "Deep Voice": {
+        "name": "গভীর কণ্ঠস্বর",
+        "description": "উষ্ণতা সহ নিম্ন পিচ"
+      }
+    }
+  },
+  "stories": {
+    "title": "গল্প",
+    "newStory": "নতুন গল্প",
+    "loading": "গল্প লোড হচ্ছে…",
+    "searchPlaceholder": "গল্প অনুসন্ধান করুন…",
+    "empty": {
+      "title": "এখনো কোনো গল্প নেই",
+      "hint": "শুরু করতে আপনার প্রথম গল্প তৈরি করুন",
+      "noMatches": "\"{{query}}\" এর সাথে কোনো গল্প মেলেনি"
+    },
+    "row": {
+      "itemCount_one": "{{count}}টি আইটেম",
+      "itemCount_other": "{{count}}টি আইটেম",
+      "ariaLabel": "গল্প {{name}}, {{count}}টি আইটেম, {{updated}}",
+      "actionsLabel": "{{name}} এর জন্য কাজ"
+    },
+    "createDialog": {
+      "title": "নতুন গল্প তৈরি করুন",
+      "description": "আপনার কণ্ঠস্বর জেনারেশনকে কথোপকথনে সাজাতে একটি নতুন গল্প তৈরি করুন।",
+      "action": "তৈরি করুন",
+      "creating": "তৈরি হচ্ছে…"
+    },
+    "editDialog": {
+      "title": "গল্প সম্পাদনা",
+      "description": "গল্পের নাম এবং বিবরণ আপডেট করুন।",
+      "saving": "সংরক্ষণ হচ্ছে…"
+    },
+    "deleteDialog": {
+      "title": "আপনি কি নিশ্চিত?",
+      "description": "এটি স্থায়ীভাবে গল্প এবং এর সকল আইটেম মুছে দেবে। এই কাজ পূর্বাবস্থায় ফেরানো যাবে না।",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    },
+    "fields": {
+      "name": "নাম",
+      "namePlaceholder": "আমার গল্প",
+      "descriptionLabel": "বিবরণ (ঐচ্ছিক)",
+      "descriptionPlaceholder": "একটি কথোপকথন যার মধ্যে…"
+    },
+    "toast": {
+      "nameRequired": "নাম আবশ্যক",
+      "nameRequiredDescription": "অনুগ্রহ করে একটি গল্পের নাম লিখুন",
+      "created": "গল্প তৈরি হয়েছে",
+      "createdDescription": "\"{{name}}\" তৈরি হয়েছে",
+      "createFailed": "গল্প তৈরি করতে ব্যর্থ",
+      "updateFailed": "গল্প আপডেট করতে ব্যর্থ",
+      "deleteFailed": "গল্প মুছে ফেলতে ব্যর্থ"
+    }
+  },
+  "storyContent": {
+    "selectStory": {
+      "title": "একটি গল্প নির্বাচন করুন",
+      "hint": "এর বিষযবস্তু দেখতে তালিকা থেকে একটি গল্প নির্বাচন করুন"
+    },
+    "loading": "গল্প লোড হচ্ছে…",
+    "notFound": {
+      "title": "গল্প পাওয়া যায়নি",
+      "hint": "নির্বাচিত গল্প লোড করা যায়নি"
+    },
+    "generatingCount_one": "{{count}}টি অডিও তৈরি হচ্ছে",
+    "generatingCount_other": "{{count}}টি অডিও তৈরি হচ্ছে",
+    "add": "যোগ করুন",
+    "searchPlaceholder": "নাম বা ট্রান্সক্রিপ্ট দ্বারা অনুসন্ধান করুন…",
+    "searchNoMatches": "কোনো মিল পাওয়া যায়নি",
+    "searchNoAvailable": "কোনো উপলব্ধ জেনারেশন নেই",
+    "exportAudio": "অডিও এক্সপোর্ট",
+    "exportDropdownLabel": "গল্প এক্সপোর্ট করুন এভাবে",
+    "exportFormats": {
+      "wav": "অডিও (WAV)",
+      "mp3": "অডিও (MP3)",
+      "m4b": "অডিওবুক (M4B, অধ্যায়সহ)"
+    },
+    "empty": {
+      "title": "এই গল্পে কোনো আইটেম নেই",
+      "hint": "আইটেম যোগ করতে নিচের বক্স ব্যবহার করে বক্তৃতা তৈরি করুন"
+    },
+    "itemActions": {
+      "playFromHere": "এখান থেকে চালান",
+      "regenerate": "পুনরায় তৈরি করুন",
+      "removeFromStory": "গল্প থেকে সরান"
+    },
+    "importAudio": "অডিও ইমপোর্ট করুন…",
+    "importing": "ইমপোর্ট হচ্ছে…",
+    "dropToImport": "ইমপোর্ট করতে অডিও ছাড়ুন",
+    "toast": {
+      "removeFailed": "আইটেম সরাতে ব্যর্থ",
+      "reorderFailed": "আইটেম পুনর্বিন্যাস করতে ব্যর্থ",
+      "exportFailed": "অডিও এক্সপোর্ট করতে ব্যর্থ",
+      "addFailed": "জেনারেশন যোগ করতে ব্যর্থ",
+      "regenerateFailed": "পুনরায় তৈরি করতে ব্যর্থ",
+      "importFailed": "অডিও ইমপোর্ট করতে ব্যর্থ"
+    }
+  },
+  "history": {
+    "empty": "এখনো কোনো কণ্ঠস্বর জেনারেশন নেই…",
+    "took": "সময় লেগেছে {{time}}",
+    "tookHint": "জেনারেট করতে কত সময় লেগেছে, মডেল লোড করা সহ",
+    "actions": {
+      "menu": "কাজ",
+      "play": "চালান",
+      "exportAudio": "অডিও এক্সপোর্ট",
+      "exportAudioMp3": "অডিও এক্সপোর্ট (MP3)",
+      "exportPackage": "প্যাকেজ এক্সপোর্ট",
+      "applyEffects": "ইফেক্ট প্রয়োগ করুন",
+      "regenerate": "পুনরায় তৈরি করুন"
+    },
+    "deleteDialog": {
+      "title": "জেনারেশন মুছুন",
+      "body": "আপনি কি নিশ্চিতভাবে \"{{name}}\" থেকে এই জেনারেশন মুছে ফেলতে চান? এই কাজ পূর্বাবস্থায় ফেরানো যাবে না।",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    },
+    "clearFailedDialog": {
+      "title": "ব্যর্থ জেনারেশন পরিষ্কার করুন",
+      "body_one": "এটি আপনার ইতিহাস থেকে {{count}}টি ব্যর্থ জেনারেশন স্থায়ীভাবে মুছে দেবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।",
+      "body_other": "এটি আপনার ইতিহাস থেকে {{count}}টি ব্যর্থ জেনারেশন স্থায়ীভাবে মুছে দেবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।",
+      "clearing": "পরিষ্কার হচ্ছে…",
+      "clearAll": "সব পরিষ্কার করুন"
+    },
+    "importDialog": {
+      "title": "জেনারেশন ইমপোর্ট",
+      "body": "\"{{name}}\" থেকে জেনারেশন ইমপোর্ট করুন। এটি আপনার ইতিহাসে যোগ করবে।",
+      "importing": "ইমপোর্ট হচ্ছে…",
+      "action": "ইমপোর্ট"
+    },
+    "effectsDialog": {
+      "title": "ইফেক্ট প্রয়োগ করুন",
+      "body": "এই জেনারেশনে প্রয়োগ করতে পোস্ট-প্রসেসিং ইফেক্ট কনফিগার করুন। একটি নতুন সংস্করণ তৈরি হবে।",
+      "sourceLabel": "উৎস",
+      "sourcePlaceholder": "উৎস সংস্করণ নির্বাচন করুন",
+      "apply": "প্রয়োগ করুন",
+      "applying": "প্রয়োগ হচ্ছে…"
+    },
+    "renderedIn": "rendered in {{time}}",
+    "rtfFaster": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, faster than real time. Includes loading the model when it had to load.",
+    "rtfSlower": "Real-time factor {{rtf}}: {{render}} to render {{audio}} of audio, slower than real time. Includes loading the model when it had to load."
+  },
+  "generation": {
+    "modelPicker": {
+      "vramHint": "প্রায় 6 GB GPU মেমরি প্রয়োজন; এই GPU-তে আছে {{gb}} GB",
+      "experimental": "{{name}} (পরীক্ষামূলক)"
+    },
+    "placeholder": {
+      "storyWithEffects": "\"{{name}}\" এর জন্য বক্তৃতা তৈরি করুন… (ইফেক্টের জন্য / টাইপ করুন)",
+      "story": "\"{{name}}\" এর জন্য বক্তৃতা তৈরি করুন…",
+      "profile": "{{name}} ব্যবহার করে বক্তৃতা তৈরি করুন…",
+      "effectsHint": "[laugh], [sigh] এর মতো ইফেক্টের জন্য / টাইপ করুন…",
+      "selectVoice": "উপরে একটি কণ্ঠস্বর প্রোফাইল নির্বাচন করুন…"
+    },
+    "button": {
+      "generate": "বক্তৃতা তৈরি করুন",
+      "generating": "তৈরি হচ্ছে…",
+      "selectFirst": "প্রথমে একটি কণ্ঠস্বর প্রোফাইল নির্বাচন করুন",
+      "unsupportedProfile": "নির্বাচিত মডেলের সাথে এই কণ্ঠস্বর প্রোফাইল ব্যবহার করা যাবে না",
+      "addToQueue_one": "Add to queue ({{count}} in progress)",
+      "addToQueue_other": "Add to queue ({{count}} in progress)"
+    },
+    "instruct": {
+      "show": "বিতরণ নির্দেশনা দেখান",
+      "hide": "বিতরণ নির্দেশনা লুকান",
+      "tooltip": "বিতরণ নির্দেশনা (স্বর, আবেগ, গতি)",
+      "placeholder": "বিতরণ নির্দেশনা — যেমন উষ্ণতার সাথে ধীরে বলুন, কর্তৃত্বপূর্ণ এবং পরিষ্কার…",
+      "placeholderOmnivoice": "কণ্ঠস্বরের বৈশিষ্ট্য, কমা দিয়ে আলাদা করে ইংরেজিতে লিখুন — যেমন female, low pitch, british accent (নির্দিষ্ট শব্দভান্ডার: gender, age, pitch, whisper, accent)"
+    },
+    "voiceSelector": {
+      "placeholder": "একটি কণ্ঠস্বর নির্বাচন করুন…"
+    },
+    "effects": {
+      "none": "কোনো ইফেক্ট নেই",
+      "profileDefault": "প্রোফাইল ডিফল্ট"
+    },
+    "compose": {
+      "tooltip": "কম্পোজ",
+      "ariaLabel": "চরিত্রে একটি লাইন কম্পোজ করুন",
+      "failedTitle": "কম্পোজ ব্যর্থ",
+      "failedDescription": "এই ব্যক্তিত্ব থেকে টেক্সট তৈরি করা যায়নি।"
+    },
+    "persona": {
+      "tooltipActive": "চরিত্রে কথা বলছে",
+      "tooltipInactive": "চরিত্রে কথা বলুন",
+      "ariaLabelActive": "চরিত্রে কথা বলছে",
+      "ariaLabelInactive": "চরিত্রে কথা বলুন"
+    },
+    "capabilities": {
+      "instructUnsupported": "{{engine}} doesn't follow delivery instructions, so they're turned off for this model.",
+      "cloningUnsupported": "{{engine}} can't use cloned voices. Pick one of its voices, or switch to a model that clones.",
+      "designUnsupported": "{{engine}} can't use designed voices. Switch to Qwen VoiceDesign to use this voice.",
+      "presetOtherEngine": "{{name}} is a built-in {{engine}} voice and only works with that model.",
+      "tagsReadAloud_one": "{{engine}} would read {{tags}} aloud instead of performing it.",
+      "tagsReadAloud_other": "{{engine}} would read {{tags}} aloud instead of performing them.",
+      "link": {
+        "instruct": "Models that follow instructions",
+        "tags": "Models that perform tags",
+        "cloning": "Models that clone voices",
+        "presets": "Models with built-in voices",
+        "design": "Models that design voices"
+      }
+    },
+    "tags": {
+      "label": "Insert a sound or style tag",
+      "hint": "Tags {{engine}} performs. Click one to insert it.",
+      "noneSupported": "{{engine}} doesn't perform tags. Any tag you type is read aloud as words.",
+      "readAloud": "would be read aloud"
+    },
+    "presetPicker": {
+      "label": "{{engine}} voice",
+      "placeholder": "Pick a {{engine}} voice",
+      "yourVoices": "Your voices",
+      "builtIn": "Add a built-in {{engine}} voice",
+      "added": "Added {{name}} to your voices",
+      "addFailed": "Couldn't add the voice",
+      "gender": {
+        "male": "male",
+        "female": "female"
+      }
+    },
+    "queue": {
+      "title": "Queue",
+      "summaryRunning_one": "{{count}} generating",
+      "summaryRunning_other": "{{count}} generating",
+      "summaryQueued_one": "{{count}} queued",
+      "summaryQueued_other": "{{count}} queued",
+      "summaryDone_one": "{{count}} done",
+      "summaryDone_other": "{{count}} done",
+      "clearFinished": "Clear finished",
+      "cancel": "Cancel",
+      "cancelFailed": "Couldn't cancel",
+      "loadingModel": "Loading model",
+      "generating": "Generating",
+      "failed": "Failed",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    }
+  },
+  "main": {
+    "importVoice": "কণ্ঠস্বর ইমপোর্ট",
+    "createVoice": "কণ্ঠস্বর তৈরি করুন",
+    "import": {
+      "invalidTitle": "অবৈধ ফাইল ধরন",
+      "invalidDescription": "অনুগ্রহ করে একটি বৈধ .voicebox.zip ফাইল নির্বাচন করুন",
+      "successTitle": "প্রোফাইল ইমপোর্ট হয়েছে",
+      "successDescription": "কণ্ঠস্বর প্রোফাইল সফলভাবে ইমপোর্ট হয়েছে",
+      "failedTitle": "প্রোফাইল ইমপোর্ট ব্যর্থ",
+      "dialogTitle": "প্রোফাইল ইমপোর্ট",
+      "dialogDescription": "\"{{name}}\" থেকে প্রোফাইল ইমপোর্ট করুন। এটি সকল স্যাম্পল সহ একটি নতুন প্রোফাইল তৈরি করবে।",
+      "importing": "ইমপোর্ট হচ্ছে…",
+      "action": "ইমপোর্ট"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "general": "সাধারণ",
+      "generation": "জেনারেশন",
+      "captures": "ক্যাপচার",
+      "mcp": "MCP",
+      "gpu": "GPU",
+      "logs": "লগ",
+      "changelog": "পরিবর্তনের তালিকা",
+      "about": "সম্পর্কে"
+    },
+    "language": {
+      "label": "ভাষা",
+      "description": "Voicebox এর প্রদর্শন ভাষা নির্বাচন করুন।"
+    },
+    "theme": {
+      "label": "থিম",
+      "description": "আপনার সিস্টেমের সাথে মেলান, অথবা একটি নির্দিষ্ট হালকা বা গাঢ় চেহারা বাছাই করুন।",
+      "options": {
+        "system": "সিস্টেম",
+        "light": "হালকা",
+        "dark": "গাঢ়"
+      }
+    },
+    "general": {
+      "docs": {
+        "title": "ডকস পড়ুন"
+      },
+      "discord": {
+        "title": "ডিসকর্ডে যোগ দিন",
+        "subtitle": "সাহায্য নিন এবং কণ্ঠস্বর শেয়ার করুন"
+      },
+      "serverUrl": {
+        "title": "সার্ভার URL",
+        "description": "আপনার voicebox ব্যাকএন্ড সার্ভারের ঠিকানা।",
+        "invalidUrl": "অনুগ্রহ করে একটি বৈধ URL লিখুন",
+        "updatedTitle": "সার্ভার URL আপডেট হয়েছে",
+        "updatedDescription": "{{url}} এ সংযুক্ত হয়েছে"
+      },
+      "keepServerRunning": {
+        "title": "অ্যাপ বন্ধ হলেও সার্ভার চালু রাখুন",
+        "description": "অ্যাপ বন্ধ করার পরও সার্ভার পৃষ্ঠভূমিতে চালু থাকবে।",
+        "failedTitle": "সেটিং আপডেট ব্যর্থ",
+        "failedDescription": "সেটিং ব্যাকএন্ডে সিঙ্ক করা যায়নি।",
+        "updatedTitle": "সেটিং আপডেট হয়েছে",
+        "runningDescription": "অ্যাপ বন্ধ হলেও সার্ভার চালু থাকবে",
+        "stoppedDescription": "অ্যাপ বন্ধ হলে সার্ভার বন্ধ হবে"
+      },
+      "networkAccess": {
+        "title": "নেটওয়ার্ক অ্যাক্সেস অনুমতি দিন",
+        "description": "আপনার নেটওয়ার্কের অন্যান্য ডিভাইস থেকে সার্ভার অ্যাক্সেসযোগ্য করে। পরিবর্তনের পর অ্যাপ পুনরায় চালু করুন।",
+        "updatedTitle": "সেটিং আপডেট হয়েছে",
+        "enabled": "নেটওয়ার্ক অ্যাক্সেস সক্রিয়। প্রয়োগ করতে অ্যাপ পুনরায় চালু করুন।",
+        "disabled": "নেটওয়ার্ক অ্যাক্সেস নিষ্ক্রিয়। প্রয়োগ করতে অ্যাপ পুনরায় চালু করুন।"
+      },
+      "connection": {
+        "connecting": "সংযোগ হচ্ছে",
+        "offline": "অফলাইন",
+        "online": "অনলাইন"
+      },
+      "updates": {
+        "title": "অ্যাপ আপডেট",
+        "devSuffix": " (ডেভ)",
+        "devMode": {
+          "title": "ডেভেলপমেন্ট মোড",
+          "description": "ডেভেলপমেন্ট মোডে স্বয়ংক্রিয় আপডেট নিষ্ক্রিয়।"
+        },
+        "check": {
+          "title": "আপডেট পরীক্ষা করুন",
+          "available": "সংস্করণ {{version}} উপলব্ধ",
+          "checking": "যাচাই হচ্ছে…",
+          "upToDate": "আপনি আপ টু ডেট আছেন",
+          "button": "যাচাই করুন"
+        },
+        "error": "আপডেট ত্রুটি",
+        "download": {
+          "title": "{{version}} তে আপডেট করুন",
+          "description": "সর্বশেষ সংস্করণ ডাউনলোড এবং ইনস্টল করুন।",
+          "button": "ডাউনলোড"
+        },
+        "downloading": "আপডেট ডাউনলোড হচ্ছে…",
+        "ready": {
+          "title": "আপডেট ইনস্টলের জন্য প্রস্তুত",
+          "description": "সংস্করণ {{version}} ডাউনলোড হয়েছে। সম্পন্ন করতে পুনরায় চালু করুন।",
+          "button": "এখনই পুনরায় চালু করুন"
+        }
+      },
+      "api": {
+        "title": "API অ্যাক্সেস",
+        "description": "<code>{{url}}</code> এ REST API এর মাধ্যমে Voicebox আপনার কাজের ধারায় একীভূত করুন",
+        "viewReference": "সম্পূর্ণ API রেফারেন্স দেখুন",
+        "endpoints": {
+          "generate": "বক্তৃতা তৈরি করুন",
+          "health": "সার্ভার স্ট্যাটাস",
+          "profiles": "কণ্ঠস্বর তালিকা",
+          "history": "পূর্ববর্তী জেনারেশন"
+        }
+      },
+      "runSetup": {
+        "title": "প্রথমবারের সেটআপ",
+        "description": "এই কম্পিউটার যাচাই করুন, একটি শুরুর কণ্ঠস্বর বেছে নিন এবং আবার শুনুন।",
+        "action": "আবার সেটআপ চালান"
+      },
+      "showLabels": {
+        "title": "লেবেল দেখান",
+        "description": "প্রতিটি পেজের নাম দেখাতে সাইডবার চওড়া করে।"
+      }
+    },
+    "generation": {
+      "title": "জেনারেশন",
+      "description": "দীর্ঘ টেক্সট জেনারেশনের জন্য নিয়ন্ত্রণ। এই সেটিংস সকল ইঞ্জিনে প্রয়োগ হয়।",
+      "chunkLimit": {
+        "title": "স্বয়ংক্রিয় চাঙ্কিং সীমা",
+        "description": "দীর্ঘ টেক্সট বাক্য সীমানায় চাঙ্কে বিভক্ত করা হয়। নিম্ন মান দীর্ঘ আউটপুটের জন্য মান উন্নত করতে পারে।",
+        "value": "{{chars}} ক্যারেক্টার"
+      },
+      "crossfade": {
+        "title": "চাঙ্ক ক্রসফেড",
+        "description": "স্বচ্ছতর ট্রানজিশনের জন্য চাঙ্কের মধ্যে অডিও মিশ্রিত করে। হার্ড কাটের জন্য 0 সেট করুন।",
+        "cut": "কাট",
+        "ms": "{{ms}}ms"
+      },
+      "normalize": {
+        "title": "অডিও নরমালাইজ",
+        "description": "জেনারেশনের মধ্যে আউটপুট ভলিউম একটি ধ্রুবক মানে সামঞ্জস্য করে।"
+      },
+      "autoplay": {
+        "title": "জেনারেটে স্বয়ংক্রিয় চালান",
+        "description": "জেনারেশন সম্পন্ন হলে স্বয়ংক্রিয়ভাবে অডিও চালায়।"
+      },
+      "folder": {
+        "title": "জেনারেশন ফোল্ডার",
+        "description": "তৈরি অডিও ফাইল ডিস্কে কোথায় সংরক্ষিত হয়।",
+        "open": "খুলুন"
+      },
+      "sidebar": {
+        "aboutTitle": "কণ্ঠস্বর জেনারেশন সম্পর্কে",
+        "aboutBody": "একটি ছোট স্যাম্পল থেকে একটি কণ্ঠস্বর ক্লোন করুন, তারপর যেকোনো ভাষায় যেকোনো কণ্ঠস্বরে বক্তৃতা তৈরি করুন। AI এজেন্ট, গেম, পডকাস্ট বা দীর্ঘ বর্ণনায় TTS পাঠান।",
+        "differencesTitle": "কী আলাদা",
+        "clone": {
+          "title": "যেকোনো কণ্ঠস্বর সেকেন্ডের মধ্যে ক্লোন করুন।",
+          "body": "কয়েক সেকেন্ডের রেফারেন্স অডিও যথেষ্ট। আপনি চাইলে উচ্চতর মানের জন্য মাল্টি-স্যাম্পল সমর্থন।"
+        },
+        "engines": {
+          "title": "সাতটি ইঞ্জিন, ২৩টি ভাষা।",
+          "body": "মান, গতি বা বহুভাষিক কভারেজ — যেটি ফিট করে তা বেছে নিন।"
+        },
+        "agentReady": {
+          "title": "এজেন্ট-রেডি।",
+          "body": "প্রোফাইল-ভিত্তিক নিয়ন্ত্রণ সহ REST API — যেকোনো AI কে আপনার ক্লোন করা কণ্ঠস্বর দিন।"
+        }
+      }
+    },
+    "captures": {
+      "dictation": {
+        "title": "বক্তৃতা",
+        "description": "আপনার মেশিনের যেকোনো জায়গা থেকে গ্লোবাল শর্টকাট দিয়ে ক্যাপচার করুন।",
+        "globalShortcut": {
+          "title": "গ্লোবাল শর্টকাট",
+          "description": "আপনার মেশিনের যেকোনো জায়গা থেকে রেকর্ড করতে শর্টকাট ধরে রাখুন। ট্রান্সক্রিপ্ট করতে ছাড়ুন।"
+        },
+        "pushToTalk": {
+          "title": "পুশ-টু-টক শর্টকাট",
+          "description": "রেকর্ড করতে আপনার সিস্টেমের যেকোনো জায়গায় এই কীগুলো ধরে রাখুন। বন্ধ করে ট্রান্সক্রিপ্ট করতে ছাড়ুন।",
+          "change": "পরিবর্তন"
+        },
+        "toggle": {
+          "title": "টগল শর্টকাট",
+          "description": "হ্যান্ডস-ফ্রি রেকর্ডিং শুরু করতে একবার চাপুন। বন্ধ করতে আবার চাপুন। সাধারণত পুশ-টু-টক প্লাস স্পেস।",
+          "change": "পরিবর্তন"
+        },
+        "chordPicker": {
+          "pttTitle": "পুশ-টু-টক শর্টকাট সেট করুন",
+          "pttDescription": "আপনি ব্যবহার করতে চান এমন কীগুলো ধরে রাখুন, তারপর ছেড়ে সংরক্ষণ ক্লিক করুন। ডানদিকের মডিফায়ার ব্যাজ দেখায় কীটি বাম বা ডান ভ্যারিয়েন্ট।",
+          "toggleTitle": "টগল শর্টকাট সেট করুন",
+          "toggleDescription": "আপনি ব্যবহার করতে চান এমন কীগুলো ধরে রাখুন, তারপর ছেড়ে সংরক্ষণ ক্লিক করুন। আপনার পুশ-টু-টক কর্ড থেকে আলাদা কিছু বাছাই করুন।"
+        },
+        "preview": {
+          "title": "পূর্বরূপ",
+          "description": "শর্টকাট ধরে রাখার সময় স্ক্রিনে কী দেখায়।"
+        },
+        "copyToClipboard": {
+          "title": "ট্রান্সক্রিপ্ট ক্লিপবোর্ডে কপি",
+          "description": "ক্যাপচার সম্পন্ন হলে পরিষ্কার ট্রান্সক্রিপ্ট আপনার ক্লিপবোর্ডে চলে আসে।"
+        },
+        "autoPaste": {
+          "title": "ফোকাসড টেক্সট ফিল্ডে অটো-পেস্ট",
+          "description": "অন্য একটি অ্যাপে কোনো টেক্সট ইনপুট ফোকাসড থাকলে, সরাসরি সেখানে পেস্ট করুন। Voicebox আপনার ক্লিপবোর্ডে যা ছিল সেটি সংরক্ষণ এবং পুনরুদ্ধার করে।"
+        },
+        "microphone": {
+          "title": "ইনপুট মাইক্রোফোন",
+          "description": "বক্তৃতা ও ক্যাপচারে কোন মাইক্রোফোন ব্যবহার করবেন তা বেছে নিন এবং এর ইনপুট লেভেল পরীক্ষা করুন।",
+          "systemDefault": "সিস্টেম ডিফল্ট",
+          "unavailable": "Microphone access isn't available here. Use the desktop app, or open Voicebox over HTTPS or localhost.",
+          "unnamedDevice": "মাইক্রোফোন",
+          "refresh": "রিফ্রেশ",
+          "test": "মাইক্রোফোন পরীক্ষা করুন",
+          "stopTest": "পরীক্ষা বন্ধ করুন",
+          "listening": "শোনা হচ্ছে… ইনপুট লেভেল পরীক্ষা করতে কথা বলুন।"
+        }
+      },
+      "transcription": {
+        "title": "ট্রান্সক্রিপশন",
+        "description": "আপনার ক্যাপচারে কোন বাক্য-থেকে-পাঠ্য মডেল চলবে তা বাছাই করুন।",
+        "model": {
+          "title": "ট্রান্সক্রিপশন মডেল",
+          "description": "Whisper Voicebox এর সাথে আসে এবং সম্পূর্ণরূপে আপনার মেশিনে চলে।",
+          "base": "Whisper Base · 74M · {{tail}}",
+          "small": "Whisper Small · 244M · {{tail}}",
+          "medium": "Whisper Medium · 769M · {{tail}}",
+          "large": "Whisper Large · 1.5B · {{tail}}",
+          "turbo": "Whisper Turbo · Pruned Large v3 · {{tail}}",
+          "tail": {
+            "fast": "দ্রুত",
+            "balanced": "সুষম",
+            "higher": "উচ্চতর নির্ভুলতা",
+            "best": "সেরা নির্ভুলতা",
+            "nearBest": "প্রায় সেরা, দ্রুত"
+          }
+        },
+        "language": {
+          "title": "ভাষা",
+          "description": "স্বয়ংক্রিয় সনাক্তকরণ অধিকাংশ ক্যাপচারে কাজ করে। সবসময় একই ভাষায় কথা বললে এটি লক করুন।",
+          "auto": "স্বয়ংক্রিয় সনাক্তকরণ"
+        },
+        "archive": {
+          "title": "অডিও আর্কাইভ",
+          "description": "প্রতিটি ট্রান্সক্রিপ্টের সাথে মূল রেকর্ডিং রাখুন।"
+        }
+      },
+      "refinement": {
+        "title": "পরিমার্জন",
+        "description": "ট্রান্সক্রিপ্ট থেকে ফিলার শব্দ, বিরাম চিহ্ন এবং স্ব-সংশোধন পরিষ্কার করতে ঐচ্ছিকভাবে একটি স্থানীয় LLM চালান।",
+        "auto": {
+          "title": "ট্রান্সক্রিপ্ট স্বয়ংক্রিয়ভাবে পরিমার্জন করুন",
+          "description": "প্রতিটি ক্যাপচারের পর চলে। ক্যাপচার ট্যাবে অপরিমার্জিত এবং পরিমার্জিতের মধ্যে টগল করা যায়।"
+        },
+        "model": {
+          "title": "পরিমার্জন মডেল",
+          "description": "বড় মডেল ধীরতর কিন্তু সূক্ষ্ম স্ব-সংশোধন এবং প্রযুক্তি শব্দভান্ডার ভালোভাবে পরিচালনা করে।",
+          "size06": "Qwen3 · 0.6B · 400 MB · {{tail}}",
+          "size17": "Qwen3 · 1.7B · 1.1 GB · {{tail}}",
+          "size40": "Qwen3 · 4B · 2.5 GB · {{tail}}",
+          "tail": {
+            "veryFast": "খুব দ্রুত",
+            "fast": "দ্রুত",
+            "fullQuality": "সম্পূর্ণ মান"
+          }
+        },
+        "smartCleanup": {
+          "title": "স্মার্ট পরিষ্কার",
+          "description": "ফিলার শব্দ (um, uh, like) সরান, বিরাম চিহ্ন পুনরুদ্ধার করুন এবং পুনর্বাক্য না করে বড় হাতের অক্ষর সংশোধন করুন।"
+        },
+        "selfCorrection": {
+          "title": "স্ব-সংশোধন সরান",
+          "description": "বাক্যের মাঝে মন পরিবর্তন করলে (\"actually, no...\", \"wait, I meant...\"), প্রত্যাহার করা অংশ বাদ দিন এবং চূড়ান্ত অভিপ্রায় রাখুন।"
+        },
+        "preserveTechnical": {
+          "title": "প্রযুক্তি শব্দ সংরক্ষণ করুন",
+          "description": "কোড আইডেন্টিফায়ার, কমান্ড নাম এবং সংক্ষিপ্ত রূপ ঠিক যেমন বলা হয়েছে তেমন রাখুন। কোড প্রম্পটে বলার সময় চালু করুন।"
+        },
+        "customEndpoint": {
+          "title": "কাস্টম LLM এন্ডপয়েন্ট (উন্নত)",
+          "description": "পরিমার্জন ও ব্যক্তিত্ব অনুযায়ী পুনর্লিখন যেকোনো OpenAI-সামঞ্জস্যপূর্ণ সার্ভারে পাঠান — llama.cpp, vLLM, LM Studio, LocalAI, Ollama-র সামঞ্জস্য স্তর, অথবা খোদ OpenAI API। বিল্ট-ইন Qwen3 ব্যবহার করতে ফাঁকা রাখুন।",
+          "endpointLabel": "এন্ডপয়েন্ট URL",
+          "endpointPlaceholder": "http://localhost:8090/v1",
+          "modelLabel": "মডেলের নাম",
+          "modelPlaceholder": "মডেলের নাম (যেমন qwen3-4b)",
+          "apiKeyLabel": "API কী",
+          "apiKeyPlaceholder": "API কী (ঐচ্ছিক)",
+          "apiKeyPlaceholderReplace": "সংরক্ষিত কী বদলাতে একটি নতুন কী লিখুন",
+          "apiKeyConfigured": "সংরক্ষিত",
+          "apiKeyClear": "মুছুন",
+          "statusBuiltin": "উপরে নির্বাচিত বিল্ট-ইন Qwen3 মডেল ব্যবহার করা হচ্ছে।",
+          "statusRemote": "প্রতিটি পরিমার্জন ও ব্যক্তিত্ব পুনর্লিখন {{endpoint}}-এ পাঠানো হচ্ছে।"
+        }
+      },
+      "playback": {
+        "title": "প্লেব্যাক",
+        "description": "ক্যাপচার ট্যাবে \"চালান\" কাজের জন্য ডিফল্ট কণ্ঠস্বর।",
+        "defaultVoice": {
+          "title": "ডিফল্ট কণ্ঠস্বর",
+          "description": "কণ্ঠস্বর নির্বাচন না করে চালান ক্লিক করলে ব্যবহৃত হয়। প্রতিটি ক্যাপচারে পরিবর্তন করা যায়।",
+          "noClonedVoices": "এখনো কোনো ক্লোন করা কণ্ঠস্বর নেই",
+          "noneSelected": "কোনোটি নির্বাচিত হয়নি",
+          "clonedVoices": "ক্লোন করা কণ্ঠস্বর"
+        }
+      },
+      "storage": {
+        "title": "স্টোরেজ",
+        "description": "ক্যাপচার Voicebox ডেটা ডিরেক্টরিতে জোড়া অডিও এবং ট্রান্সক্রিপ্ট ফাইল হিসেবে সংরক্ষিত হয়।",
+        "retention": {
+          "title": "সংরক্ষণ",
+          "description": "ক্যাপচার কতদিন রাখতে হবে। অডিও এবং ট্রান্সক্রিপ্ট উভয়ে প্রয়োগ হয়।",
+          "forever": "সবসময় রাখুন",
+          "d90": "৯০ দিন",
+          "d30": "৩০ দিন",
+          "d7": "৭ দিন"
+        },
+        "folder": {
+          "title": "ক্যাপচার ফোল্ডার",
+          "description": "ক্যাপচার অডিও এবং ট্রান্সক্রিপ্ট ডিস্কে কোথায় সংরক্ষিত হয়।",
+          "open": "খুলুন"
+        }
+      },
+      "sidebar": {
+        "aboutTitle": "ক্যাপচার সম্পর্কে",
+        "aboutBody": "আপনার মেশিনের যেকোনো জায়গায় একটি শর্টকাট ধরে রাখুন, কথা বলুন, এবং Voicebox আপনার কণ্ঠস্বরকে পাঠ্যে রূপান্তরিত করে। যেকোনো ক্লোন করা কণ্ঠস্বরে পুনরায় চালান, যেকোনো অ্যাপে পেস্ট করুন, অথবা আপনার কোডিং এজেন্টে পাঠান।",
+        "differencesTitle": "কী আলাদা",
+        "local": {
+          "title": "সম্পূর্ণ স্থানীয়।",
+          "body": "Whisper এবং পরিমার্জন LLM আপনার হার্ডওয়্যারে চলে। কোনো ক্লাউড নেই, কোনো অ্যাকাউন্ট নেই, আপনার কণ্ঠস্বর মেশিন ছাড়ে না।"
+        },
+        "remote": {
+          "title": "পরিমার্জন দূরবর্তীভাবে চলে।",
+          "body": "Whisper এখনও আপনার হার্ডওয়্যারেই ট্রান্সক্রাইব করে, কিন্তু পরিমার্জিত ট্রান্সক্রিপ্ট ও ব্যক্তিত্ব পুনর্লিখন {{endpoint}}-এ পাঠানো হয়। কণ্ঠস্বরের অডিও কখনো এই মেশিন ছেড়ে যায় না।"
+        },
+        "playAs": {
+          "title": "যেকোনো কণ্ঠস্বরে চালান।",
+          "body": "আপনি যেকোনো ক্লোন করা প্রোফাইলে ট্রান্সক্রিপ্ট পুনরায় পড়তে পারেন।"
+        },
+        "crossPlatform": {
+          "title": "ক্রস-প্ল্যাটফর্ম।",
+          "body": "macOS, Windows এবং Linux এ একই শর্টকাট, একই প্রবাহ।"
+        },
+        "windowsCaveat": {
+          "title": "Windows সম্পর্কে সতর্কতা",
+          "body": "Voicebox নিজে বা অ্যাডমিনিস্ট্রেটর হিসেবে চলা কোনো অ্যাপ ফোকাসড থাকলে শর্টকাট কাজ করবে না। কাজ চলছে।"
+        }
+      }
+    },
+    "mcp": {
+      "install": {
+        "title": "আপনার এজেন্টে ইনস্টল করুন",
+        "description": "Voicebox অ্যাপ খোলা থাকলে একটি স্থানীয় MCP সার্ভার প্রকাশ করে। আপনার এজেন্টের MCP কনফিগে এই কোনো একটি স্নিপেট পেস্ট করুন।",
+        "http": {
+          "title": "HTTP (সুপারিশকৃত)",
+          "description": "যে ক্লায়েন্ট HTTP MCP বোঝে — Claude Code, Cursor, Windsurf, VS Code।"
+        },
+        "claudeCode": {
+          "title": "Claude Code ওয়ান-লাইনার",
+          "description": "Claude Code CLI এর মাধ্যমে নিবন্ধন করে।"
+        },
+        "stdio": {
+          "title": "Stdio (বিকল্প)",
+          "description": "যে ক্লায়েন্ট শুধু stdio প্রসেস স্পন করে। শিম বাইনারি অ্যাপের সাথে আসে।"
+        },
+        "copy": "কপি",
+        "copied": "কপি হয়েছে"
+      },
+      "defaultVoice": {
+        "title": "ডিফল্ট কণ্ঠস্বর",
+        "description": "এজেন্ট voicebox.speak কল করলে এবং নির্দিষ্ট প্রোফাইল না থাকলে এবং প্রতি-ক্লায়েন্ট বাইন্ডিং না থাকলে ব্যবহৃত হয়।",
+        "label": "ডিফল্ট প্লেব্যাক কণ্ঠস্বর",
+        "labelHint": "ক্যাপচার ট্যাবের 'কণ্ঠস্বর হিসেবে চালান' ড্রপডাউনের সাথে শেয়ার্ড — প্যাসিভ প্লেব্যাকের জন্য একটি ডিফল্ট কণ্ঠস্বর।",
+        "none": "(কোনোটি নয়)"
+      },
+      "bindings": {
+        "title": "প্রতি-এজেন্ট কণ্ঠস্বর",
+        "description": "নির্দিষ্ট এজেন্টকে নির্দিষ্ট কণ্ঠস্বরে বাইন্ড করুন যাতে কে কথা বলছে তা দেখার প্রয়োজন না হয়। এজেন্ট X-Voicebox-Client-Id হেডার (বা stdio এর জন্য VOICEBOX_CLIENT_ID env) দ্বারা নিজেকে চিহ্নিত করে।",
+        "empty": "এখনো কোনো বাইন্ডিং নেই। নিচে একটি যোগ করুন, তারপর আপনার MCP ক্লায়েন্টকে মিলিত <code>X-Voicebox-Client-Id</code> পাঠাতে কনফিগার করুন।",
+        "lastSeen": "শেষ দেখা হয়েছে {{when}}",
+        "lastSeenTitle": "শেষ দেখা হয়েছে {{when}}",
+        "neverConnected": "কখনো সংযুক্ত হয়নি",
+        "defaultOption": "(ডিফল্ট)",
+        "removeAria": "{{client}} এর জন্য বাইন্ডিং সরান",
+        "add": {
+          "title": "একটি বাইন্ডিং যোগ করুন",
+          "clientIdPlaceholder": "ক্লায়েন্ট id (যেমন claude-code)",
+          "labelPlaceholder": "লেবেল (ঐচ্ছিক)",
+          "action": "বাইন্ডিং যোগ করুন"
+        }
+      },
+      "sidebar": {
+        "aboutTitle": "MCP সম্পর্কে",
+        "aboutBody": "Model Context Protocol আপনার AI কোডিং এজেন্ট — Claude Code, Cursor, Windsurf — Voicebox টুলস কল করতে দেয়। ক্লোন করা কণ্ঠস্বরে কথা বলুন, অডিও ট্রান্সক্রিপ্ট করুন, ক্যাপচার ব্রাউজ করুন।",
+        "toolsTitle": "উপলব্ধ টুলস",
+        "tools": {
+          "speak": "কণ্ঠস্বর প্রোফাইলে টেক্সট বলুন।",
+          "transcribe": "ক্লিপে Whisper STT।",
+          "listCaptures": "সাম্প্রতিক বক্তৃতা / রেকর্ডিং।",
+          "listProfiles": "উপলব্ধ কণ্ঠস্বর প্রোফাইল।"
+        },
+        "postSpeak": "শেল স্ক্রিপ্ট, ACP, A2A এর জন্য <code>POST /speak</code> হিসেবেও প্রকাশিত।"
+      }
+    },
+    "gpu": {
+      "cpuOnly": "শুধু CPU",
+      "vramUsed": "{{mb}} MB VRAM",
+      "noAcceleration": "কোনো GPU অ্যাক্সেলারেশন সনাক্ত হয়নি",
+      "active": "সক্রিয়",
+      "cuda": {
+        "title": "CUDA ব্যাকএন্ড",
+        "activeTitle": "CUDA ব্যাকএন্ড সক্রিয়",
+        "description": "ডাউনলোডযোগ্য CUDA ব্যাকএন্ডের মাধ্যমে NVIDIA GPU অ্যাক্সেলারেশন।",
+        "downloading": "CUDA ব্যাকএন্ড ডাউনলোড হচ্ছে…",
+        "downloadingShort": "ডাউনলোড হচ্ছে…",
+        "updating": "আপডেট হচ্ছে…"
+      },
+      "activeBackend": {
+        "description": "GPU অ্যাক্সেলারেশন বর্তমানে সক্রিয়।"
+      },
+      "restart": {
+        "ready": "সার্ভার সফলভাবে পুনরায় চালু হয়েছে",
+        "waiting": "সার্ভার পুনরায় চালু হচ্ছে…",
+        "stopping": "সার্ভার বন্ধ হচ্ছে…"
+      },
+      "download": {
+        "title": "CUDA ব্যাকএন্ড ডাউনলোড",
+        "description": "~2.4 GB ডাউনলোড। CUDA সমর্থন সহ একটি NVIDIA GPU প্রয়োজন।",
+        "button": "ডাউনলোড"
+      },
+      "switchToCuda": {
+        "title": "CUDA ব্যাকএন্ডে স্যুইচ",
+        "description": "CUDA ব্যাকএন্ড ডাউনলোড এবং প্রস্তুত। সক্রিয় করতে পুনরায় চালু করুন।",
+        "button": "পুনরায় চালু করুন"
+      },
+      "switchToCpu": {
+        "title": "CPU ব্যাকএন্ডে স্যুইচ",
+        "description": "GPU অ্যাক্সেলারেশন নিষ্ক্রিয় করুন। পরে GPU ব্যাকএন্ড আবার ডাউনলোড করতে পারেন।",
+        "button": "স্যুইচ"
+      },
+      "remove": {
+        "title": "CUDA ব্যাকএন্ড সরান",
+        "description": "ডিস্ক স্থান মুক্ত করতে ডাউনলোড করা CUDA বাইনারি মুছে ফেলুন।",
+        "button": "সরান"
+      },
+      "errors": {
+        "downloadFailed": "ডাউনলোড ব্যর্থ",
+        "downloadStart": "ডাউনলোড শুরু করতে ব্যর্থ",
+        "restartFailed": "পুনরায় চালু ব্যর্থ",
+        "switchCpu": "CPU তে স্যুইচ ব্যর্থ",
+        "deleteCuda": "CUDA ব্যাকএন্ড মুছে ফেলতে ব্যর্থ",
+        "deleteRocm": "ROCm ব্যাকএন্ড মুছে ফেলতে ব্যর্থ"
+      },
+      "footer": "Voicebox স্বয়ংক্রিয়ভাবে আপনার সিস্টেমে সেরা উপলব্ধ GPU সনাক্ত এবং ব্যবহার করে। Apple Silicon Macs এ, MLX ব্যাকএন্ড Neural Engine এবং Metal Performance Shaders (MPS) এর মাধ্যমে GPU তে সরাসরি চলে, অতিরিক্ত সেটআপের প্রয়োজন নেই। Windows এ, হার্ডওয়্যার-অ্যাক্সেলারেটেড ইনফারেন্সের জন্য ঐচ্ছিক CUDA (NVIDIA) বা ROCm (AMD) ব্যাকএন্ড ডাউনলোড করতে পারেন। Intel XPU এবং DirectML পাইথর এর মাধ্যমে যেখানে উপলব্ধ সেখানেও সমর্থিত। কোনো GPU সনাক্ত না হলে, Voicebox CPU তে ফিরে যায় — সকল ইঞ্জিন কাজ করে, শুধু ধীরতর।",
+      "rocm": {
+        "title": "AMD ROCm ব্যাকএন্ড",
+        "activeTitle": "ROCm ব্যাকএন্ড সক্রিয়",
+        "description": "ডাউনলোডযোগ্য ROCm ব্যাকএন্ডের মাধ্যমে AMD GPU অ্যাক্সেলারেশন।",
+        "downloading": "ROCm ব্যাকএন্ড ডাউনলোড হচ্ছে…",
+        "downloadingShort": "ডাউনলোড হচ্ছে…",
+        "updating": "আপডেট হচ্ছে…"
+      },
+      "downloadRocm": {
+        "title": "AMD ROCm ব্যাকএন্ড ডাউনলোড",
+        "description": "~2-3 GB ডাউনলোড। ROCm সমর্থন সহ একটি AMD Radeon GPU প্রয়োজন।",
+        "button": "ডাউনলোড"
+      },
+      "switchToRocm": {
+        "title": "ROCm ব্যাকএন্ডে স্যুইচ",
+        "description": "ROCm ব্যাকএন্ড ডাউনলোড এবং প্রস্তুত। সক্রিয় করতে পুনরায় চালু করুন।",
+        "button": "পুনরায় চালু করুন"
+      },
+      "removeRocm": {
+        "title": "ROCm ব্যাকএন্ড সরান",
+        "description": "ডিস্ক স্থান মুক্ত করতে ডাউনলোড করা ROCm বাইনারি মুছে ফেলুন।",
+        "button": "সরান"
+      }
+    },
+    "logs": {
+      "title": "সার্ভার লগ",
+      "lineCount_one": "{{count}} লাইন",
+      "lineCount_other": "{{count}} লাইন",
+      "scrollToBottom": "নীচে স্ক্রল করুন",
+      "clear": "পরিষ্কার",
+      "empty": "এখনো কোনো লগ আউটপুট নেই।",
+      "devHint": "অ্যাপ সার্ভার প্রসেস পরিচালনা করলেই সার্ভার লগ ক্যাপচার হয় (প্রোডাকশন বিল্ড)।"
+    },
+    "changelog": {
+      "devBadge": "ডেভ",
+      "showLess": "কম দেখান",
+      "showMore": "বেশি দেখান"
+    },
+    "about": {
+      "tagline": "ওপেন-সোর্স কণ্ঠস্বর সংশ্লেষণ স্টুডিও। কণ্ঠস্বর ক্লোন করুন, বক্তৃতা তৈরি করুন, ইফেক্ট প্রয়োগ করুন এবং কণ্ঠস্বর-চালিত অ্যাপ তৈরি করুন — সবকিছু আপনার মেশিনে স্থানীয়ভাবে চলে।",
+      "createdBy": "তৈরি করেছেন",
+      "licenseNotice": "Source code: MIT. Installers and server binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+      "legal": {
+        "open": "Licenses and source offer",
+        "title": "Licenses and source offer",
+        "description": "Voicebox's source is MIT. The distributed binaries bundle GPL-3.0 components and are distributed under GPL-3.0.",
+        "sourceOffer": "Source offer",
+        "gpl": "GPL-3.0",
+        "thirdParty": "Third-party notices"
+      },
+      "builtWith": "যা দিয়ে তৈরি",
+      "buyCoffee": "আমাকে কফি কিনে দিন",
+      "license": "<link>MIT</link> লাইসেন্সের অধীনে"
+    },
+    "search": {
+      "placeholder": "সেটিংস খুঁজুন",
+      "label": "সেটিংস খুঁজুন",
+      "clear": "অনুসন্ধান মুছুন",
+      "noMatches": "এই পেজে “{{query}}” এর সাথে মেলে এমন সেটিংস নেই।",
+      "otherSections": "অন্য বিভাগ দেখুন"
+    }
+  },
+  "models": {
+    "title": "মডেল",
+    "subtitle": "কণ্ঠস্বর জেনারেশন এবং ট্রান্সক্রিপশনের জন্য AI মডেল ডাউনলোড এবং পরিচালনা করুন",
+    "defaultName": "মডেল",
+    "unknownSize": "অজানা আকার",
+    "sections": {
+      "voiceGeneration": "কণ্ঠস্বর জেনারেশন",
+      "transcription": "ট্রান্সক্রিপশন",
+      "languageModels": "ভাষা মডেল"
+    },
+    "status": {
+      "loaded": "লোড হয়েছে"
+    },
+    "licence": {
+      "tooltip": "ওয়েটসের লাইসেন্স: {{licence}}",
+      "nonCommercialLabel": "{{licence}} · অবাণিজ্যিক",
+      "nonCommercialTooltip": "ওয়েটসের লাইসেন্স: {{licence}}। শুধু অবাণিজ্যিক ব্যবহারের জন্য: আউটপুট বাণিজ্যিকভাবে ব্যবহার করবেন না।"
+    },
+    "storage": {
+      "location": "স্টোরেজ অবস্থান",
+      "open": "খুলুন",
+      "change": "পরিবর্তন",
+      "migrating": "মাইগ্রেট হচ্ছে…",
+      "reset": "রিসেট",
+      "pickerTitle": "মডেল স্টোরেজ ফোল্ডার নির্বাচন করুন"
+    },
+    "progress": {
+      "connecting": "সংযোগ হচ্ছে…",
+      "connectingHf": "HuggingFace এ সংযোগ হচ্ছে…"
+    },
+    "problems": {
+      "title": "সমস্যা",
+      "clearAll": "সব পরিষ্কার",
+      "noDetails": "কোনো ত্রুটি বিবরণ উপলব্ধ নেই। আবার ডাউনলোড করে দেখুন।",
+      "startedAt": "{{time}} তে শুরু হয়েছে"
+    },
+    "detail": {
+      "loadingInfo": "মডেল তথ্য লোড হচ্ছে…",
+      "byAuthor": "{{author}} দ্বারা",
+      "downloads": "ডাউনলোড",
+      "likes": "পছন্দ",
+      "license": "লাইসেন্স",
+      "languagesCount": "{{count}}টি ভাষা সমর্থিত",
+      "languagesList": "ভাষা: {{list}}",
+      "onDisk": "ডিস্কে {{size}}",
+      "zonos3Description": "Zyphra-র ZONOS3-Mini (পরীক্ষামূলক)। একটি রেফারেন্স ক্লিপ থেকে Voicebox-এর ২২টি ভাষায় (মডেলটি ৪৩টি ভাষা সমর্থন করে) জিরো-শট ভয়েস ক্লোনিং, ৪৪.১ kHz আউটপুট, কোনো ফোনেমাইজার লাগে না। transformers সংস্করণে চলে: স্ট্রিমিং বা আবেগ নিয়ন্ত্রণ নেই। ওয়েট Apache 2.0, কোড MIT।"
+    },
+    "actions": {
+      "download": "ডাউনলোড",
+      "retry": "ডাউনলোড পুনরায় চেষ্টা",
+      "unload": "আনলোড",
+      "unloading": "আনলোড হচ্ছে…",
+      "unloadFirst": "মুছে ফেলার আগে মডেল আনলোড করুন",
+      "deleteModel": "মডেল মুছুন"
+    },
+    "deleteDialog": {
+      "title": "মডেল মুছুন",
+      "body": "আপনি কি নিশ্চিতভাবে <strong>{{name}}</strong> মুছে ফেলতে চান?",
+      "sizeNote": "এটি {{size}} ডিস্ক স্থান মুক্ত করবে। আবার ব্যবহার করতে মডেল পুনরায় ডাউনলোড করতে হবে।",
+      "deleting": "মুছে ফেলা হচ্ছে…"
+    },
+    "migrateDialog": {
+      "title": "মডেল নতুন অবস্থানে সরাবেন?",
+      "description": "মডেল নতুন ফোল্ডারে সরানোর সময় সার্ভার বন্ধ হবে। মাইগ্রেশন সম্পন্ন হলে এটি স্বয়ংক্রিয়ভাবে পুনরায় চালু হবে।",
+      "action": "মডেল সরান",
+      "preparing": "প্রস্তুত হচ্ছে…",
+      "restartingServer": "সার্ভার পুনরায় চালু হচ্ছে…"
+    },
+    "migrate": {
+      "title": "মডেল সরানো হচ্ছে",
+      "offline": "মডেল সরানোর সময় সার্ভার অফলাইন।"
+    },
+    "toast": {
+      "downloadFailed": "ডাউনলোড ব্যর্থ",
+      "cancelFailed": "বাতিল ব্যর্থ",
+      "cancelFailedDescription": "ডাউনলোড টাস্ক বাতিল করা যায়নি।",
+      "deleted": "মডেল মুছে ফেলা হয়েছে",
+      "deletedDescription": "{{name}} সফলভাবে মুছে ফেলা হয়েছে।",
+      "deleteFailed": "মুছে ফেলা ব্যর্থ",
+      "unloaded": "মডেল আনলোড হয়েছে",
+      "unloadedDescription": "{{name}} মেমরি থেকে আনলোড হয়েছে।",
+      "unloadFailed": "আনলোড ব্যর্থ",
+      "openFolderFailed": "মডেল ফোল্ডার খুলতে ব্যর্থ",
+      "pickerFailed": "ফোল্ডার পিকার খুলতে ব্যর্থ",
+      "resetToDefault": "ডিফল্ট অবস্থানে রিসেট। সার্ভার পুনরায় চালু হচ্ছে…",
+      "noModelsToMigrate": "মাইগ্রেট করার জন্য কোনো মডেল নেই",
+      "noModelsToMigrateDescription": "স্টোরেজ অবস্থান পরিবর্তন করার আগে কমপক্ষে একটি মডেল ডাউনলোড করুন।",
+      "migrated": "মডেল সফলভাবে সরানো হয়েছে",
+      "migrationFailed": "মাইগ্রেশন ব্যর্থ",
+      "migrationFailedGeneric": "মডেল মাইগ্রেট করতে ব্যর্থ",
+      "migrationConnectionLost": "মাইগ্রেশনের সময় সংযোগ হারিয়ে গেছে"
+    },
+    "capabilityFilter": {
+      "instruct": "Showing voice models that follow delivery instructions.",
+      "tags": "Showing voice models that perform tags like [laugh].",
+      "cloning": "Showing voice models that clone a voice from a sample.",
+      "presets": "Showing voice models with built-in voices.",
+      "design": "Showing voice models that design a voice from a description.",
+      "showAll": "Show all models"
+    }
+  },
+  "microphonePermission": {
+    "title": "মাইক্রোফোন অ্যাক্সেস ব্লক করা আছে",
+    "blockedError": "মাইক্রোফোন অ্যাক্সেস ব্লক করা আছে।",
+    "body": {
+      "windows": "অ্যাক্সেস প্রত্যাখ্যান করায় Voicebox আপনার মাইক্রোফোন ব্যবহার করতে পারছে না। Windows ব্লক করে থাকলে, প্রাইভেসি সেটিংস খুলুন বেছে নিন, Microphone access এবং Let desktop apps access your microphone চালু করুন, তারপর আবার চেষ্টা করুন বেছে নিন।",
+      "macos": "অ্যাক্সেস প্রত্যাখ্যান করায় Voicebox আপনার মাইক্রোফোন ব্যবহার করতে পারছে না। প্রাইভেসি সেটিংস খুলুন বেছে নিন এবং Privacy & Security → Microphone-এ Voicebox চালু করুন। Voicebox বন্ধ করে আবার খোলার পর macOS পরিবর্তনটি প্রয়োগ করে।",
+      "linux": "অ্যাক্সেস প্রত্যাখ্যান করায় Voicebox আপনার মাইক্রোফোন ব্যবহার করতে পারছে না। মাইক্রোফোন সংযুক্ত আছে কিনা এবং আপনার ডেস্কটপের সাউন্ড বা প্রাইভেসি সেটিংস Voicebox-কে এটি ব্যবহার করতে দেয় কিনা দেখুন, তারপর আবার চেষ্টা করুন বেছে নিন।",
+      "browser": "আপনার ব্রাউজার এই পেজের জন্য মাইক্রোফোন অ্যাক্সেস ব্লক করেছে। অ্যাড্রেস বারের পাশের সাইট সেটিংস আইকনে ক্লিক করুন, মাইক্রোফোনের অনুমতি দিন, তারপর আবার চেষ্টা করুন বেছে নিন।"
+    },
+    "stillBlocked": {
+      "default": "মাইক্রোফোন অ্যাক্সেস এখনও ব্লক করা আছে। উপরের সেটিংস দেখে আবার চেষ্টা করুন।",
+      "macos": "মাইক্রোফোন অ্যাক্সেস এখনও ব্লক করা আছে। এইমাত্র চালু করে থাকলে, Voicebox বন্ধ করে আবার খুলুন।"
+    },
+    "retry": "আবার চেষ্টা করুন",
+    "retrying": "চেষ্টা করা হচ্ছে…",
+    "openSettings": "প্রাইভেসি সেটিংস খুলুন"
+  },
+  "setup": {
+    "title": "Voicebox সেট আপ করুন",
+    "subtitle": "আপনার প্রথম কণ্ঠস্বর পেতে কয়েকটি দ্রুত ধাপ। যেকোনো ধাপ এড়িয়ে যেতে পারেন।",
+    "stepOf": "ধাপ {{current}}/{{total}}",
+    "steps": {
+      "check": "যাচাই",
+      "starter": "শুরুর কণ্ঠস্বর",
+      "privacy": "গোপনীয়তা",
+      "try": "চেষ্টা করুন"
+    },
+    "actions": {
+      "skip": "সেটআপ এড়িয়ে যান",
+      "back": "পেছনে",
+      "continue": "চালিয়ে যান",
+      "finish": "Voicebox খুলুন",
+      "recheck": "আবার যাচাই করুন",
+      "download": "{{size}} ডাউনলোড করুন",
+      "useVoice": "এই কণ্ঠস্বর ব্যবহার করুন",
+      "cancel": "বাতিল",
+      "retry": "আবার চেষ্টা করুন",
+      "changeFolder": "ফোল্ডার পরিবর্তন করুন",
+      "openLogs": "লগ খুলুন"
+    },
+    "check": {
+      "title": "এই কম্পিউটার যাচাই করা হচ্ছে",
+      "description": "এখানে ভালোভাবে চলবে এমন একটি কণ্ঠস্বর ইঞ্জিন বেছে নিতে Voicebox আপনার হার্ডওয়্যার দেখে নেয়।",
+      "running": "যাচাই করা হচ্ছে…",
+      "failed": "যাচাই চালানো যায়নি: {{error}}",
+      "probe": {
+        "os": "সিস্টেম",
+        "ram": "মেমরি",
+        "disk": "খালি ডিস্ক",
+        "cache": "মডেল ফোল্ডার",
+        "accelerator": "অ্যাক্সিলারেটর",
+        "network": "মডেল ডাউনলোড"
+      },
+      "ramLow": "{{value}} · 8 GB-এর কম, তাই আমরা একটি হালকা ইঞ্জিন ব্যবহার করব",
+      "cacheWritable": "লেখা যায়",
+      "cacheNotWritable": "এখানে লেখা যাচ্ছে না: {{error}}",
+      "diskLow": "{{value}} · মডেল ডাউনলোডের জন্য জায়গা কম",
+      "cpuOnly": "CPU-তে চলে। প্রতিটি বাক্যে কয়েক সেকেন্ড লাগতে পারে। আমরা আপনার জন্য একটি হালকা ইঞ্জিন বেছে নিয়েছি।",
+      "selfTestFailed": "GPU স্ব-পরীক্ষা ব্যর্থ হয়েছে, তাই Voicebox CPU ব্যবহার করছে। {{reason}}",
+      "selfTestPending": "GPU পরীক্ষা করা হচ্ছে…",
+      "networkOk": "{{host}} · {{latency}} ms",
+      "networkSlow": "{{host}} · {{latency}} ms, ডাউনলোড ধীর হতে পারে",
+      "networkOffline": "{{host}}-এ সংযোগ করা যাচ্ছে না। আগে থেকে ডাউনলোড করা মডেলগুলো আপনি এখনো ব্যবহার করতে পারবেন।"
+    },
+    "starter": {
+      "title": "একটি শুরুর কণ্ঠস্বর বেছে নিন",
+      "description": "এই কম্পিউটারের জন্য উপযুক্ত স্তরটি আমরা বেছে রেখেছি। প্রতিটি শুরুর কণ্ঠস্বর বাণিজ্যিক ব্যবহারের জন্য লাইসেন্সপ্রাপ্ত।",
+      "recommended": "প্রস্তাবিত",
+      "tiers": {
+        "light": {
+          "name": "হালকা",
+          "summary": "যেকোনো কম্পিউটারে দ্রুত, শুধু CPU থাকলেও।"
+        },
+        "balanced": {
+          "name": "ভারসাম্যপূর্ণ",
+          "summary": "আরও স্বাভাবিক কথা। GPU থাকলে সবচেয়ে ভালো।"
+        },
+        "best": {
+          "name": "সেরা",
+          "summary": "সর্বোচ্চ মান। শক্তিশালী GPU এবং বেশি ডিস্ক জায়গা লাগে।"
+        }
+      },
+      "voice": "কণ্ঠস্বর: {{name}}",
+      "commercialOk": "বাণিজ্যিক ব্যবহারযোগ্য",
+      "nonCommercial": "অবাণিজ্যিক",
+      "totalDownload": "ডাউনলোড: {{size}}",
+      "alreadyDownloaded": "ইতিমধ্যে ডাউনলোড হয়েছে",
+      "needsDisk": "{{needed}} প্রয়োজন, আপনার আছে {{free}}",
+      "needsNetwork": "ডাউনলোডের জন্য ইন্টারনেট সংযোগ প্রয়োজন",
+      "unavailable": "এই কম্পিউটারে উপলভ্য নয়",
+      "offlineNothing": "আপনি অফলাইনে আছেন এবং এখনো কোনো শুরুর কণ্ঠস্বর ডাউনলোড হয়নি। আপাতত এড়িয়ে যান এবং পরে মডেল থেকে একটি ডাউনলোড করুন।",
+      "downloading": "{{name}} ডাউনলোড হচ্ছে…",
+      "progress": "{{percent}}% · {{total}}-এর মধ্যে {{done}}",
+      "speed": "{{speed}}/s",
+      "eta": "আর {{eta}} বাকি",
+      "connecting": "সংযোগ করা হচ্ছে…",
+      "downloadDone": "ডাউনলোড হয়েছে। আপনার শুরুর কণ্ঠস্বর প্রস্তুত।",
+      "downloadFailed": "ডাউনলোড ব্যর্থ",
+      "folderHint": "মডেলগুলো {{path}}-এ সংরক্ষিত হয়। লগ পাবেন সেটিংস → সার্ভার লগ-এ।",
+      "continueWhileDownloading": "ডাউনলোড চলার সময়ও আপনি এগিয়ে যেতে পারেন।"
+    },
+    "privacy": {
+      "title": "আপনার কণ্ঠস্বর এই কম্পিউটারেই থাকে",
+      "local": "টেক্সট, রেকর্ডিং ও কণ্ঠস্বর এই কম্পিউটারেই প্রক্রিয়া ও সংরক্ষণ করা হয়। কিছুই আপলোড হয় না।",
+      "network": "Voicebox শুধু আপনার বেছে নেওয়া মডেল ডাউনলোড করতে এবং ডেস্কটপ অ্যাপে আপডেট খুঁজতে অনলাইনে যায়।",
+      "noAccount": "কোনো অ্যাকাউন্ট খুলতে হবে না, বন্ধ করার মতো কোনো ব্যবহার ট্র্যাকিংও নেই।"
+    },
+    "try": {
+      "title": "হ্যালো বলুন",
+      "description": "আপনার শুরুর কণ্ঠস্বর একটি ছোট স্বাগত বার্তা পড়ে শোনায়।",
+      "waitingDownload": "কণ্ঠস্বর ডাউনলোড শেষ হওয়ার অপেক্ষা করা হচ্ছে…",
+      "preparing": "কণ্ঠস্বর প্রস্তুত করা হচ্ছে…",
+      "generating": "বলা হচ্ছে…",
+      "renderedIn": "{{seconds}} সেকেন্ডে তৈরি হয়েছে",
+      "play": "আবার চালান",
+      "failed": "কাজ হয়নি: {{error}}",
+      "noVoice": "এখনো কোনো শুরুর কণ্ঠস্বর নেই। একটি বেছে নিতে পেছনে যান, অথবা Voicebox খুলে পরে একটি ডাউনলোড করুন।",
+      "sttTitle": "বক্তৃতা যাচাই",
+      "sttAction": "একটি স্যাম্পল আবার চালান",
+      "sttRunning": "ট্রান্সক্রিপ্ট হচ্ছে…",
+      "sttResult": "শোনা গেছে: “{{text}}”"
+    }
+  },
+  "palette": {
+    "title": "কমান্ড প্যালেট",
+    "placeholder": "অ্যাকশন, পেজ, ভয়েস ও সাম্প্রতিক টেক খুঁজুন…",
+    "empty": "“{{query}}” এর সাথে কিছু মেলেনি",
+    "groups": {
+      "actions": "অ্যাকশন",
+      "goTo": "যান",
+      "voices": "ভয়েস",
+      "takes": "সাম্প্রতিক টেক",
+      "dubs": "Dubs"
+    },
+    "actions": {
+      "generate": "বক্তব্য তৈরি করুন",
+      "newVoice": "নতুন ভয়েস",
+      "describeVoice": "ভয়েসের বর্ণনা দিন",
+      "dictate": "ডিক্টেশন শুরু করুন",
+      "downloadModel": "একটি মডেল ডাউনলোড করুন…",
+      "switchTheme": "থিম পাল্টান",
+      "openSettings": "সেটিংস খুলুন",
+      "openLogs": "লগ খুলুন",
+      "shortcuts": "কীবোর্ড শর্টকাট",
+      "newDub": "New dub",
+      "openDub": "Open dub…"
+    },
+    "hints": {
+      "themeTo": "{{theme}} এ পাল্টান"
+    },
+    "footer": {
+      "navigate": "নেভিগেট",
+      "select": "নির্বাচন"
+    }
+  },
+  "shortcuts": {
+    "title": "কীবোর্ড শর্টকাট",
+    "description": "Voicebox-এ এখন যে শর্টকাটগুলো কাজ করে।",
+    "scopes": {
+      "global": "সব জায়গায়",
+      "generate": "তৈরি",
+      "stories": "স্টোরি"
+    },
+    "items": {
+      "palette": "কমান্ড প্যালেট খুলুন",
+      "settings": "সেটিংস খুলুন",
+      "cheatsheet": "এই তালিকা দেখান",
+      "close": "ডায়ালগ বা মেনু বন্ধ করুন",
+      "playPause": "বর্তমান টেক চালান বা বিরতি দিন",
+      "generate": "স্ক্রিপ্ট থেকে বক্তব্য তৈরি করুন",
+      "splitClip": "নির্বাচিত ক্লিপ ভাগ করুন",
+      "duplicateClip": "নির্বাচিত ক্লিপ ডুপ্লিকেট করুন",
+      "deleteClip": "নির্বাচিত ক্লিপ মুছুন"
+    }
+  },
+  "dubbing": {
+    "title": "Dubbing",
+    "newDub": "New dub",
+    "searchPlaceholder": "Search dubs…",
+    "noMatches": "No dubs match your search.",
+    "lastEdited": "Edited {{time}}",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines",
+    "sourceAuto": "Auto",
+    "status": {
+      "new": "Waiting to start",
+      "empty": "No speech found",
+      "preparing": "Preparing",
+      "preparingPercent": "Preparing {{percent}}%",
+      "generating": "Generating",
+      "generatingCount": "Generating {{done}}/{{total}}",
+      "exporting": "Exporting",
+      "working": "Working",
+      "ready": "Ready to review",
+      "done": "Done",
+      "needsAttention": "Needs attention"
+    },
+    "actions": {
+      "open": "Open",
+      "rename": "Rename",
+      "delete": "Delete"
+    },
+    "rename": {
+      "title": "Rename dub",
+      "save": "Save"
+    },
+    "delete": {
+      "title": "Delete “{{name}}”?",
+      "description": "This removes the dub's transcript, translations, generated takes, voice clones made for it, and everything in its project folder, including exports saved there. Your original file stays where it is, and exports you saved to another folder or voices you saved to your library are kept.",
+      "copiedSource": "The copy of the source file kept in the project folder is removed too.",
+      "confirm": "Delete dub"
+    },
+    "empty": {
+      "title": "Dub a video into another language",
+      "description": "Voicebox transcribes it, translates each line, and speaks it in the original voice.",
+      "drop": "Drop a video or audio file here",
+      "browse": "Choose a file",
+      "formats": "MP4, MOV, MKV, WebM, M4V, WAV, MP3, M4A, FLAC or OGG"
+    },
+    "readiness": {
+      "speechRecognition": "Speech recognition",
+      "speakerDetection": "Speaker detection",
+      "separation": "Background separation",
+      "llm": "LLM",
+      "ready": "Ready",
+      "downloadsOnFirstUse": "Downloads on first use",
+      "notYet": "Not available yet",
+      "install": "Install",
+      "installing": "Installing…",
+      "setUp": "Set up",
+      "builtin": "Built-in",
+      "custom": "Custom",
+      "noFfmpeg": "ffmpeg wasn't found, so video and audio can't be read. Install ffmpeg and restart Voicebox."
+    },
+    "import": {
+      "title": "New dub",
+      "description": "Choose a file and how to dub it. Nothing runs until you press Start.",
+      "chooseFile": "Choose a file",
+      "replaceFile": "Choose another file",
+      "dropHint": "Drop a file or",
+      "spokenLanguage": "Spoken language",
+      "autoDetect": "Detect automatically",
+      "targetLanguages": "Translate into",
+      "targetPlaceholder": "Pick one or more languages",
+      "keepBackground": "Keep music and ambience",
+      "keepBackgroundHint": "Separates the voice from the background so the dub plays over the original music and sound.",
+      "voiceOnlyHint": "The dub has the new voice only, with no background.",
+      "separationMissing": "This needs the background separation model ({{size}} MB).",
+      "installSeparation": "Install",
+      "useVoiceOver": "Use voice-over instead",
+      "voiceOverOn": "Voice-over: the dub plays over the original audio, turned down.",
+      "useSeparation": "Separate instead",
+      "subtitles": "Subtitles",
+      "subtitlesHint": "Optional. Use an SRT or VTT file you already have.",
+      "addSubtitles": "Add SRT or VTT",
+      "removeSubtitles": "Remove",
+      "subtitlesRole": "These subtitles are",
+      "subtitlesSource": "In the spoken language (skip transcription)",
+      "subtitlesTarget": "A translation (skip translating)",
+      "subtitlesLanguage": "Translation language",
+      "voices": "Voices",
+      "voiceClone": "Clone the speaker from the video",
+      "voiceLibrary": "Use one voice from my library",
+      "pickVoice": "Pick a voice",
+      "consent": "I have the right to use the voices in this media, and to clone them for this dub.",
+      "more": "More",
+      "whisperModel": "Speech recognition model",
+      "whisperAuto": "Best downloaded",
+      "translationModel": "Translation model",
+      "translationModelOption": "Qwen3 {{size}} · {{gb}} GB",
+      "translationModelBasic": "Lower quality, for low-memory machines",
+      "translationModelHint": "4B is recommended. Smaller models use less memory but make more translation mistakes. Set up an LLM in Settings to use your own.",
+      "fitAuto": "Fit automatically",
+      "fitAutoHint": "Speed up or shorten lines that run over their time slot.",
+      "start": "Start",
+      "starting": "Starting…",
+      "failed": "Couldn't start the dub",
+      "needsTarget": "Pick at least one language to translate into.",
+      "needsVoice": "Pick a voice from your library.",
+      "needsSubtitleLanguage": "Say which language the subtitles are in.",
+      "unsupported": "That file type isn't supported.",
+      "remoteDrop": "This server runs on another computer, so a dropped file can't be read there. Choose the file instead to upload it.",
+      "voiceCantSpeak": "That voice can't speak {{languages}}. Pick another voice or clone the speaker.",
+      "voiceLanguages": "Can't speak {{languages}}"
+    },
+    "editor": {
+      "back": "All dubs",
+      "notFound": "This dub doesn't exist any more.",
+      "translate": "Translate",
+      "translateMissing": "Translate missing ({{count}})",
+      "moreTranslate": "More translation options",
+      "retranslateAll": "Retranslate all lines…",
+      "retranslateTitle": "Retranslate every line?",
+      "retranslateDescription": "This replaces the {{language}} translation of every unlocked line, including your edits. Locked lines stay as they are.",
+      "retranslateConfirm": "Retranslate",
+      "voiceCantSpeak": "The voice {{voice}} can't speak {{language}}, so its lines can't be generated. Pick a voice that can.",
+      "generate": "Generate",
+      "generateStale": "Generate ({{count}})",
+      "export": "Export",
+      "noLines": "No lines yet.",
+      "preparing": "The transcript appears here once preparing is done.",
+      "languageState": {
+        "untranslated": "Untranslated",
+        "translating": "Translating",
+        "ready": "Ready",
+        "issues_one": "{{count}} issue",
+        "issues_other": "{{count}} issues"
+      },
+      "llmSetUp": "Set up an LLM",
+      "search": "Search lines…",
+      "issuesCount_one": "{{count}} issue",
+      "issuesCount_other": "{{count}} issues",
+      "noIssues": "No issues",
+      "previousIssue": "Previous issue (P)",
+      "nextIssue": "Next issue (N)",
+      "onlyIssues": "Only issues",
+      "paste": "Paste translation",
+      "translationPlaceholder": "Translation",
+      "sourceMissing": "The source file is missing. Move it back or relink it to play and export.",
+      "warning": "Note",
+      "saveFailed": "Couldn't save the line",
+      "actionFailed": "That didn't work",
+      "keyboardHint": "Space play · ↑↓ lines · ` A/B · N/P issues · ⌘↵ regenerate"
+    },
+    "line": {
+      "fits": "Fits",
+      "tight": "Tight",
+      "overflow": "Overflow",
+      "stale": "Out of date",
+      "queued": "Queued",
+      "failed": "Failed",
+      "noTake": "No take",
+      "generate": "Generate this line (⌘↵)",
+      "lock": "Lock this line",
+      "unlock": "Unlock this line",
+      "shorten": "Shorten",
+      "suggestion": "Shorter:",
+      "accept": "Accept",
+      "edit": "Edit",
+      "issues": {
+        "overflow": "Too long",
+        "tight": "Tight",
+        "translation_failed": "Translation failed",
+        "synthesis_failed": "Voice failed",
+        "missing_voice": "No voice",
+        "empty_translation": "Untranslated",
+        "wrong_language": "Wrong language",
+        "check_translation": "Check length",
+        "low_confidence": "Unclear audio"
+      }
+    },
+    "player": {
+      "original": "Original",
+      "dub": "Dub",
+      "abHint": "Press ` to switch",
+      "noMix": "Generate to hear the dub.",
+      "noMedia": "No playable media for this project.",
+      "audioOnly": "Audio only"
+    },
+    "details": {
+      "title": "Line details",
+      "none": "Select a line to see its timing.",
+      "slot": "Slot",
+      "take": "Take",
+      "factor": "Speed",
+      "status": "Status",
+      "budget": "Character budget",
+      "mix": "Mix",
+      "backgroundLevel": "Background level",
+      "duck": "Lower background under speech",
+      "mixHint": "Changes apply the next time you generate."
+    },
+    "job": {
+      "cancel": "Cancel",
+      "resume": "Resume",
+      "useModel": "Use Qwen3 {{size}} and resume",
+      "dismiss": "Dismiss",
+      "generatingCount": "Generating {{done}}/{{total}}",
+      "interrupted": "Stopped before it finished.",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "paste": {
+      "title": "Paste a translation",
+      "description": "Paste one line per row, numbered lines, or an SRT/VTT file. You'll see how it maps before anything changes.",
+      "placeholder": "Paste the translation here…",
+      "preview": "Preview",
+      "back": "Edit text",
+      "matched": "{{matched}} of {{total}} lines matched",
+      "shape": {
+        "timed": "Matched by time",
+        "numbered": "Matched by number",
+        "plain": "Matched in order"
+      },
+      "unmatched_one": "{{count}} pasted line didn't match any line.",
+      "unmatched_other": "{{count}} pasted lines didn't match any line.",
+      "locked": "Locked",
+      "applied_one": "Applied {{count}} line",
+      "applied_other": "Applied {{count}} lines",
+      "apply_one": "Apply {{count}} line",
+      "apply_other": "Apply {{count}} lines"
+    },
+    "export": {
+      "title": "Export",
+      "format": "Format",
+      "formats": {
+        "mp4": "Video (MP4)",
+        "wav": "Audio (WAV)",
+        "srt": "Subtitles (SRT)",
+        "vtt": "Subtitles (VTT)",
+        "txt": "Transcript (TXT)"
+      },
+      "language": "Language",
+      "includeOriginal": "Include the original audio as a second track",
+      "text": "Subtitle text",
+      "textTarget": "Translation",
+      "textSource": "Original",
+      "textBoth": "Both",
+      "speakerPrefix": "Start each line with the speaker's name",
+      "destination": "Save to",
+      "defaultFolder": "The dub's exports folder",
+      "choose": "Choose…",
+      "overflow_one": "{{count}} line overflows; export anyway?",
+      "overflow_other": "{{count}} lines overflow; export anyway?",
+      "issues_one": "{{count}} line still has an issue.",
+      "issues_other": "{{count}} lines still have issues.",
+      "missing_one": "{{count}} line has no dubbed audio yet.",
+      "missing_other": "{{count}} lines have no dubbed audio yet.",
+      "skipMissing": "Leave those lines silent",
+      "noIssues": "No open issues.",
+      "start": "Export",
+      "exporting": "Exporting…",
+      "done": "Saved to",
+      "download": "Download",
+      "failed": "Export failed"
+    }
+  },
+  "readiness": {
+    "capability": {
+      "speech": "কণ্ঠস্বর",
+      "dictation": "বক্তৃতা",
+      "transcription": "ট্রান্সক্রিপশন",
+      "writing_help": "লেখায় সহায়তা"
+    },
+    "state": {
+      "ready": "প্রস্তুত",
+      "not_downloaded": "ডাউনলোড করা হয়নি",
+      "downloading": "ডাউনলোড হচ্ছে",
+      "loading": "লোড হচ্ছে",
+      "needs_setup": "সেটআপ প্রয়োজন",
+      "error": "ত্রুটি"
+    },
+    "actions": {
+      "download": "ডাউনলোড",
+      "retry": "আবার চেষ্টা করুন",
+      "chooseAnother": "অন্যটি বেছে নিন"
+    },
+    "banner": {
+      "downloading": "{{capability}}: {{model}} ডাউনলোড হচ্ছে…"
+    },
+    "reason": {
+      "notDownloaded": "{{capability}}: {{model}} মডেলটি এখনও ডাউনলোড করা হয়নি।",
+      "notDownloadedSize": "{{capability}}: {{model}} মডেলটি এখনও ডাউনলোড করা হয়নি ({{size}})।",
+      "loading": "{{model}} লোড হচ্ছে…",
+      "unavailable": "{{capability}}: {{model}} এই মেশিনে চালানো যাবে না।",
+      "unknownModel": "{{capability}}: {{model}} মডেলটি পাওয়া যায়নি।",
+      "error": "{{capability}}: {{model}}-এ একটি ত্রুটি হয়েছে। আবার চেষ্টা করুন।"
+    },
+    "status": {
+      "title": "ইঞ্জিনের অবস্থা",
+      "allReady": "সবকিছু প্রস্তুত",
+      "needsAttention": "কিছু বিষয়ে মনোযোগ প্রয়োজন"
+    },
+    "serverDown": {
+      "title": "Voicebox ইঞ্জিন চলছে না।",
+      "openLogs": "লগ খুলুন"
+    },
+    "dictate": {
+      "needsSetup": "বক্তৃতার জন্য সেটআপ প্রয়োজন। এই পৃষ্ঠার চেকলিস্ট অনুসরণ করুন।"
+    }
+  }
+}

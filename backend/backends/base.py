@@ -8,6 +8,7 @@ voice prompt combination, and model loading progress tracking.
 import logging
 import os
 import platform
+import re
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
@@ -15,6 +16,7 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 
 from ..utils.audio import normalize_audio, load_audio
+from ..utils.download_state import is_download_in_progress, verified_snapshot_complete
 from ..utils.hf_offline_patch import force_offline_if_cached
 from ..utils.progress import get_progress_manager
 from ..utils.hf_progress import HFProgressTracker, create_hf_progress_callback
@@ -41,6 +43,9 @@ def has_in_progress_download(blobs_dir: Path) -> bool:
     )
 
 
+ANY_WEIGHT_EXTENSIONS = (".safetensors", ".bin", ".pt", ".pth", ".npz")
+
+
 def is_model_cached(
     hf_repo: str,
     *,
@@ -65,6 +70,14 @@ def is_model_cached(
         repo_cache = Path(hf_constants.HF_HUB_CACHE) / ("models--" + hf_repo.replace("/", "--"))
 
         if not repo_cache.exists():
+            return False
+
+        if is_download_in_progress(hf_repo):
+            logger.debug(f"Download of {hf_repo} has not been verified yet")
+            return False
+
+        if verified_snapshot_complete(hf_repo) is False:
+            logger.debug(f"Snapshot of {hf_repo} is missing files recorded at download time")
             return False
 
         if has_in_progress_download(repo_cache / "blobs"):
@@ -128,36 +141,52 @@ def get_torch_device(
         logger.info("%s=%s set, forcing CPU device", FORCE_CPU_ENV_VAR, FORCE_CPU_ENABLED_VALUE)
         return "cpu"
 
+    from ..services import accelerator
+
+    preference, source = accelerator.get_preference()
+    if preference == "cpu":
+        logger.info("Device preference is CPU (%s), forcing CPU device", source)
+        return "cpu"
+
     if force_cpu_on_mac and platform.system() == "Darwin":
         return "cpu"
 
     import torch
 
-    if torch.cuda.is_available():
+    def wanted(kind: str) -> bool:
+        return preference in ("auto", kind)
+
+    def usable(kind: str) -> bool:
+        reason = accelerator.blocked_reason(kind)
+        if reason:
+            logger.warning("Not using %s: %s. Falling back.", kind, reason)
+            return False
+        return True
+
+    if wanted("cuda") and torch.cuda.is_available() and usable("cuda"):
         return "cuda"
 
-    if allow_xpu:
-        try:
-            import intel_extension_for_pytorch  # noqa: F401
+    if allow_xpu and wanted("xpu"):
+        from ..utils.platform_detect import xpu_available
 
-            if hasattr(torch, "xpu") and torch.xpu.is_available():
-                return "xpu"
-        except ImportError:
-            pass
+        if xpu_available() and usable("xpu"):
+            return "xpu"
 
-    if allow_directml:
+    if allow_directml and wanted("directml"):
         try:
             import torch_directml
 
-            if torch_directml.device_count() > 0:
+            if torch_directml.device_count() > 0 and usable("directml"):
                 return torch_directml.device(0)
         except ImportError:
             pass
 
-    if allow_mps:
-        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+    if allow_mps and wanted("mps"):
+        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available() and usable("mps"):
             return "mps"
 
+    if preference != "auto":
+        logger.warning("Requested device %r (%s) is not available for this engine, using CPU", preference, source)
     return "cpu"
 
 
@@ -183,23 +212,25 @@ def check_cuda_compatibility() -> tuple[bool, str | None]:
     device_name = torch.cuda.get_device_name(0)
     sm_tag = f"sm_{major}{minor}"
 
-    # torch.cuda._get_arch_list() returns the SM architectures this build
-    # was compiled for (e.g. ["sm_50", "sm_60", ..., "sm_90"]).
+    from ..utils.platform_detect import cuda_arch_supported
+
     try:
-        arch_list = torch.cuda._get_arch_list()
-        if arch_list:
-            # Check for both sm_XX and compute_XX (JIT-compiled) entries
-            compute_tag = f"compute_{major}{minor}"
-            if sm_tag not in arch_list and compute_tag not in arch_list:
-                return False, (
-                    f"{device_name} (compute capability {capability} / {sm_tag}) "
-                    f"is not supported by this PyTorch build. "
-                    f"Supported architectures: {', '.join(arch_list)}. "
-                    f"Install PyTorch nightly (cu128) for newer GPU support: "
-                    f"pip install torch --index-url https://download.pytorch.org/whl/nightly/cu128"
-                )
-    except AttributeError:
-        pass
+        arch_list = list(torch.cuda.get_arch_list() or [])
+    except Exception:
+        arch_list = []
+    if not cuda_arch_supported(major, minor, arch_list):
+        built = [int(m.group(1)) for a in arch_list if (m := re.match(r"(?:sm|compute)_(\d+)", a))]
+        if built and major * 10 + minor < min(built):
+            fix = "This GPU is older than every architecture in this build, so CUDA can't use it."
+        else:
+            fix = (
+                "CUDA can't use this GPU until a Voicebox release (or, from source, "
+                "a PyTorch install) with kernels for it is used."
+            )
+        return False, (
+            f"{device_name} (compute capability {capability} / {sm_tag}) "
+            f"is not supported by this PyTorch build (built for {', '.join(arch_list)}). {fix}"
+        )
 
     return True, None
 
@@ -291,6 +322,53 @@ async def combine_voice_prompts(
     return mixed, combined_text
 
 
+# Model names currently inside model_load_progress (downloading or loading
+# weights). Read by services/readiness to report the "loading" state.
+_models_loading: set[str] = set()
+
+
+# Last load failure per model, cleared by the next successful load. Download
+# failures are tracked by the task manager; this also covers models that were
+# already on disk and failed while loading.
+_model_load_errors: dict[str, str] = {}
+
+
+def models_loading() -> set[str]:
+    """Names of models whose load is in progress right now."""
+    return set(_models_loading)
+
+
+def model_load_error(model_name: str) -> Optional[str]:
+    """The error from the last failed load of ``model_name``, if it hasn't loaded since."""
+    return _model_load_errors.get(model_name)
+
+
+def hub_error_message(exc: BaseException) -> str:
+    """``str(exc)``, plus the underlying cause when the Hugging Face hub couldn't be reached.
+
+    transformers reports every failed hub lookup as "We couldn't connect to
+    'https://huggingface.co' to load the files, and couldn't find them in the
+    cached files", whether the load ran offline or the network failed. The
+    actual reason (offline mode, a DNS, proxy or TLS error, a timeout) is only
+    in the exception chain, so append its innermost link (#1379).
+    """
+    message = str(exc)
+    chain = []
+    link: Optional[BaseException] = exc
+    while link is not None and link not in chain:
+        chain.append(link)
+        link = link.__cause__
+    if not any(type(item).__name__ == "LocalEntryNotFoundError" for item in chain):
+        return message
+    root = chain[-1]
+    from ..utils.redact import redact_secrets
+
+    detail = " ".join(str(root).split())
+    if not detail or detail in message:
+        return message
+    return f"{message}\nCause: {type(root).__name__}: {redact_secrets(detail)[:400]}"
+
+
 @contextmanager
 def model_load_progress(
     model_name: str,
@@ -339,20 +417,27 @@ def model_load_progress(
             status="downloading",
         )
 
+    _models_loading.add(model_name)
     try:
         with force_offline_if_cached(is_cached, model_name):
             yield tracker_context
     except Exception as e:
+        message = hub_error_message(e)
+        _model_load_errors[model_name] = message
         # Report error to both managers
-        progress_manager.mark_error(model_name, str(e))
-        task_manager.error_download(model_name, str(e))
+        progress_manager.mark_error(model_name, message)
+        task_manager.error_download(model_name, message)
+        if message != str(e):
+            raise OSError(message) from e
         raise
     else:
+        _model_load_errors.pop(model_name, None)
         # Only mark complete if we were tracking a download
         if not is_cached:
             progress_manager.mark_complete(model_name)
             task_manager.complete_download(model_name)
     finally:
+        _models_loading.discard(model_name)
         tracker_context.__exit__(None, None, None)
 
 

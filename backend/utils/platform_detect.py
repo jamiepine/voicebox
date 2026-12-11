@@ -2,11 +2,15 @@
 Platform detection for backend selection.
 """
 
+import logging
 import os
 import platform
+import re
 import subprocess
 from functools import lru_cache
 from typing import Literal
+
+logger = logging.getLogger(__name__)
 
 
 def is_apple_silicon() -> bool:
@@ -17,6 +21,46 @@ def is_apple_silicon() -> bool:
         True if on Apple Silicon, False otherwise
     """
     return platform.system() == "Darwin" and platform.machine() == "arm64"
+
+
+def is_intel_mac() -> bool:
+    """Check if running on Intel (x86_64) macOS, where torch stops at 2.2.2."""
+    return platform.system() == "Darwin" and platform.machine() == "x86_64"
+
+
+_xpu_warned: set[str] = set()
+
+
+def _warn_xpu_once(message: str, exc: Exception) -> None:
+    """Log an unexpected XPU detection failure once per distinct message, since detection runs on every /health poll."""
+    key = f"{message}{exc}"
+    if key not in _xpu_warned:
+        _xpu_warned.add(key)
+        logger.warning(message, exc)
+
+
+def xpu_available() -> bool:
+    """Check whether PyTorch can see an Intel XPU (Arc / Data Center GPU).
+
+    PyTorch 2.5+ ships a native ``torch.xpu``. Older builds need Intel
+    Extension for PyTorch imported first to register it, so that import is
+    attempted but not required.
+    """
+    try:
+        import torch
+    except ImportError:
+        return False
+    try:
+        import intel_extension_for_pytorch  # noqa: F401 -- side-effect import enables XPU on older torch
+    except ImportError:
+        pass
+    except Exception as exc:
+        _warn_xpu_once("Intel Extension for PyTorch failed to load: %s", exc)
+    try:
+        return bool(hasattr(torch, "xpu") and torch.xpu.is_available())
+    except Exception as exc:
+        _warn_xpu_once("XPU availability check failed: %s", exc)
+        return False
 
 
 @lru_cache(maxsize=1)
@@ -44,7 +88,8 @@ def is_amd_gpu_windows() -> bool:
                 "powershell",
                 "-Command",
                 "Get-CimInstance Win32_VideoController | "
-                "Where-Object {$_.AdapterCompatibility -like '*AMD*'} | "
+                "Where-Object {$_.AdapterCompatibility -like '*AMD*' -or "
+                "$_.AdapterCompatibility -like '*Advanced Micro Devices*'} | "
                 "Measure-Object | Select-Object -ExpandProperty Count",
             ],
             capture_output=True,
@@ -95,6 +140,73 @@ def is_amd_rocm_capable() -> bool:
     if system == "Linux":
         return os.path.exists("/dev/kfd")
     return False
+
+
+_CUDA_ARCH = re.compile(r"(sm|compute)_(\d+)([a-z]*)")
+
+
+def cuda_arch_supported(major: int, minor: int, arch_list: list[str]) -> bool:
+    """Whether a CUDA build compiled for ``arch_list`` can run on compute capability ``major.minor``.
+
+    ``arch_list`` is ``torch.cuda.get_arch_list()``. A GPU is covered by
+    SASS for its own major version at an equal or lower minor (``sm_80`` runs
+    on 8.6), or by PTX for any equal or lower capability (``compute_90`` is
+    JIT-compiled on 12.0). Arch-specific entries (``sm_90a``, ``compute_90a``)
+    run only on their exact capability. An empty list can't be judged and counts as
+    supported.
+    """
+    if not arch_list:
+        return True
+    capability = major * 10 + minor
+    for entry in arch_list:
+        match = _CUDA_ARCH.fullmatch(entry)
+        if not match:
+            continue
+        kind, number, suffix = match.group(1), int(match.group(2)), match.group(3)
+        if suffix:
+            if number == capability:
+                return True
+        elif kind == "sm":
+            if number // 10 == major and number <= capability:
+                return True
+        elif number <= capability:
+            return True
+    return False
+
+
+_GFX_NAME = re.compile(r"\bgfx[0-9a-f]+(?:-[0-9a-z]+)*")
+
+
+def rocminfo_gpu_archs(rocminfo_output: str) -> list[str]:
+    """GPU architectures named in ``rocminfo`` output, in order, without duplicates.
+
+    ROCm 6.3+ also lists generic ISA targets such as ``gfx10-1-generic`` and
+    ``gfx11-generic``. They aren't devices, so they're skipped; read as
+    ``gfx10`` or ``gfx11`` they looked older than every real GPU.
+    """
+    archs: list[str] = []
+    for name in _GFX_NAME.findall(rocminfo_output.lower()):
+        if "generic" in name or "-" in name or name in archs:
+            continue
+        archs.append(name)
+    return archs
+
+
+def hsa_gfx_override(archs: list[str]) -> str | None:
+    """The ``HSA_OVERRIDE_GFX_VERSION`` to set for these GPUs, or None to set none.
+
+    10.3.0 lets RDNA 2 parts without their own kernels (gfx1031-gfx1036, the
+    RX 6000 series and recent iGPUs) run the gfx1030 kernels. The override
+    applies to every GPU in the process, so it's skipped when it would break
+    another one: RDNA 1 (gfx101x, RX 5000 series) isn't ISA-compatible with
+    gfx1030 and page-faults the GPU (#1398), and RDNA 3/4 (gfx11xx, gfx12xx)
+    have native kernels that the override would replace (#1123).
+    """
+    if not any(a.startswith("gfx103") for a in archs):
+        return None
+    if any(a.startswith(("gfx101", "gfx11", "gfx12")) for a in archs):
+        return None
+    return "10.3.0"
 
 
 def server_asset_platform() -> str:

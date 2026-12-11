@@ -2,6 +2,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import voiceboxLogo from '@/assets/voicebox-logo.png';
 import { DictateWindow } from '@/components/DictateWindow/DictateWindow';
+import { SetupWizard } from '@/components/SetupWizard/SetupWizard';
 import ShinyText from '@/components/ShinyText';
 import { TitleBarDragRegion } from '@/components/TitleBarDragRegion';
 import { useAutoUpdater } from '@/hooks/useAutoUpdater';
@@ -15,6 +16,7 @@ import { usePlatform } from '@/platform/PlatformContext';
 import { router } from '@/router';
 import { useLogStore } from '@/stores/logStore';
 import { getDefaultServerUrl, useServerStore } from '@/stores/serverStore';
+import { useSetupStore } from '@/stores/setupStore';
 
 function isDictateView(): boolean {
   if (typeof window === 'undefined') return false;
@@ -37,9 +39,16 @@ function isVoiceboxHealthResponse(health: HealthResponse): boolean {
  * Check whether a startup error indicates the port is occupied by an external
  * server (which we should try to reuse via health-check polling) vs. a real
  * failure (missing sidecar, signing issue, etc.) that should surface immediately.
+ *
+ * "in use by another application" comes from the Tauri side after it has
+ * already health-checked the listener and found it isn't a Voicebox server,
+ * so polling it again could only time out.
  */
 function isPortInUseError(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
+  if (msg.includes('in use by another application')) {
+    return false;
+  }
   return (
     msg.includes('already in use') ||
     msg.includes('port') ||
@@ -47,6 +56,8 @@ function isPortInUseError(error: unknown): boolean {
     msg.includes('address already in use')
   );
 }
+
+const SETUP_STATUS_TIMEOUT_MS = 5000;
 
 const LOADING_MESSAGES = [
   'Warming up tensors...',
@@ -241,6 +252,32 @@ function MainApp() {
     return () => clearInterval(interval);
   }, [serverReady, platform.metadata.isTauri]);
 
+  // Decide once per launch whether first-run setup opens before the app.
+  // A server without the setup endpoint, or one that does not answer, goes
+  // straight to the app.
+  const setupOpen = useSetupStore((s) => s.open);
+  const openSetup = useSetupStore((s) => s.openSetup);
+  const [setupResolved, setSetupResolved] = useState(false);
+  const appReady = !platform.metadata.isTauri || serverReady;
+  useEffect(() => {
+    if (!appReady || setupResolved) return;
+    let cancelled = false;
+    const timeout = new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), SETUP_STATUS_TIMEOUT_MS),
+    );
+    Promise.race([apiClient.getSetupStatus(), timeout])
+      .then((status) => {
+        if (!cancelled && status && !status.completed) openSetup();
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setSetupResolved(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [appReady, setupResolved, openSetup]);
+
   // Show loading screen while server is starting in Tauri
   if (platform.metadata.isTauri && !serverReady) {
     return (
@@ -293,6 +330,14 @@ function MainApp() {
         </div>
       </div>
     );
+  }
+
+  if (!setupResolved) {
+    return <div className="min-h-screen bg-background" />;
+  }
+
+  if (setupOpen) {
+    return <SetupWizard />;
   }
 
   return <RouterProvider router={router} />;

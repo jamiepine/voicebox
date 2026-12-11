@@ -67,8 +67,8 @@ The server detects the best inference backend at startup:
 | macOS (Apple Silicon) | MLX | Metal / Neural Engine |
 | Windows / Linux (NVIDIA) | PyTorch | CUDA |
 | Linux (AMD) | PyTorch | ROCm |
-| Intel Arc | PyTorch | IPEX / XPU |
-| Windows (any GPU) | PyTorch | DirectML |
+| Intel Arc | PyTorch | XPU (from source only; not in the installers) |
+| Windows (any GPU) | PyTorch | DirectML (from source only; not in the installers) |
 | Any | PyTorch | CPU fallback |
 
 Detection is handled by `utils/platform_detect.py`. Both backends implement the same `TTSBackend` protocol, so the API layer is engine-agnostic.
@@ -84,13 +84,15 @@ Detection is handled by `utils/platform_detect.py`. Both backends implement the 
 | Channels | `/channels` | Audio channel management and voice assignment |
 | Generation | `/generate` | TTS generation, retry, regenerate, status SSE |
 | History | `/history` | Generation history, search, favorites, export |
-| Transcription | `/transcribe` | Whisper-based audio-to-text |
+| Transcription | `/transcribe` | Whisper-based audio-to-text, with optional `timestamps` (`segments`, `words`) and `format` (`json`, `srt`, `vtt`, `txt`) |
+| Captures | `/captures` | Dictations, recordings and uploads with their transcripts; `GET /captures/{id}/transcript?format=json\|srt\|vtt\|txt` returns the timed transcript or subtitles |
 | Stories | `/stories` | Multi-track timeline editor, audio export |
 | Effects | `/effects` | Effect presets, preview, version management |
 | Audio | `/audio`, `/samples` | Audio file serving |
 | Models | `/models` | Load, unload, download, migrate, status |
 | Tasks | `/tasks`, `/cache` | Active task tracking, cache management |
 | CUDA | `/backend/cuda-*` | CUDA binary download and management |
+| Dubbing | `/dub` | Dub projects, their lines and jobs, media for the player, progress SSE (see below) |
 
 ### Quick examples
 
@@ -105,7 +107,53 @@ curl http://localhost:17493/profiles
 
 # Stream generation status (SSE)
 curl http://localhost:17493/generate/{id}/status
+
+# Transcribe to SRT subtitles
+curl -X POST http://localhost:17493/transcribe -F file=@clip.wav -F format=srt
+
+# Export a capture's transcript as WebVTT
+curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 ```
+
+### Voice design
+
+| Method | Path | Body | Returns |
+|--------|------|------|---------|
+| `GET` | `/profiles/design/starting-points` | none | `{"starting_points": [{"id", "description", "attributes", "tips"}]}`, the starting points the Describe a voice form offers |
+| `POST` | `/profiles/design/describe` | `{"description": string}` (at most 2000 characters) | `{"description", "attributes": {"gender", "age", "pitch", "pace", "accent", "tone"}, "tips": [...]}`, what Voicebox reads from the description. Unset attributes are `null`; `tone` is a list. Empty or whitespace-only text returns 400 |
+
+### Engine capabilities
+
+`GET /engines` returns `{"engines": [...]}` with one entry per TTS engine: `engine`, `display_name`, `models` (each with `model_name`, `display_name`, `model_size` and its `languages`), `instruct` (whether it follows delivery instructions), `instruct_style`, `paralinguistic_tags` (tags it performs rather than reads aloud), `voice_types` (`cloned`, `preset`, `designed`) and `unavailable_reason`. The app uses it to show only the controls the selected model supports.
+
+`POST /generate` rejects controls the selected model would ignore with a 400 that names the fix: `instruct` on a model that doesn't follow instructions, a `language` the model size doesn't list, or `personality` on a profile without one. Generation history entries include `sample_rate` (Hz) for takes rendered after this column was added.
+
+### Dubbing
+
+A dub project holds one source file, its lines, and a translation and take per target language. Long work runs as a job: creating a project and every call that starts work return at once with the job, and the client follows `GET /dub/jobs/{id}` or the `GET /dub/events` SSE stream (event `job`, data is the job). Edits (PATCH on a project or its lines) are synchronous and return the updated project or lines. Jobs run one at a time and survive a restart as `interrupted`; `POST /dub/jobs/{id}/resume` continues from the step they stopped in.
+
+| Method | Path | Body | Returns |
+|--------|------|------|---------|
+| `GET` | `/dub/capabilities` | none | What dubbing can do here: ffmpeg, speech recognition, background separation, speaker detection (not yet), registered stages |
+| `POST` | `/dub/projects` | JSON `{"path", "target_languages", "consent": true, "source_language"?, "options"?, "copy_source"?, "auto_generate"?}`, or multipart `file` + `payload` (the same JSON without `path`; uploads up to 8 GB, subtitles up to 5 MB) | `{"project", "job"}`; the job is the analysis. `consent` must be true |
+| `GET` | `/dub/projects` | none | `{"projects": [...]}`, newest first |
+| `GET` `PATCH` `DELETE` | `/dub/projects/{id}` | PATCH: `name`, `source_language`, `target_languages`, `options`, `glossary`, or `source_path` to relink a moved source (must be the same file) | The project with languages, speakers, recent jobs and warnings |
+| `GET` `PATCH` | `/dub/projects/{id}/lines` | PATCH: `{"language"?, "edits": [{"id", "source_text"?, "translation"?, "start"?, "end"?, "locked"?, "direction"?, ...}]}` | Lines with their translation, take and fit state, and issues |
+| `POST` | `/dub/projects/{id}/subtitles` | `{"text", "role": "source", "force"?, "preview"?}` | Replaces the lines with the cues (skips transcription). 409 while analysis runs or, without `force`, when translations exist. `preview` changes nothing and returns `{"lines", "replaces", "translations"}` |
+| `POST` | `/dub/projects/{id}/subtitles` | `{"text", "role": "target", "language", "preview"?}` | Maps a target-language SRT or VTT onto the lines by time, as `paste` does, with origin `srt` |
+| `POST` | `/dub/projects/{id}/translate` | `{"language", "line_ids"?, "overwrite"?, "glossary"?}` | The job. Translates untranslated lines (or `line_ids`) with the configured LLM, or the built-in Qwen3 when none is set; `result.translate` has `done`, `failed`, `skipped` (lines edited or locked while it ran) and `origin` |
+| `POST` | `/dub/projects/{id}/shorten` | `{"language", "line_ids"}` (at least one id) | The job. Puts a shorter version in each row's `suggestion`, asked to fit the slot budget and kept only when shorter than the current text; accept it with a lines PATCH `accept_suggestion` |
+| `POST` | `/dub/projects/{id}/paste` | `{"language", "text", "preview"?}` | Maps pasted SRT/VTT (each cue goes to the line it overlaps most), numbered lines (`3. text`) or plain lines in order. `preview` defaults to true and saves nothing; rows carry `matched` and `applies` (false for locked lines). With `"preview": false` returns the same plus `applied`, and `skipped` for lines locked or edited after the preview was computed |
+| `GET` | `/dub/models` | none | Dubbing models (background separation) with size, licence, credit and install state |
+| `POST` `DELETE` | `/dub/models/{name}/install`, `/dub/models/{name}` | none | Starts the download (progress on `/tasks`), or removes it. Installs are checksum-verified |
+| `POST` | `/dub/projects/{id}/generate` | `{"language", "scope"?: "stale" \| "all", "line_ids"?}` | The job. Voices lines whose take is missing or out of date (its text, voice, engine or direction changed), fits them to their slots and refreshes the mix. Never downloads a voice model: a missing one fails with `model_missing` and an `install_model` action |
+| `GET` | `/dub/projects/{id}/plan?lang=` | none | Dry run of Generate: `line_ids` to voice, how many takes are reused, and open issues |
+| `GET` `PATCH` | `/dub/projects/{id}/speakers`, `/dub/projects/{id}/speakers/{speaker_id}` | PATCH: `name`, `voice_mode` (`clone` or `library`), `profile_id`, `gain_db` | The cast. `POST .../save-voice` with `{"name"}` keeps a speaker's hidden clone as a library voice |
+| `POST` | `/dub/projects/{id}/export` | `{"format": "mp4" \| "wav" \| "srt" \| "vtt" \| "txt", "language"?, "output_path"?, "overwrite"?, "include_original"?, "original_only"?, "skip_missing"?, "text"?, "speaker_prefix"?}` | `{"export", "job"}`. Text formats are written at once (`job` is null); MP4 and WAV run as a job, so poll `GET /dub/jobs/{job_id}` until it is `done` and read `result.path`. Lines with no take, or a take that no longer matches the text, fail the job with `missing_takes` unless `skip_missing` is set. Without `overwrite` an existing file is never replaced, including one created while the job rendered (409 `exists`, or the job fails with `exists`) |
+| `GET` | `/dub/exports/{export_id}`, `/dub/exports/{export_id}/file` | none | An export record, and its file as a download |
+| `GET` | `/dub/projects/{id}/media/{kind}` | `lang`, `line` for `mix` and `take` | `source`, `proxy`, `thumbnail`, `vocals`, `background`, `mix?lang=` or `take?lang=&line=` (only a line of this project, in one of its target languages), with range requests |
+| `GET` | `/dub/projects/{id}/jobs`, `/dub/jobs/{job_id}` | none | Jobs with `status` (`queued`, `running`, `done`, `failed`, `cancelled`, `interrupted`), `stage`, `progress`, `message`, `error_code` |
+| `POST` | `/dub/jobs/{job_id}/cancel`, `/dub/jobs/{job_id}/resume` | none | The job |
 
 ## Data directory
 

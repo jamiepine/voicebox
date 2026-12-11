@@ -42,7 +42,10 @@ def run_migrations(engine) -> None:
     _migrate_effect_presets(engine, inspector, tables)
     _migrate_generation_versions(engine, inspector, tables)
     _migrate_capture_settings(engine, inspector, tables)
+    _migrate_generation_settings(engine, inspector, tables)
     _migrate_mcp_bindings(engine, inspector, tables)
+    _migrate_captures(engine, inspector, tables)
+    _migrate_dub_speakers(engine, inspector, tables)
     _normalize_storage_paths(engine, tables)
     _migrate_add_indexes(engine, tables)
 
@@ -158,8 +161,13 @@ def _migrate_profiles(engine, inspector, tables: set[str]) -> None:
         _add_column(engine, "profiles", "design_prompt TEXT", "design_prompt")
     if "default_engine" not in columns:
         _add_column(engine, "profiles", "default_engine VARCHAR", "default_engine")
+    if "default_model_size" not in columns:
+        _add_column(engine, "profiles", "default_model_size VARCHAR", "default_model_size")
     if "personality" not in columns:
         _add_column(engine, "profiles", "personality TEXT", "personality")
+    # Dubbing clones are hidden from the Voices list until saved — v0.8.1
+    if "dub_project_id" not in columns:
+        _add_column(engine, "profiles", "dub_project_id VARCHAR", "dub_project_id")
 
 
 def _migrate_generations(engine, inspector, tables: set[str]) -> None:
@@ -185,6 +193,10 @@ def _migrate_generations(engine, inspector, tables: set[str]) -> None:
             "source VARCHAR NOT NULL DEFAULT 'manual'",
             "source",
         )
+    if "generation_seconds" not in columns:
+        _add_column(engine, "generations", "generation_seconds FLOAT", "generation_seconds")
+    if "sample_rate" not in columns:
+        _add_column(engine, "generations", "sample_rate INTEGER", "sample_rate")
 
 
 def _migrate_effect_presets(engine, inspector, tables: set[str]) -> None:
@@ -201,6 +213,18 @@ def _migrate_generation_versions(engine, inspector, tables: set[str]) -> None:
     columns = _get_columns(inspector, "generation_versions")
     if "source_version_id" not in columns:
         _add_column(engine, "generation_versions", "source_version_id VARCHAR", "source_version_id")
+
+
+def _migrate_generation_settings(engine, inspector, tables: set[str]) -> None:
+    if "generation_settings" not in tables:
+        return
+    if "device_preference" not in _get_columns(inspector, "generation_settings"):
+        _add_column(
+            engine,
+            "generation_settings",
+            "device_preference VARCHAR NOT NULL DEFAULT 'auto'",
+            "device_preference",
+        )
 
 
 def _migrate_capture_settings(engine, inspector, tables: set[str]) -> None:
@@ -305,6 +329,17 @@ def _migrate_mcp_bindings(engine, inspector, tables: set[str]) -> None:
             )
 
 
+def _migrate_dub_speakers(engine, inspector, tables: set[str]) -> None:
+    """Per-speaker speaking rates, added after the first dubbing tables."""
+    if "dub_speakers" not in tables:
+        return
+    columns = _get_columns(inspector, "dub_speakers")
+    if "rates" not in columns:
+        _add_column(engine, "dub_speakers", "rates JSON", "rates")
+    if "rate_samples" not in columns:
+        _add_column(engine, "dub_speakers", "rate_samples JSON", "rate_samples")
+
+
 def _supports_drop_column(engine) -> bool:
     """Whether ``ALTER TABLE … DROP COLUMN`` is supported by the dialect +
     runtime. Non-SQLite dialects (Postgres, MySQL) have supported it for
@@ -312,6 +347,14 @@ def _supports_drop_column(engine) -> bool:
     if engine.dialect.name != "sqlite":
         return True
     return tuple(int(p) for p in sqlite3.sqlite_version.split(".")[:3]) >= (3, 35, 0)
+
+
+def _migrate_captures(engine, inspector, tables: set[str]) -> None:
+    if "captures" not in tables:
+        return
+    columns = _get_columns(inspector, "captures")
+    if "transcript_segments" not in columns:
+        _add_column(engine, "captures", "transcript_segments TEXT", "transcript_segments")
 
 
 def _migrate_add_indexes(engine, tables: set[str]) -> None:

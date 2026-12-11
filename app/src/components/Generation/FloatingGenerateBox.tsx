@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMatchRoute } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Dices, Loader2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react';
+import { Dices, ListPlus, Loader2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -16,33 +16,63 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
-import { engineSupportsInstruct } from '@/lib/constants/engines';
-import { getLanguageOptionsForEngine, type LanguageCode } from '@/lib/constants/languages';
-import { useGenerationForm } from '@/lib/hooks/useGenerationForm';
+import { ttsModelName } from '@/lib/constants/engines';
+import {
+  ALL_LANGUAGES,
+  getLanguageOptionsForEngine,
+  type LanguageCode,
+} from '@/lib/constants/languages';
+import { useEngineCapabilities } from '@/lib/hooks/useEngineCapabilities';
+import { type GenerationFormValues, useGenerationForm } from '@/lib/hooks/useGenerationForm';
 import { useProfile, useProfiles } from '@/lib/hooks/useProfiles';
+import { describeCapability, isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useStory } from '@/lib/hooks/useStories';
 import { cn } from '@/lib/utils/cn';
+import {
+  isPresetOnly,
+  languagesFor,
+  performedTags,
+  supportsInstruct,
+  tagsReadAloud,
+} from '@/lib/utils/engineCapabilities';
+import { formatEngineName } from '@/lib/utils/format';
+import { isMacPlatform, matchesShortcut, SHORTCUTS, shortcutHint } from '@/lib/utils/shortcuts';
 import { useGenerationStore } from '@/stores/generationStore';
 import { useStoryStore } from '@/stores/storyStore';
 import { useUIStore } from '@/stores/uiStore';
-import { EngineModelSelector } from './EngineModelSelector';
-import { ParalinguisticInput } from './ParalinguisticInput';
+import { ComposerNotice, PresetVoicePicker, TagMenu, UnsupportedControl } from './ComposerControls';
+import {
+  applyEngineSelection,
+  EngineModelSelector,
+  isProfileCompatibleWithEngine,
+} from './EngineModelSelector';
+import { GenerationQueue, useGenerationQueue } from './GenerationQueue';
+import { PARALINGUISTIC_TAGS, ParalinguisticInput } from './ParalinguisticInput';
+
+const TAG_VOCABULARY = PARALINGUISTIC_TAGS.map((entry) => entry.tag.slice(1, -1));
 
 interface FloatingGenerateBoxProps {
   isPlayerOpen?: boolean;
   showVoiceSelector?: boolean;
 }
 
+const SIZED_ENGINES = new Set<string>(['qwen', 'qwen_custom_voice', 'tada']);
+const QWEN_ENGINES = new Set<string>(['qwen', 'qwen_custom_voice']);
+
 export function FloatingGenerateBox({
   isPlayerOpen = false,
   showVoiceSelector = false,
 }: FloatingGenerateBoxProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const selectedProfileId = useUIStore((state) => state.selectedProfileId);
   const setSelectedProfileId = useUIStore((state) => state.setSelectedProfileId);
   const setSelectedEngine = useUIStore((state) => state.setSelectedEngine);
-  const { data: selectedProfile } = useProfile(selectedProfileId || '');
+  const { data: profileDetail, isError: profileFailed } = useProfile(selectedProfileId || '');
   const { data: profiles } = useProfiles();
+  const selectedProfile =
+    profileDetail ??
+    (profileFailed ? profiles?.find((profile) => profile.id === selectedProfileId) : undefined);
+  const profileLoading = !!selectedProfileId && !selectedProfile && !profileFailed;
   const [isExpanded, setIsExpanded] = useState(false);
   const [isInstructExpanded, setIsInstructExpanded] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
@@ -80,6 +110,14 @@ export function FloatingGenerateBox({
   const hasTrackEditor = isStoriesRoute && currentStory && currentStory.items.length > 0;
 
   const { form, handleSubmit, isPending } = useGenerationForm({
+    defaultValues: {
+      language: (selectedProfile?.language as LanguageCode) || 'en',
+      engine: (selectedProfile?.default_engine ??
+        selectedProfile?.preset_engine ??
+        'qwen') as GenerationFormValues['engine'],
+      modelSize:
+        (selectedProfile?.default_model_size as GenerationFormValues['modelSize']) || '1.7B',
+    },
     onSuccess: async (generationId) => {
       setIsExpanded(false);
       // Defer the story add until TTS completes -- useGenerationProgress handles it
@@ -144,6 +182,35 @@ export function FloatingGenerateBox({
     }
   }, [watchedEngine, setSelectedEngine]);
 
+  // Speech readiness follows the model this box would generate with.
+  const watchedModelSize = form.watch('modelSize');
+  const setSelectedSpeechModel = useUIStore((state) => state.setSelectedSpeechModel);
+  useEffect(() => {
+    setSelectedSpeechModel(ttsModelName(watchedEngine, watchedModelSize));
+  }, [watchedEngine, watchedModelSize, setSelectedSpeechModel]);
+  const speech = useReadiness().get('speech');
+  const speechBlocked = !isCapabilityUsable(speech);
+
+  // Every engine-dependent control below reads from these, so switching the
+  // model updates all of them in the same render.
+  const engineCaps = useEngineCapabilities();
+  const engine = watchedEngine || 'qwen';
+  const caps = engineCaps.get(engine);
+  const engineName = formatEngineName(engine, watchedModelSize);
+  const instructSupported = supportsInstruct(caps, engine);
+  const performed = performedTags(caps, engine, TAG_VOCABULARY);
+  const presetOnly = isPresetOnly(caps);
+  const watchedText = form.watch('text') || '';
+  const readAloud = tagsReadAloud(watchedText, TAG_VOCABULARY, performed);
+  const { activeCount, items: queueItems } = useGenerationQueue();
+
+  function insertTag(tag: string) {
+    const current = form.getValues('text') || '';
+    const spacer = current && !/\s$/.test(current) ? ' ' : '';
+    form.setValue('text', `${current}${spacer}${tag} `, { shouldDirty: true });
+    setIsExpanded(true);
+  }
+
   // Sync generation form language, engine, and effects with selected profile
   type EngineValue =
     | 'qwen'
@@ -154,27 +221,85 @@ export function FloatingGenerateBox({
     | 'kokoro'
     | 'qwen_custom_voice'
     | 'qwen_voice_design'
-    | 'omnivoice';
+    | 'omnivoice'
+    | 'zonos3';
+  const appliedDefaultsKeyRef = useRef('');
+  const appliedPinRef = useRef<{ engine: string; size: string } | null>(null);
   useEffect(() => {
-    if (selectedProfile?.language) {
-      form.setValue('language', selectedProfile.language as LanguageCode);
-    }
-    // Auto-switch engine to match the profile
-    const engine = selectedProfile?.default_engine ?? selectedProfile?.preset_engine;
-    if (engine) {
-      form.setValue('engine', engine as EngineValue);
-    } else if (
-      selectedProfile &&
-      selectedProfile.voice_type !== 'preset' &&
-      selectedProfile.voice_type !== 'designed'
-    ) {
-      // Cloned profile with no default — ensure a compatible (non-preset) engine.
-      // Designed profiles are excluded: they always carry a design engine and
-      // would be broken by a fallback to qwen.
-      const currentEngine = form.getValues('engine');
-      const presetEngines = new Set(['kokoro', 'qwen_custom_voice', 'qwen_voice_design']);
-      if (currentEngine && presetEngines.has(currentEngine)) {
-        form.setValue('engine', 'qwen');
+    const defaultsKey = selectedProfile
+      ? [
+          selectedProfile.id,
+          selectedProfile.language,
+          selectedProfile.default_engine,
+          selectedProfile.preset_engine,
+          selectedProfile.default_model_size,
+          selectedProfile.voice_type,
+        ].join('|')
+      : selectedProfileId
+        ? appliedDefaultsKeyRef.current
+        : '';
+    if (defaultsKey !== appliedDefaultsKeyRef.current) {
+      appliedDefaultsKeyRef.current = defaultsKey;
+      if (selectedProfile?.language) {
+        form.setValue('language', selectedProfile.language as LanguageCode);
+      }
+      const outgoingPin = selectedProfile ? appliedPinRef.current : null;
+      // Auto-switch engine to match the profile
+      const engine = selectedProfile?.default_engine ?? selectedProfile?.preset_engine;
+      const pinnedSize = selectedProfile?.default_model_size;
+      let pinApplied = false;
+      if (engine) {
+        form.setValue('engine', engine as EngineValue);
+        if (pinnedSize && SIZED_ENGINES.has(engine)) {
+          applyEngineSelection(form, `${engine}:${pinnedSize}`);
+          pinApplied = true;
+        }
+      } else if (
+        selectedProfile &&
+        selectedProfile.voice_type !== 'preset' &&
+        selectedProfile.voice_type !== 'designed'
+      ) {
+        // Cloned profile with no default — ensure a compatible (non-preset) engine.
+        // Designed profiles are excluded: they always carry a design engine and
+        // would be broken by a fallback to qwen.
+        const currentEngine = form.getValues('engine');
+        const presetEngines = new Set(['kokoro', 'qwen_custom_voice', 'qwen_voice_design']);
+        if (currentEngine && presetEngines.has(currentEngine)) {
+          form.setValue('engine', 'qwen');
+        }
+      }
+      if (pinApplied && engine && pinnedSize) {
+        appliedPinRef.current = { engine, size: pinnedSize };
+      } else if (outgoingPin) {
+        appliedPinRef.current = null;
+        const activeEngine = form.getValues('engine');
+        if (activeEngine && QWEN_ENGINES.has(activeEngine)) {
+          const sessionSize = useUIStore.getState().selectedModelSize;
+          const currentSize = form.getValues('modelSize');
+          const nextSize =
+            currentSize === '0.6B' && outgoingPin.size !== '0.6B'
+              ? '0.6B'
+              : sessionSize === '0.6B'
+                ? '0.6B'
+                : '1.7B';
+          applyEngineSelection(form, `${activeEngine}:${nextSize}`);
+        } else if (activeEngine === 'tada') {
+          applyEngineSelection(
+            form,
+            (selectedProfile?.language ?? form.getValues('language')) === 'en'
+              ? 'tada:1B'
+              : 'tada:3B',
+          );
+        } else {
+          form.setValue('modelSize', undefined as unknown as GenerationFormValues['modelSize']);
+        }
+      }
+      if (
+        form.getValues('engine') === 'tada' &&
+        form.getValues('modelSize') === '1B' &&
+        form.getValues('language') !== 'en'
+      ) {
+        applyEngineSelection(form, 'tada:3B');
       }
     }
     // Pre-fill effects from profile defaults
@@ -204,7 +329,7 @@ export function FloatingGenerateBox({
     if (selectedProfile && !selectedProfile.personality?.trim()) {
       form.setValue('personality', false);
     }
-  }, [selectedProfile, effectPresets, form]);
+  }, [selectedProfile, selectedProfileId, effectPresets, form]);
 
   // Auto-resize textarea based on content (only when expanded)
   useEffect(() => {
@@ -256,9 +381,86 @@ export function FloatingGenerateBox({
     };
   }, [isExpanded]);
 
+  // The profile list greys out voices the selected model can't use, but the
+  // selection itself survives a model switch -- e.g. a Kokoro preset voice with
+  // TADA picked -- and generating then failed on the server.
+  const profileUnsupported =
+    !!selectedProfile &&
+    !!watchedEngine &&
+    !isProfileCompatibleWithEngine(selectedProfile, watchedEngine);
+
+  const profileVoiceType = selectedProfile?.voice_type || 'cloned';
+  const unsupportedProfileNotice = profileUnsupported
+    ? profileVoiceType === 'preset'
+      ? {
+          text: t('generation.capabilities.presetOtherEngine', {
+            name: selectedProfile?.name,
+            engine: formatEngineName(selectedProfile?.preset_engine ?? undefined),
+          }),
+          capability: undefined,
+        }
+      : profileVoiceType === 'designed'
+        ? {
+            text: t('generation.capabilities.designUnsupported', { engine: engineName }),
+            capability: 'design' as const,
+          }
+        : {
+            text: t('generation.capabilities.cloningUnsupported', { engine: engineName }),
+            capability: 'cloning' as const,
+          }
+    : null;
+
+  const submitLabel = isPending
+    ? t('generation.button.generating')
+    : !selectedProfileId
+      ? t('generation.button.selectFirst')
+      : profileUnsupported
+        ? t('generation.button.unsupportedProfile')
+        : speechBlocked
+          ? (speech && describeCapability(t, i18n.language, speech)) ||
+            t('readiness.status.needsAttention')
+          : activeCount > 0
+            ? t('generation.button.addToQueue', { count: activeCount })
+            : t('generation.button.generate');
+
   async function onSubmit(data: Parameters<typeof handleSubmit>[0]) {
+    if (profileUnsupported || speechBlocked || profileLoading) return;
     await handleSubmit(data, selectedProfileId);
   }
+
+  const submitEnabled =
+    !isPending && !!selectedProfileId && !profileUnsupported && !speechBlocked && !profileLoading;
+  const showGenerateHint = submitEnabled && isExpanded;
+  const generateHint = shortcutHint(SHORTCUTS.generate);
+  const generateKeyShortcut = isMacPlatform() ? 'Meta+Enter' : 'Control+Enter';
+
+  // Mod+Enter generates from any field in the box: script, instruct, or the
+  // tag editor. Fields that already consumed the key (an open tag menu) win.
+  function handleFormKeyDown(event: React.KeyboardEvent<HTMLFormElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (!matchesShortcut(event.nativeEvent, SHORTCUTS.generate)) return;
+    event.preventDefault();
+    if (event.repeat || isPending) return;
+    void form.handleSubmit(onSubmit)();
+  }
+
+  // The command palette asks for the script box to be focused once this screen is up.
+  const composerFocusRequested = useUIStore((state) => state.composerFocusRequested);
+  const setComposerFocusRequested = useUIStore((state) => state.setComposerFocusRequested);
+  useEffect(() => {
+    if (!composerFocusRequested || profiles === undefined) return;
+    // The request is cleared inside the frame, not before it, so the re-render
+    // the store update causes does not cancel the frame. It also waits a frame
+    // for the field, which is disabled until a voice is picked.
+    const frame = requestAnimationFrame(() => {
+      setComposerFocusRequested(false);
+      if (!selectedProfileId) return;
+      containerRef.current
+        ?.querySelector<HTMLElement>('textarea, [contenteditable="true"]')
+        ?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [composerFocusRequested, profiles, selectedProfileId, setComposerFocusRequested]);
 
   return (
     <motion.div
@@ -267,8 +469,8 @@ export function FloatingGenerateBox({
         'fixed',
         isStoriesRoute
           ? // Aligned with StoryContent: sidebar + list width + gap (tab bleeds with -mx-8)
-            'left-[calc(5rem+360px+1.5rem)] right-8'
-          : 'left-[calc(5rem+2rem)] right-8 lg:right-auto lg:w-[calc((100%-5rem-4rem)/2-1rem)]',
+            'left-[calc(var(--sidebar-width,5rem)+360px+1.5rem)] right-8'
+          : 'left-[calc(var(--sidebar-width,5rem)+2rem)] right-8 lg:right-auto lg:w-[calc((100%-var(--sidebar-width,5rem)-4rem)/2-1rem)]',
       )}
       style={{
         // On stories route: offset by track editor height when visible
@@ -280,12 +482,17 @@ export function FloatingGenerateBox({
             : '1.5rem',
       }}
     >
+      {queueItems.length > 0 && (
+        <div className="flex justify-end mb-2 pr-4">
+          <GenerationQueue />
+        </div>
+      )}
       <motion.div
         className="bg-background/30 backdrop-blur-2xl border border-accent/20 rounded-[2rem] shadow-2xl hover:bg-background/40 hover:border-accent/20 transition-all duration-300 p-3"
         transition={{ duration: 0.6, ease: 'easeInOut' }}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form.handleSubmit(onSubmit)} onKeyDown={handleFormKeyDown}>
             <div className="flex gap-2">
               <motion.div className="flex-1" transition={{ duration: 0.3, ease: 'easeOut' }}>
                 <FormField
@@ -301,7 +508,7 @@ export function FloatingGenerateBox({
                           transition={{ duration: 0.15, ease: 'easeOut' }}
                           style={{ overflow: 'hidden' }}
                         >
-                          {form.watch('engine') === 'chatterbox_turbo' ? (
+                          {performed.size > 0 ? (
                             <ParalinguisticInput
                               value={field.value}
                               onChange={field.onChange}
@@ -445,9 +652,48 @@ export function FloatingGenerateBox({
                   )}
                 </AnimatePresence>
 
-                {/* Instruct toggle — only for engines that honor the kwarg (see INSTRUCT_ENGINES) */}
+                {/* Paralinguistic tags — greyed per tag when this engine would read them aloud */}
                 <AnimatePresence>
-                  {isExpanded && engineSupportsInstruct(form.watch('engine')) && (
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <TagMenu
+                        engineName={engineName}
+                        vocabulary={PARALINGUISTIC_TAGS}
+                        performed={performed}
+                        onInsert={insertTag}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Instruct — disabled with the reason on engines that would drop it */}
+                <AnimatePresence>
+                  {isExpanded && !instructSupported && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <UnsupportedControl
+                        icon={SlidersHorizontal}
+                        label={t('generation.instruct.tooltip')}
+                        reason={t(
+                          engine === 'qwen'
+                            ? 'generation.capabilities.instructUnsupportedQwenBase'
+                            : 'generation.capabilities.instructUnsupported',
+                          { engine: engineName },
+                        )}
+                        capability="instruct"
+                      />
+                    </motion.div>
+                  )}
+                  {isExpanded && instructSupported && (
                     <motion.div
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -486,29 +732,39 @@ export function FloatingGenerateBox({
                 <div className="group relative">
                   <Button
                     type="submit"
-                    disabled={isPending || !selectedProfileId}
-                    className="h-10 w-10 rounded-full bg-accent hover:bg-accent/90 hover:scale-105 text-accent-foreground shadow-lg hover:shadow-accent/50 transition-all duration-200"
-                    size="icon"
-                    aria-label={
-                      isPending
-                        ? t('generation.button.generating')
-                        : !selectedProfileId
-                          ? t('generation.button.selectFirst')
-                          : t('generation.button.generate')
+                    disabled={
+                      isPending ||
+                      !selectedProfileId ||
+                      profileUnsupported ||
+                      speechBlocked ||
+                      profileLoading
                     }
+                    className={cn(
+                      'h-10 rounded-full bg-accent hover:bg-accent/90 hover:scale-105 text-accent-foreground shadow-lg hover:shadow-accent/50 transition-all duration-200',
+                      showGenerateHint ? 'gap-2 px-3.5' : 'w-10',
+                    )}
+                    size={showGenerateHint ? 'default' : 'icon'}
+                    aria-label={submitLabel}
+                    aria-keyshortcuts={generateKeyShortcut}
                   >
                     {isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : activeCount > 0 ? (
+                      <ListPlus className="h-4 w-4" />
                     ) : (
                       <Sparkles className="h-4 w-4" />
                     )}
+                    {showGenerateHint && (
+                      <span className="text-[11px] font-medium opacity-80" aria-hidden>
+                        {generateHint}
+                      </span>
+                    )}
                   </Button>
-                  <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
-                    {isPending
-                      ? t('generation.button.generating')
-                      : !selectedProfileId
-                        ? t('generation.button.selectFirst')
-                        : t('generation.button.generate')}
+                  <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-xs text-center rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
+                    {submitLabel}
+                    {submitEnabled && (
+                      <span className="ml-2 text-muted-foreground">{generateHint}</span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -516,7 +772,7 @@ export function FloatingGenerateBox({
 
             {/* Additive instruct textarea — shown below main text when toggle is on and engine supports it */}
             <AnimatePresence>
-              {isInstructExpanded && engineSupportsInstruct(form.watch('engine')) && (
+              {isInstructExpanded && instructSupported && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
@@ -550,6 +806,21 @@ export function FloatingGenerateBox({
               )}
             </AnimatePresence>
 
+            {unsupportedProfileNotice && (
+              <ComposerNotice capability={unsupportedProfileNotice.capability}>
+                {unsupportedProfileNotice.text}
+              </ComposerNotice>
+            )}
+            {readAloud.length > 0 && (
+              <ComposerNotice capability="tags">
+                {t('generation.capabilities.tagsReadAloud', {
+                  count: readAloud.length,
+                  tags: readAloud.map((tag) => `[${tag}]`).join(' '),
+                  engine: engineName,
+                })}
+              </ComposerNotice>
+            )}
+
             <AnimatePresence>
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
@@ -558,8 +829,13 @@ export function FloatingGenerateBox({
                 transition={{ duration: 0.3, ease: 'easeOut' }}
                 className=" mt-3"
               >
+                {presetOnly && (
+                  <div className="mb-2">
+                    <PresetVoicePicker engine={engine} engineName={engineName} />
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
-                  {showVoiceSelector && (
+                  {showVoiceSelector && !presetOnly && (
                     <div className="flex-1">
                       <Select
                         value={selectedProfileId || ''}
@@ -579,14 +855,16 @@ export function FloatingGenerateBox({
                     </div>
                   )}
 
-
                   <FormField
                     control={form.control}
                     name="language"
                     render={({ field }) => {
-                      const engineLangs = getLanguageOptionsForEngine(
-                        form.watch('engine') || 'qwen',
-                      );
+                      const serverLangs = languagesFor(caps, watchedModelSize);
+                      const engineLangs = serverLangs
+                        ? serverLangs
+                            .filter((code): code is LanguageCode => code in ALL_LANGUAGES)
+                            .map((code) => ({ value: code, label: ALL_LANGUAGES[code] }))
+                        : getLanguageOptionsForEngine(engine);
                       return (
                         <FormItem className="flex-1 space-y-0">
                           <Select onValueChange={field.onChange} value={field.value}>
@@ -610,7 +888,15 @@ export function FloatingGenerateBox({
                   />
 
                   <FormItem className="flex-1 space-y-0">
-                    <EngineModelSelector form={form} compact />
+                    <EngineModelSelector
+                      form={form}
+                      compact
+                      selectedProfile={selectedProfile}
+                      suspendAutoSize={profileLoading}
+                      onManualSelect={() => {
+                        appliedPinRef.current = null;
+                      }}
+                    />
                   </FormItem>
 
                   <FormItem className="flex-1 space-y-0">

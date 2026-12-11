@@ -237,6 +237,8 @@ elif engine == "your_engine":
     backend = YourBackend()
 ```
 
+**Experimental engines.** An engine still under evaluation goes in `EXPERIMENTAL_TTS_ENGINES` instead of `TTS_ENGINES`, and its `ModelConfig` in `_get_experimental_tts_configs()`. It then stays out of the engine list, `/models/status`, `/engines` and the OpenAI model list, and the factory refuses to build it, unless the server starts with `VOICEBOX_EXPERIMENTAL_ENGINES` naming it (comma-separated, read per call; the desktop sidecar inherits it from the launcher's environment). In the app, add the engine to `EXPERIMENTAL_ENGINES` in `EngineModelSelector.tsx` so its option only appears while the server lists its model. ZONOS3-Mini (`VOICEBOX_EXPERIMENTAL_ENGINES=zonos3`) is the first one.
+
 ### 1.4 Update Request Models
 
 In `backend/models.py`:
@@ -329,8 +331,9 @@ some-model-package>=1.0.0
 
 **Pinned dependency conflicts (`--no-deps`)** — If the model package pins old versions of torch/numpy/transformers, install with `--no-deps` and list sub-dependencies manually. This is the pattern used for `chatterbox-tts`:
 ```bash
-# In justfile / CI setup:
-pip install --no-deps chatterbox-tts
+# In backend/requirements-nodeps.txt (installed with --no-deps by the
+# justfile, Dockerfile and every release.yml build job):
+chatterbox-tts
 
 # In requirements.txt — list each actual sub-dependency:
 conformer>=0.3.2
@@ -382,9 +385,7 @@ Dependencies must be added in multiple places:
 | File | What to add |
 |------|------------|
 | `backend/requirements.txt` | Package and version constraint |
-| `justfile` | `--no-deps` install line if needed (in `setup-python` and `setup-python-release` targets) |
-| `.github/workflows/release.yml` | Same `--no-deps` line in CI build steps |
-| `Dockerfile` | Same install commands for Docker builds |
+| `backend/requirements-nodeps.txt` | The package, if it must install `--no-deps` (the justfile, Dockerfile and release.yml all read this file) |
 
 ## Phase 5: PyInstaller Bundling (`build_binary.py`)
 

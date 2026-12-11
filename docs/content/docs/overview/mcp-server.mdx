@@ -28,9 +28,8 @@ coming out of your machine.
 ### Claude Code
 
 ```
-claude mcp add voicebox \
-  --transport http \
-  --url http://127.0.0.1:17493/mcp \
+claude mcp add --transport http voicebox \
+  http://127.0.0.1:17493/mcp \
   --header "X-Voicebox-Client-Id: claude-code"
 ```
 
@@ -109,6 +108,17 @@ for the shim to connect.
 | `voicebox_transcribe` | Whisper transcription of base64 audio or an absolute local path. |
 | `voicebox_list_captures` | Recent captures with transcripts, paginated. |
 | `voicebox_list_profiles` | Available voice profiles (cloned + preset). |
+| `voicebox_list_voices` | Every usable voice: saved profiles plus built-in preset voices. |
+| `voicebox_list_languages` | Languages, the TTS engines that speak each, and the transcription languages. |
+| `voicebox_health` | Version, device and per-capability readiness (TTS, STT, LLM). |
+| `voicebox_capabilities` | The capability document from `GET /.well-known/voicebox`. |
+| `voicebox_describe_voice` | Preview the attributes Voicebox reads from a voice description. Saves nothing. |
+| `voicebox_design_voice` | Create a voice from a text description. |
+| `voicebox_clone_voice` | Create a voice from a reference clip. |
+
+The server also exposes one resource, `history://recent`: the last 20
+generations, newest first, as JSON (`id`, `profile_name`, `text`,
+`language`, `engine`, `duration`, `status`, `error`, `created_at`).
 
 ### `voicebox_speak`
 
@@ -146,10 +156,13 @@ voicebox_transcribe({
   audio_path?: "/absolute/path/to/file.wav",
   language?: "en",
   model?: "turbo",              // base | small | medium | large | turbo
+  format?: "text",              // text | json | srt | vtt
 })
 ```
 
-Returns `{ text, duration, language, model }`. 200 MB ceiling on either path.
+Returns `{ text, duration, language, model }`. `format: "json"` adds timed
+`segments` (`id`, `start`, `end`, `text`); `srt` and `vtt` add the subtitle
+file as `subtitles`. 200 MB ceiling on either path.
 
 ### `voicebox_list_captures`
 
@@ -159,6 +172,87 @@ clamped to `1..=200`.
 ### `voicebox_list_profiles`
 
 No args → `{ profiles: [{ id, name, voice_type, language, has_personality }] }`.
+
+### `voicebox_list_voices`
+
+`{ engine?: "kokoro", kind?: "cloned" | "designed" | "preset" }` →
+`{ voices: [...], total }`. Each voice has the same fields as
+[`GET /v1/audio/voices`](#voices): `id`, `name`, `language`, `engine`,
+`kind` and `source`. Every `id` works as `voice` in `POST /v1/audio/speech`;
+saved profiles (`source: "profile"`) also work as `profile` in
+`voicebox_speak`. Built-in entries (`source: "engine"`) don't: save one as a
+preset profile in Voicebox first to speak it over MCP.
+
+### `voicebox_list_languages`
+
+No args → `{ languages: [{ code, name, engines }], profile_languages, transcription_languages }`.
+`profile_languages` are the codes `voicebox_design_voice` and
+`voicebox_clone_voice` accept.
+
+### `voicebox_health`
+
+No args. Returns `status`, `version`, `device` (`backend`, `variant`,
+`gpu_available`, `gpu_type`, `gpu_warning`), and `capabilities` with one
+entry each for `tts`, `stt` and `llm`:
+
+```json
+{ "ready": true, "downloaded": ["kokoro"], "loaded": ["kokoro"], "downloading": [], "unavailable": {}, "hint": null }
+```
+
+`hint` says what to download when `ready` is false. `voices` reports the
+number of saved profiles and `default_voice`, the voice `voicebox_speak`
+uses for this client when `profile` is omitted.
+
+### `voicebox_capabilities`
+
+No args → the same document as [`GET /.well-known/voicebox`](#capability-discovery).
+
+### `voicebox_describe_voice`
+
+```ts
+voicebox_describe_voice({ description: "A warm, gravelly older man with a slow Scottish lilt." })
+```
+
+Returns `{ description, attributes: { gender, age, pitch, pace, accent, tone }, tips, engine, saved: false }`.
+`tips` suggests what to add when the description leaves out who is
+speaking, their age or a quality of the voice. The design engine reads the
+whole description; the attributes are a preview.
+
+### `voicebox_design_voice`
+
+```ts
+voicebox_design_voice({ name: "Narrator", description: "A calm, deep middle-aged woman.", language?: "en" })
+```
+
+Saves a designed voice profile and returns `{ id, name, language, engine, kind, attributes, tips }`.
+Speaking with it needs the Qwen VoiceDesign model downloaded.
+
+### `voicebox_clone_voice`
+
+```ts
+voicebox_clone_voice({
+  name: "Sam",
+  audio_base64?: "<base64>",           // exactly one of these two
+  audio_path?: "/absolute/clip.wav",   // loopback callers only
+  ref_text?: "What the clip says.",    // omitted: Whisper transcribes the clip
+  language?: "en",
+})
+```
+
+Saves a cloned voice profile from a 2 to 30 second clip (50 MB cap) and
+returns `{ id, name, language, engine, kind, sample_id, reference_text, reference_text_transcribed }`.
+If the clip is rejected, no profile is left behind.
+
+### Tool errors
+
+The original four tools report errors as plain text. The tools added in
+0.8.0 return the same `{"error": {"message", "type", "param", "code"}}` JSON
+as the [OpenAI-compatible routes](#errors), so an agent can branch on `code`:
+`name_taken`, `invalid_name`, `unsupported_language`,
+`invalid_description`, `invalid_audio_input`, `audio_path_not_allowed`,
+`file_not_found`, `file_too_large`, `invalid_audio`, `invalid_ref_text`,
+`model_not_downloaded`, `transcription_failed`, `sample_save_failed` and
+`engine_not_found`.
 
 ## Voice resolution
 
@@ -232,10 +326,11 @@ Body fields match the MCP tool: `text`, optional `profile`, `engine`,
 
 ## OpenAI-compatible API
 
-Voicebox also answers OpenAI's text-to-speech API at `POST /v1/audio/speech`
-and `GET /v1/models`, so anything already built against OpenAI TTS (the
+Voicebox also answers OpenAI's audio API under `/v1`: `POST /v1/audio/speech`,
+`POST /v1/audio/transcriptions`, `GET /v1/audio/voices` and `GET /v1/models`.
+Anything already built against OpenAI TTS or Whisper (the
 official `openai` SDKs, Open WebUI, Home Assistant, SillyTavern, shell
-scripts) becomes a local, offline TTS by changing only the base URL. Voicebox
+scripts) runs locally and offline by changing only the base URL. Voicebox
 has no API keys: pass any non-empty string, the `Authorization` header is
 ignored.
 
@@ -264,7 +359,7 @@ How the OpenAI fields map onto Voicebox:
 
 | Field | Meaning in Voicebox |
 | --- | --- |
-| `voice` | A voice profile, by name (case-insensitive) or id. Omit it and the [voice resolution](#voice-resolution) chain applies: the `X-Voicebox-Client-Id` binding, then the default playback voice. There are no built-in `alloy`/`nova` voices — create a profile (a Kokoro preset profile named "Alloy" works fine). |
+| `voice` | A voice profile, by name (case-insensitive) or id, or a built-in preset voice as `<engine>:<voice_id>` (for example `kokoro:af_heart`). `GET /v1/audio/voices` lists every accepted id. Omit it and the [voice resolution](#voice-resolution) chain applies: the `X-Voicebox-Client-Id` binding, then the default playback voice. OpenAI's own voice names (`alloy`, `nova`...) are not mapped; an unknown voice is an error, never a silent fallback. |
 | `model` | A TTS engine (`qwen`, `qwen_custom_voice`, `luxtts`, `chatterbox`, `chatterbox_turbo`, `tada`, `kokoro`) or a model variant such as `qwen-tts-0.6B`. OpenAI's own ids `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` are accepted as aliases for "the engine configured on the profile", so unchanged client code works. `GET /v1/models` lists every accepted id. The model must already be downloaded (Voicebox → Models). |
 | `input` | The text to speak, up to 10,000 characters, in the profile's language. Long text is chunked at sentence boundaries like the rest of Voicebox. |
 | `response_format` | `wav` (default), `mp3`, `flac`, `opus`, `pcm` (raw 16-bit little-endian mono at 24 kHz, as OpenAI defines it; engines running at another rate are resampled) and `aac` (requires `ffmpeg` on the server's PATH). |
@@ -275,14 +370,83 @@ The profile's effects chain is applied and the output is loudness-normalized,
 exactly as in the app. The response is the finished audio in one body (no
 chunked streaming yet); nothing is written to generation history.
 
-Errors use OpenAI's `{"error": {"message", "type", "param", "code"}}` body,
-so SDK exceptions carry the reason: `voice_not_found`, `voice_required`,
-`model_not_found`, `model_not_downloaded`, `engine_not_compatible`,
-`unsupported_format`. Validation problems come back as `400`, not FastAPI's
-`422`.
+### Voices
+
+`GET /v1/audio/voices` returns `{"object": "list", "data": [...]}`: saved
+voice profiles first (newest first), then every built-in preset voice. Each
+entry has `id`, `name`, `language`, `engine` (the engine a request with
+`model: "tts-1"` uses), `kind` (`cloned`, `designed` or `preset`) and
+`source` (`profile` or `engine`). Every `id` is a valid `voice` for
+`POST /v1/audio/speech`.
+
+```python
+voices = client.get("/audio/voices", cast_to=object)["data"]
+```
+
+### Transcriptions
+
+`POST /v1/audio/transcriptions` follows OpenAI's multipart contract and
+runs on the local Whisper:
+
+```python
+with open("note.m4a", "rb") as f:
+    result = client.audio.transcriptions.create(model="whisper-1", file=f)
+print(result.text)
+```
+
+```bash
+curl http://127.0.0.1:17493/v1/audio/transcriptions \
+  -F file=@note.m4a -F model=whisper-1 -F response_format=srt
+```
+
+| Field | Meaning in Voicebox |
+| --- | --- |
+| `file` | The audio: `wav`, `mp3`, `m4a`, `ogg`, `flac`, `aac`, `webm`, `opus`, `mp4`, `mpeg` or `mpga`, up to 200 MB. |
+| `model` | `whisper-1`, `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` use the Whisper size set in Voicebox. `base`, `small`, `medium`, `large` and `turbo` (or `whisper-<size>`) pick one. The model must already be downloaded. |
+| `language` | Optional ISO-639-1 code (`en`, `de`...). Omit it and Whisper detects the language. |
+| `response_format` | `json` (default, `{"text"}`), `text`, `srt`, `vtt` or `verbose_json`. Voicebox's Whisper returns text without timestamps, so `srt`, `vtt` and `verbose_json` carry one cue or segment that spans the whole clip. |
+| `prompt`, `temperature`, `timestamp_granularities[]` | Accepted and ignored. |
+
+### Capability discovery
+
+`GET /.well-known/voicebox` returns one JSON document that describes this
+server, so an agent can configure itself without probing routes:
+
+```json
+{
+  "schema_version": 1,
+  "name": "Voicebox",
+  "version": "0.8.0",
+  "base_url": "http://127.0.0.1:17493",
+  "auth": { "mode": "none", "description": "..." },
+  "openai": { "base_url": "http://127.0.0.1:17493/v1", "endpoints": [...], "error_format": "openai" },
+  "mcp": { "url": "http://127.0.0.1:17493/mcp", "transport": "streamable-http", "stdio_shim": "voicebox-mcp", "client_id_header": "X-Voicebox-Client-Id" },
+  "speech": { "models": [...], "response_formats": ["pcm", "wav", "mp3", ...], "voice_id_formats": [...] },
+  "transcription": { "models": [...], "response_formats": ["json", "text", "srt", "vtt", "verbose_json"], "input_formats": [...], "timestamps": false }
+}
+```
+
+`response_formats` lists only what this server can produce: `aac` appears
+only when `ffmpeg` is on the PATH.
+
+### Errors
+
+Every response under `/v1`, including unknown paths, wrong methods,
+malformed bodies and unexpected server errors, uses OpenAI's
+`{"error": {"message", "type", "param", "code"}}` body, so SDK exceptions
+carry the reason. Messages name the valid choices: an unknown model lists
+every model id, an unknown voice lists the saved voices, and an unknown path
+lists the `/v1` endpoints. Codes include `voice_not_found`,
+`voice_required`, `model_not_found`, `model_not_downloaded`,
+`engine_not_compatible`, `unsupported_format`, `missing_file`,
+`missing_model`, `unsupported_file`, `unsupported_language`,
+`invalid_audio`, `empty_file`, `file_too_large`, `unknown_url`,
+`method_not_allowed`, `forbidden_host` and `forbidden_origin`.
+Validation problems come back as `400`, not FastAPI's `422`. Routes outside
+`/v1` keep FastAPI's `{"detail": ...}` body.
 
 <Callout type="warn">
-  The endpoint shares the rest of the API's trust boundary: no auth,
+  These endpoints share the rest of the API's trust boundary: no auth,
   localhost by default. If you expose Voicebox on a network for a tool like
   Open WebUI, see [Remote Mode](/overview/remote-mode) and keep it behind a
   firewall or VPN.

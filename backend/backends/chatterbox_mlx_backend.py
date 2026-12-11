@@ -74,6 +74,9 @@ class ChatterboxMLXTTSBackend:
 
     def _load_model_sync(self):
         """Synchronous model loading."""
+        from ..services.accelerator import apply_mlx_device
+
+        apply_mlx_device()
         is_cached = self._is_model_cached()
 
         with model_load_progress("chatterbox-tts", is_cached):

@@ -25,6 +25,7 @@ from .base import (
 )
 from ..utils.cache import get_cache_key, get_cached_voice_prompt, cache_voice_prompt
 from ..utils.audio import load_audio
+from ..utils.transcript import TimedTranscript, normalize_segments, whisper_language
 
 
 class PyTorchTTSBackend:
@@ -95,6 +96,8 @@ class PyTorchTTSBackend:
         """Synchronous model loading."""
         model_name = f"qwen-tts-{model_size}"
         is_cached = self._is_model_cached(model_size)
+        # Re-resolve per load: the GPU self-test or device preference may have changed.
+        self.device = self._get_device()
 
         with model_load_progress(model_name, is_cached):
             from qwen_tts import Qwen3TTSModel
@@ -293,6 +296,8 @@ class PyTorchSTTBackend:
         """Synchronous model loading."""
         progress_model_name = f"whisper-{model_size}"
         is_cached = self._is_model_cached(model_size)
+        # Re-resolve per load: the GPU self-test or device preference may have changed.
+        self.device = self._get_device()
 
         with model_load_progress(progress_model_name, is_cached):
             from transformers import WhisperProcessor, WhisperForConditionalGeneration
@@ -319,6 +324,65 @@ class PyTorchSTTBackend:
 
             logger.info("Whisper model unloaded")
 
+    def _prepare_inputs(self, audio_path: str, language: Optional[str]):
+        """Load audio and build Whisper's features and generate() kwargs.
+
+        Returns ``(input_features, generate_kwargs, duration_seconds, is_long_form)``.
+        """
+        audio, _sr = load_audio(audio_path, sample_rate=WHISPER_SAMPLE_RATE)
+
+        # Inference runs with the process's default HF_HUB_OFFLINE
+        # state — forcing offline here (issue #462) broke online users
+        # whose `get_decoder_prompt_ids` / tokenizer calls issue
+        # legitimate metadata lookups.
+        # Process audio.
+        # truncation=False + padding="longest" + return_attention_mask=True
+        # are required for long-form transcription. Without them the
+        # feature extractor silently truncates to 30s (Whisper's native
+        # window) and audio past that point is dropped.
+        #
+        # Only use them for audio longer than one 30s window. For shorter
+        # clips the default pad-to-30s path is needed: with
+        # padding="longest" the encoder rejects the shorter mel input
+        # ("expects the mel input features to be of length 3000") when
+        # generate() runs language detection, i.e. whenever no language
+        # is forced.
+        is_long_form = len(audio) > WHISPER_WINDOW_SAMPLES
+        processor_kwargs = (
+            {"truncation": False, "padding": "longest", "return_attention_mask": True}
+            if is_long_form
+            else {}
+        )
+        inputs = self.processor(
+            audio,
+            sampling_rate=WHISPER_SAMPLE_RATE,
+            return_tensors="pt",
+            **processor_kwargs,
+        )
+        inputs = inputs.to(self.device)
+
+        # Generate transcription.
+        # If language is provided, force it; otherwise let Whisper
+        # auto-detect. Pass language/task directly to generate() instead
+        # of building forced_decoder_ids — get_decoder_prompt_ids defaults
+        # to no_timestamps=True, which injects <|notimestamps|> and
+        # disables the timestamp tokens that return_timestamps=True (and
+        # therefore long-form decoding) depend on.
+        generate_kwargs = {}
+        language = whisper_language(language)
+        if language:
+            generate_kwargs["language"] = language
+            generate_kwargs["task"] = "transcribe"
+        if is_long_form:
+            generate_kwargs["attention_mask"] = inputs["attention_mask"]
+            generate_kwargs["return_timestamps"] = True
+            # Feeding the previous window's text back in makes Whisper loop on the
+            # short, silence-padded final window of long audio. Only long-form
+            # generation reads it; short-form warns that it is ignored.
+            generate_kwargs["condition_on_prev_tokens"] = False
+
+        return inputs["input_features"], generate_kwargs, len(audio) / WHISPER_SAMPLE_RATE, is_long_form
+
     async def transcribe(
         self,
         audio_path: str,
@@ -340,59 +404,10 @@ class PyTorchSTTBackend:
 
         def _transcribe_sync():
             """Run synchronous transcription in thread pool."""
-            # Load audio
-            audio, _sr = load_audio(audio_path, sample_rate=WHISPER_SAMPLE_RATE)
-
-            # Inference runs with the process's default HF_HUB_OFFLINE
-            # state — forcing offline here (issue #462) broke online users
-            # whose `get_decoder_prompt_ids` / tokenizer calls issue
-            # legitimate metadata lookups.
-            # Process audio.
-            # truncation=False + padding="longest" + return_attention_mask=True
-            # are required for long-form transcription. Without them the
-            # feature extractor silently truncates to 30s (Whisper's native
-            # window) and audio past that point is dropped.
-            #
-            # Only use them for audio longer than one 30s window. For shorter
-            # clips the default pad-to-30s path is needed: with
-            # padding="longest" the encoder rejects the shorter mel input
-            # ("expects the mel input features to be of length 3000") when
-            # generate() runs language detection, i.e. whenever no language
-            # is forced.
-            is_long_form = len(audio) > WHISPER_WINDOW_SAMPLES
-            processor_kwargs = (
-                {"truncation": False, "padding": "longest", "return_attention_mask": True}
-                if is_long_form
-                else {}
-            )
-            inputs = self.processor(
-                audio,
-                sampling_rate=WHISPER_SAMPLE_RATE,
-                return_tensors="pt",
-                **processor_kwargs,
-            )
-            inputs = inputs.to(self.device)
-
-            # Generate transcription.
-            # If language is provided, force it; otherwise let Whisper
-            # auto-detect. Pass language/task directly to generate() instead
-            # of building forced_decoder_ids — get_decoder_prompt_ids defaults
-            # to no_timestamps=True, which injects <|notimestamps|> and
-            # disables the timestamp tokens that return_timestamps=True (and
-            # therefore long-form decoding) depend on.
-            generate_kwargs = {}
-            if language:
-                generate_kwargs["language"] = language
-                generate_kwargs["task"] = "transcribe"
-            if is_long_form:
-                generate_kwargs["attention_mask"] = inputs["attention_mask"]
-                generate_kwargs["return_timestamps"] = True
+            input_features, generate_kwargs, _duration, _long = self._prepare_inputs(audio_path, language)
 
             with torch.no_grad():
-                predicted_ids = self.model.generate(
-                    inputs["input_features"],
-                    **generate_kwargs,
-                )
+                predicted_ids = self.model.generate(input_features, **generate_kwargs)
 
             # Decode
             transcription = self.processor.batch_decode(
@@ -404,3 +419,139 @@ class PyTorchSTTBackend:
 
         # Run blocking transcription in thread pool
         return await asyncio.to_thread(_transcribe_sync)
+
+    async def transcribe_timed(
+        self,
+        audio_path: str,
+        language: Optional[str] = None,
+        model_size: Optional[str] = None,
+        word_timestamps: bool = False,
+    ) -> TimedTranscript:
+        """Transcribe with segment times, and word times when ``word_timestamps`` is set.
+
+        Segment times come from Whisper's timestamp tokens. Word times come from
+        cross-attention alignment (``return_token_timestamps``), which needs the
+        checkpoint's ``alignment_heads``; every OpenAI Whisper repo ships them.
+        """
+        await self.load_model_async(model_size)
+
+        def _transcribe_sync() -> TimedTranscript:
+            input_features, generate_kwargs, duration, _is_long_form = self._prepare_inputs(audio_path, language)
+            generate_kwargs["return_timestamps"] = True
+            generate_kwargs["return_segments"] = True
+            want_words = word_timestamps and getattr(self.model.generation_config, "alignment_heads", None) is not None
+            if word_timestamps and not want_words:
+                logger.warning("Whisper %s has no alignment heads; returning segment times only", self.model_size)
+            if want_words:
+                generate_kwargs["return_token_timestamps"] = True
+
+            with torch.no_grad():
+                output = self.model.generate(input_features, **generate_kwargs)
+
+            tokenizer = self.processor.tokenizer
+            sequences = output["sequences"]
+            text = self.processor.batch_decode(sequences, skip_special_tokens=True)[0].strip()
+            segments = output["segments"][0]
+            detected = language
+            if not detected:
+                # Each segment keeps the window's full decode, prompt included, so the
+                # <|xx|> token Whisper picked during language detection is in there.
+                prompts = [seg.get("result") for seg in segments[:1]] + [sequences[0]]
+                for prompt in prompts:
+                    if isinstance(prompt, torch.Tensor):
+                        detected = _language_from_tokens(tokenizer, prompt.tolist())
+                        if detected:
+                            break
+            if not detected:
+                # Long-form segments drop the prompt, so ask the model directly
+                # (one encoder pass over the first window).
+                try:
+                    with torch.no_grad():
+                        lang_ids = self.model.detect_language(input_features[:, :, :3000])
+                    detected = _language_from_tokens(tokenizer, [int(lang_ids.flatten()[0])])
+                except Exception as exc:
+                    logger.debug("Whisper language detection failed: %s", exc)
+            language_name = _whisper_language_name(whisper_language(detected)) if detected else None
+
+            raw_segments = []
+            for segment in segments:
+                tokens = [int(t) for t in segment["tokens"].tolist()]
+                text_tokens = [t for t in tokens if t < tokenizer.eos_token_id]
+                raw = {
+                    "start": float(segment["start"]),
+                    "end": float(segment["end"]),
+                    "text": tokenizer.decode(text_tokens, skip_special_tokens=True),
+                }
+                if want_words and segment.get("token_timestamps") is not None:
+                    raw["words"] = _words_from_tokens(
+                        tokenizer,
+                        tokens,
+                        [float(t) for t in segment["token_timestamps"].tolist()],
+                        float(segment["end"]),
+                        language_name,
+                    )
+                raw_segments.append(raw)
+
+            if not raw_segments and text:
+                raw_segments = [{"start": 0.0, "end": duration, "text": text}]
+
+            return TimedTranscript(
+                text=text,
+                segments=normalize_segments(raw_segments, duration),
+                language=detected,
+                duration=round(duration, 3),
+            )
+
+        return await asyncio.to_thread(_transcribe_sync)
+
+
+def _whisper_language_name(code: str) -> Optional[str]:
+    try:
+        from transformers.models.whisper.tokenization_whisper import LANGUAGES
+    except ImportError:
+        return None
+    return LANGUAGES.get(code)
+
+
+def _language_from_tokens(tokenizer, token_ids: List[int]) -> Optional[str]:
+    """The ``<|xx|>`` language token Whisper wrote in its prompt, as an ISO code."""
+    for token in tokenizer.convert_ids_to_tokens(token_ids[:4]):
+        if token and token.startswith("<|") and token.endswith("|>"):
+            code = token[2:-2]
+            if _whisper_language_name(code):
+                return code
+    return None
+
+
+def _words_from_tokens(
+    tokenizer,
+    tokens: List[int],
+    token_times: List[float],
+    segment_end: float,
+    language_name: Optional[str],
+) -> List[dict]:
+    """Group a segment's tokens into words and time each word.
+
+    ``token_times[i]`` is when token ``i`` starts; a word ends where the token
+    after its last one starts (the segment end for the final word). Grouping
+    uses transformers' own word splitter, which splits CJK and Thai on unicode
+    boundaries and everything else on spaces, and attaches punctuation.
+    """
+    from transformers.models.whisper.tokenization_whisper import _combine_tokens_into_words
+
+    text_positions = [i for i, t in enumerate(tokens) if t < tokenizer.eos_token_id]
+    if not text_positions:
+        return []
+    text_tokens = [tokens[i] for i in text_positions]
+    words, _word_tokens, token_indices = _combine_tokens_into_words(tokenizer, text_tokens, language_name)
+
+    timed = []
+    for word, indices in zip(words, token_indices, strict=False):
+        if not word.strip() or not indices:
+            continue
+        first = text_positions[indices[0]]
+        last = text_positions[indices[-1]]
+        start = token_times[first] if first < len(token_times) else segment_end
+        end = token_times[last + 1] if last + 1 < len(token_times) else segment_end
+        timed.append({"word": word, "start": start, "end": max(end, start)})
+    return timed

@@ -9,15 +9,16 @@ binary bundled with the desktop app.
 from __future__ import annotations
 
 import logging
-from contextlib import AsyncExitStack, asynccontextmanager
 from collections.abc import Callable
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
 from fastmcp import FastMCP
 
+from .agent_tools import register_agent_tools
 from .context import ClientIdMiddleware
+from .dub_tools import register_dub_tools
 from .tools import register_tools
-
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +30,19 @@ def build_mcp_server() -> FastMCP:
         instructions=(
             "Voicebox is a local voice I/O layer. Use `voicebox_speak` to "
             "play text in a voice profile, `voicebox_transcribe` for "
-            "audio→text, and the `list_*` tools to discover profiles and "
-            "captures."
+            "audio→text, and the `list_*` tools to discover voices, profiles, "
+            "languages and captures. `voicebox_design_voice` and "
+            "`voicebox_clone_voice` create voices; `voicebox_health` and "
+            "`voicebox_capabilities` report readiness and the API surface. "
+            "`voicebox_dub_start` dubs a video into other languages; poll "
+            "`voicebox_dub_status`, review `voicebox_dub_get_lines` and finish "
+            "with `voicebox_dub_export`. "
+            "The `history://recent` resource holds the last 20 generations."
         ),
     )
     register_tools(mcp)
+    register_agent_tools(mcp)
+    register_dub_tools(mcp)
     return mcp
 
 

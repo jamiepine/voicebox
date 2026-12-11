@@ -78,12 +78,163 @@ if getattr(sys, 'frozen', False):
     if os.path.isdir(_espeak_data):
         os.environ.setdefault('ESPEAK_DATA_PATH', _espeak_data)
 
+    # The bundled OpenSSL looks for CA certificates at the build machine's path.
+    # Fall back to certifi's bundle only when that file is missing or empty.
+    from backend.utils.ca_bundle import configure_frozen_ca_bundle
+    configure_frozen_ca_bundle()
+
 # Fast path: handle --version before any heavy imports so the Rust
 # version check doesn't block for 30+ seconds loading torch etc.
 if "--version" in sys.argv:
     from backend import __version__
     print(f"voicebox-server {__version__}")
     sys.exit(0)
+
+
+def _self_test_runtimes():
+    """Check the dubbing runtimes a frozen build must carry; print JSON, exit 0/1.
+
+    Imports onnxruntime (MIT) and python_stretch (MIT) and runs the ffmpeg and
+    ffprobe the server would use (VOICEBOX_FFMPEG_DIR first). No models load.
+    """
+    import json
+    import subprocess
+
+    report = {"ok": True}
+
+    def check(name, fn):
+        try:
+            report[name] = fn()
+        except Exception as e:  # every failure is reported
+            report[name] = {"error": f"{type(e).__name__}: {e}"}
+            report["ok"] = False
+
+    def onnxruntime_info():
+        import onnxruntime
+
+        return {"version": onnxruntime.__version__, "providers": onnxruntime.get_available_providers()}
+
+    def python_stretch_info():
+        import python_stretch
+
+        return {"version": getattr(python_stretch, "__version__", None)}
+
+    def tool_info(name):
+        from backend.utils.ffmpeg import find_ffmpeg
+
+        path = find_ffmpeg(name)
+        if path is None:
+            raise FileNotFoundError(f"{name} not found (VOICEBOX_FFMPEG_DIR={os.environ.get('VOICEBOX_FFMPEG_DIR')!r})")
+        out = subprocess.run([path, "-hide_banner", "-version"], capture_output=True, text=True, timeout=30, check=True)
+        info = {"path": path, "version": out.stdout.splitlines()[0]}
+        if name == "ffmpeg":
+            enc = subprocess.run([path, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30, check=True)
+            names = {line.split()[1] for line in enc.stdout.splitlines() if len(line.split()) > 1 and line.startswith(" A")}
+            info["aac"] = "aac" in names
+            info["libmp3lame"] = "libmp3lame" in names
+            config = out.stdout
+            info["lgpl"] = "--enable-gpl" not in config and "--enable-nonfree" not in config
+            if not (info["aac"] and info["lgpl"]):
+                raise RuntimeError(f"ffmpeg at {path} lacks aac or is not an LGPL build: {info}")
+        return info
+
+    def ffmpeg_features() -> dict[str, int | str]:
+        """A chaptered M4B (FFMETADATA1 input, as Stories exports) and a preview-copy encode."""
+        import tempfile
+
+        from backend.utils.ffmpeg import find_ffmpeg
+        from backend.utils.media import PROXY_ENCODERS
+
+        ffmpeg, ffprobe = find_ffmpeg("ffmpeg"), find_ffmpeg("ffprobe")
+        if ffmpeg is None or ffprobe is None:
+            raise FileNotFoundError("ffmpeg or ffprobe not found")
+        run = lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=True)  # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            meta = os.path.join(tmp, "chapters.txt")
+            with open(meta, "w", encoding="utf-8") as fh:
+                fh.write(";FFMETADATA1\ntitle=Self test\n\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=1000\n"
+                         "title=One\n\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=1000\nEND=2000\ntitle=Two\n")
+            book = os.path.join(tmp, "book.m4b")
+            run([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=2", "-i", meta,
+                 "-map", "0:a", "-map_metadata", "1", "-map_chapters", "1", "-c:a", "aac", "-f", "ipod", book])
+            probe = run([ffprobe, "-v", "error", "-show_chapters", "-of", "json", book])
+            chapters = len(json.loads(probe.stdout).get("chapters", []))
+            if chapters != 2:
+                raise RuntimeError(f"chaptered export has {chapters} chapters, expected 2")
+            listed = run([ffmpeg, "-hide_banner", "-encoders"]).stdout
+            names = {line.split()[1] for line in listed.splitlines() if len(line.split()) > 1 and line.startswith(" V")}
+            proxy = next((name for name, _, _ in PROXY_ENCODERS if name in names), None)
+            if proxy is None:
+                raise RuntimeError("no LGPL video encoder for dubbing preview copies")
+            if proxy.startswith("libvpx"):
+                run([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=1",
+                     "-c:v", proxy, "-deadline", "realtime", "-pix_fmt", "yuv420p", os.path.join(tmp, "p.webm")])
+        return {"chapters": chapters, "preview_encoder": proxy}
+
+    check("onnxruntime", onnxruntime_info)
+    check("python_stretch", python_stretch_info)
+    check("ffmpeg", lambda: tool_info("ffmpeg"))
+    check("ffprobe", lambda: tool_info("ffprobe"))
+    check("ffmpeg_features", ffmpeg_features)
+    print(json.dumps(report, indent=2))
+    sys.exit(0 if report["ok"] else 1)
+
+
+# Fast path for release smoke tests: no server, no torch.
+if "--self-test-runtimes" in sys.argv:
+    _self_test_runtimes()
+
+
+def _self_test_engines():
+    """Check that a frozen build carries the experimental engines' code; print JSON, exit 0/1.
+
+    Imports the ZONOS3-Mini backend and its vendored model code (this loads
+    torch and transformers), reads the vendored NOTICE, and normalizes a
+    sentence with zyphra-textnorm. No weights are downloaded or loaded.
+    """
+    import json
+
+    report = {"ok": True}
+
+    def check(name, fn):
+        try:
+            report[name] = fn()
+        except Exception as e:  # every failure is reported
+            report[name] = {"error": f"{type(e).__name__}: {e}"}
+            report["ok"] = False
+
+    def zonos3_code():
+        from importlib import resources
+
+        from backend.backends import zonos3_backend
+        from backend.vendor.zonos3_mini import Zonos3MiniConfig, Zonos3MiniForTextToSpeech
+
+        notice = resources.files("backend.vendor.zonos3_mini").joinpath("NOTICE").read_text(encoding="utf-8")
+        if "Apache License 2.0" not in notice:
+            raise RuntimeError("vendored NOTICE is missing its weights licence line")
+        return {
+            "revision": zonos3_backend.ZONOS3_HF_REVISION,
+            "model_type": Zonos3MiniConfig.model_type,
+            "model_class": Zonos3MiniForTextToSpeech.__name__,
+        }
+
+    def zyphra_textnorm_info():
+        import zyphra_textnorm
+
+        spoken = zyphra_textnorm.Normalizer().normalize("It costs $5.", "en")
+        if "five dollars" not in spoken:
+            raise RuntimeError(f"unexpected normalization: {spoken!r}")
+        return {"normalized": spoken}
+
+    check("zonos3", zonos3_code)
+    check("zyphra_textnorm", zyphra_textnorm_info)
+    print(json.dumps(report, indent=2))
+    sys.exit(0 if report["ok"] else 1)
+
+
+# Release smoke test for the experimental engines; loads torch, no server.
+if "--self-test-engines" in sys.argv:
+    _self_test_engines()
 
 # Detect backend variant from binary name BEFORE importing backend modules
 # so that env-var guards in app.py (e.g. HSA_OVERRIDE_GFX_VERSION) fire at import time.
@@ -104,6 +255,9 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     stream=sys.stderr,  # Log to stderr so it's captured by Tauri
 )
+from backend.utils.redact import install_log_redaction
+
+install_log_redaction()
 logger = logging.getLogger(__name__)
 
 # Log startup immediately to confirm binary execution

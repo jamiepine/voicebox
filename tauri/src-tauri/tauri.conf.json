@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Voicebox",
-  "version": "0.6.0",
+  "version": "0.7.1",
   "identifier": "sh.voicebox.app",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -13,7 +13,12 @@
     "active": true,
     "targets": "all",
     "createUpdaterArtifacts": "v1Compatible",
-    "externalBin": ["binaries/voicebox-server", "binaries/voicebox-mcp"],
+    "externalBin": [
+      "binaries/voicebox-server",
+      "binaries/voicebox-mcp",
+      "binaries/ffmpeg",
+      "binaries/ffprobe"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -21,6 +26,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      },
+      "deb": {
+        "depends": ["libasound2", "libssl3"]
+      }
+    },
     "macOS": {
       "frameworks": [],
       "minimumSystemVersion": "11.0",
@@ -30,7 +43,11 @@
     "resources": {
       "gen/Assets.car": "./",
       "gen/voicebox.icns": "./",
-      "gen/partial.plist": "./"
+      "gen/partial.plist": "./",
+      "../../legal/GPL-3.0.txt": "legal/GPL-3.0.txt",
+      "../../legal/SOURCE_OFFER.md": "legal/SOURCE_OFFER.md",
+      "../../THIRD_PARTY_NOTICES.md": "legal/THIRD_PARTY_NOTICES.md",
+      "binaries/FFMPEG-NOTICE.txt": "./"
     }
   },
   "app": {
@@ -57,7 +74,7 @@
   },
   "plugins": {
     "shell": {
-      "open": ".*"
+      "open": "^(https?://|mailto:).+"
     },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUxRENBQkRBQjdBNTM1OTIKUldTU05hVzMycXZjNGJGcUxmcVVocll2QjdSaTJNdlFxR2M3VDJsMnVvbDdyZGRPMmRlOW9aWTcK",

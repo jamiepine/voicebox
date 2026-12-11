@@ -1,8 +1,10 @@
 """Locate ffmpeg and transcode WAV exports into compressed containers.
 
-Voicebox does not bundle ffmpeg. Export paths that need it (MP3, M4B) shell out
-to whatever the user has installed and raise a clear ``RuntimeError`` when it
-is missing so the API can turn that into an actionable 503.
+Desktop builds ship an LGPL ffmpeg/ffprobe next to the server binary for
+dubbing; the Tauri shell also passes their folder as ``VOICEBOX_FFMPEG_DIR``.
+Source runs and Docker use whatever the user has installed. Export paths that
+need ffmpeg raise a clear ``RuntimeError`` when it is missing so the API can
+turn that into an actionable 503.
 """
 
 import os
@@ -31,6 +33,28 @@ MISSING_MESSAGE = (
     "Linux: apt install ffmpeg) and restart Voicebox, or export as WAV."
 )
 
+
+def tool_env() -> dict[str, str] | None:
+    """Environment for running an external tool such as ffmpeg.
+
+    A frozen Linux build starts with ``LD_LIBRARY_PATH`` pointing at its own
+    ``_internal`` folder, and a child process inherits it. A system ffmpeg then
+    loads the bundled libraries (libtinfo, libstdc++ and friends) instead of the
+    distro's, and fails when they need a newer glibc than the host has (#1400).
+    PyInstaller saves the original value as ``LD_LIBRARY_PATH_ORIG``; restore it,
+    or drop the variable when there was none. Returns None (inherit) elsewhere.
+    """
+    if not getattr(sys, "frozen", False) or "LD_LIBRARY_PATH" not in os.environ:
+        return None
+    env = dict(os.environ)
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original:
+        env["LD_LIBRARY_PATH"] = original
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
 ENCODERS = {
     # The 'ipod' muxer is ffmpeg's name for the .m4b container.
     "m4b": ["-c:a", "aac", "-b:a", "128k", "-f", "ipod"],
@@ -40,11 +64,30 @@ ENCODERS = {
 }
 
 
-def find_ffmpeg(name: str = "ffmpeg") -> str | None:
-    """Return the path to ``name`` (ffmpeg/ffprobe) or None when not installed."""
+def _exe_name(name: str) -> str:
+    return f"{name}.exe" if sys.platform == "win32" else name
+
+
+def bundled_dirs() -> list[Path]:
+    """Folders that may hold the ffmpeg shipped with the app, most specific first."""
+    dirs: list[Path] = []
     override = os.environ.get("VOICEBOX_FFMPEG_DIR")
     if override:
-        candidate = Path(override) / (f"{name}.exe" if sys.platform == "win32" else name)
+        dirs.append(Path(override))
+    if getattr(sys, "frozen", False):
+        # Tauri puts externalBin sidecars beside the server sidecar.
+        dirs.append(Path(sys.executable).resolve().parent)
+    return dirs
+
+
+def find_ffmpeg(name: str = "ffmpeg") -> str | None:
+    """Return the path to ``name`` (ffmpeg/ffprobe) or None when not installed.
+
+    The bundled copy wins over the user's PATH so every desktop install runs the
+    same LGPL build.
+    """
+    for directory in bundled_dirs():
+        candidate = directory / _exe_name(name)
         if candidate.is_file():
             return str(candidate)
     found = shutil.which(name)
@@ -85,7 +128,7 @@ def encode_audio(
     try:
         # Hard ceiling so a stuck ffmpeg can't pin server resources forever;
         # ten minutes covers a multi-hour audiobook on slow hardware.
-        result = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout)
+        result = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout, env=tool_env())
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("ffmpeg timed out during audio export") from exc
     if result.returncode != 0:

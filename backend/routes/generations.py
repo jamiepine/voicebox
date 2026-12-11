@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from .. import config, models
-from ..services import history, personality, profiles, tts
+from ..services import history, personality, profiles, settings as settings_service, tts
 from ..database import Generation as DBGeneration, VoiceProfile as DBVoiceProfile, get_db
 from ..services.generation import release_generation_memory, run_generation
 from ..services.task_queue import cancel_generation as cancel_generation_job, enqueue_generation
@@ -53,12 +53,66 @@ def _resolve_generation_engine(data: models.GenerationRequest, profile) -> str:
     return data.engine or profiles.default_engine_for_profile(profile)
 
 
-@router.post("/generate", response_model=models.GenerationResponse)
-async def generate_speech(
+def _resolve_generation_model_size(
+    data: models.GenerationRequest,
+    profile,
+    engine: str,
+) -> str | None:
+    """Size for *engine*: the request's explicit size, else the profile's pinned
+    size when *engine* ships it, else the historical 1.7B default."""
+    from ..backends import engine_has_model_sizes
+
+    if not engine_has_model_sizes(engine):
+        return None
+    if "model_size" in data.model_fields_set and data.model_size:
+        return data.model_size
+    pinned = getattr(profile, "default_model_size", None)
+    if pinned and profiles.model_size_valid_for_engine(engine, pinned):
+        return pinned
+    return data.model_size or "1.7B"
+
+
+@router.post(
+    "/generate",
+    response_model=models.GenerationResponse,
+    operation_id="generate_speech_generate_post",
+)
+async def generate_speech_endpoint(
     data: models.GenerationRequest,
     db: Session = Depends(get_db),
 ):
-    """Generate speech from text using a voice profile."""
+    """Generate speech from text using a voice profile.
+
+    A control the chosen engine can't honour (instruct, a language it doesn't
+    speak, personality on a voice without one) is refused with a 400 that
+    names the fix, rather than dropped.
+    """
+    return await generate_speech(data, db, strict_controls=True)
+
+
+def _check_controls(data: models.GenerationRequest, profile, engine: str, model_size) -> None:
+    from ..services.engine_capabilities import check_generation_controls
+
+    try:
+        check_generation_controls(
+            engine=engine,
+            model_size=model_size,
+            language=data.language,
+            instruct=data.instruct,
+            personality=data.personality,
+            profile=profile,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+async def generate_speech(
+    data: models.GenerationRequest,
+    db: Session,
+    source: "models.GenerationSource | None" = None,
+    *,
+    strict_controls: bool = False,
+):
     task_manager = get_task_manager()
     generation_id = str(uuid.uuid4())
 
@@ -74,19 +128,42 @@ async def generate_speech(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    model_size = (data.model_size or "1.7B") if engine_has_model_sizes(engine) else None
+    model_size = _resolve_generation_model_size(data, profile, engine)
+
+    if strict_controls:
+        _check_controls(data, profile, engine, model_size)
+    elif data.language == "sl":
+        # Slovene is only accepted by the request schema for engines that speak it;
+        # lenient agent paths (MCP, /speak) must not queue it for an engine that ignores it.
+        _check_controls(
+            data.model_copy(update={"instruct": None, "personality": False}), profile, engine, model_size
+        )
+
+    if data.require_downloaded:
+        from ..services.readiness import require_speech_model_downloaded
+
+        require_speech_model_downloaded(engine, model_size)
 
     text = data.text
-    source = "manual"
+    resolved_source: models.GenerationSource = source or "manual"
     if data.personality and getattr(profile, "personality", None):
+        # Speak-in-character shares the single refinement LLM configured in
+        # Settings → Model Management (capture_settings.llm_model) — without
+        # threading it through here, rewrite_as_profile() falls back to
+        # whatever the LLM backend singleton last happened to load, ignoring
+        # the user's selection.
+        refinement_model_size = settings_service.get_capture_settings(db).llm_model
         try:
-            llm_result = await personality.rewrite_as_profile(profile.personality, data.text)
+            llm_result = await personality.rewrite_as_profile(
+                profile.personality, data.text, model_size=refinement_model_size
+            )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
         text = llm_result.text.strip()
         if not text:
             raise HTTPException(status_code=500, detail="LLM produced empty output; nothing to speak.")
-        source = "personality_speak"
+        if not source:
+            resolved_source = "personality_speak"
 
     generation = await history.create_generation(
         profile_id=data.profile_id,
@@ -101,7 +178,7 @@ async def generate_speech(
         status="generating",
         engine=engine,
         model_size=model_size if engine_has_model_sizes(engine) else None,
-        source=source,
+        source=resolved_source,
     )
 
     task_manager.start_generation(
@@ -338,8 +415,10 @@ async def stream_speech(
         profiles.validate_profile_engine(profile, engine)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    # Single-size engines keep receiving the historical "1.7B" placeholder.
+    model_size = _resolve_generation_model_size(data, profile, engine) or data.model_size or "1.7B"
+    _check_controls(data, profile, engine, model_size)
     tts_model = get_tts_backend_for_engine(engine)
-    model_size = data.model_size or "1.7B"
 
     await ensure_model_cached_or_raise(engine, model_size)
     await load_engine_model(engine, model_size)
@@ -350,7 +429,7 @@ async def stream_speech(
         engine=engine,
     )
 
-    from ..utils.chunked_tts import generate_chunked
+    from ..utils.chunked_tts import generate_chunked_for_engine
 
     trim_fn = None
     runaway_detector = None
@@ -364,10 +443,11 @@ async def stream_speech(
         runaway_detector = has_tts_runaway
 
     try:
-        audio, sample_rate = await generate_chunked(
+        audio, sample_rate = await generate_chunked_for_engine(
             tts_model,
             data.text,
             voice_prompt,
+            engine=engine,
             language=data.language,
             seed=data.seed,
             instruct=data.instruct,
