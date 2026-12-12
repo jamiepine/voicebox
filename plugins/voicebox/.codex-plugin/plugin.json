@@ -33,8 +33,7 @@
     "defaultPrompt": [
       "Speak this update in my default Voicebox voice.",
       "Clone a voice from this reference clip and save it as a profile.",
-      "Transcribe this audio file with Voicebox Whisper.",
-      "Build a short two-voice story from these lines."
+      "Transcribe this audio file with Voicebox Whisper."
     ],
     "brandColor": "#CFAD59",
     "composerIcon": "./assets/composer-icon.png",
