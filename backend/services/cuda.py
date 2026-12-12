@@ -109,7 +109,8 @@ def get_installed_cuda_libs_version() -> Optional[str]:
     if not manifest_path.exists():
         return None
     try:
-        data = json.loads(manifest_path.read_text())
+        # utf-8-sig strips a leading BOM that would otherwise make json.loads fail.
+        data = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
         return data.get("version")
     except Exception as e:
         logger.warning(f"Could not read cuda-libs.json: {e}")
