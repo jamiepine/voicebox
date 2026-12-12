@@ -402,6 +402,32 @@ await voicebox_speak({
 
 Full API documentation available at `http://127.0.0.1:17493/docs`.
 
+### Agent plugin / skills
+
+This repo is also an **agent-agnostic skills marketplace**: installable plugin manifests (`.agents/plugins/marketplace.json`, Claude Code, Codex) plus reusable skills under `plugins/voicebox/skills/` that teach agents how to speak, manage voices, transcribe, and compose stories through Voicebox.
+
+The **Voicebox app (or local backend) must be running** so the MCP server at `http://127.0.0.1:17493/mcp` is available. Skills alone do not start Voicebox.
+
+**Install (marketplace):**
+
+Claude Code:
+
+```text
+/plugin marketplace add jamiepine/voicebox
+/plugin install voicebox@voicebox
+```
+
+Codex:
+
+```bash
+codex plugin marketplace add jamiepine/voicebox
+codex plugin add voicebox@voicebox
+```
+
+The plugin lives in `plugins/voicebox/`: bundled skills in `skills/` and the MCP config in `.mcp.json`. Claude Code and Codex can load the same plugin via their own plugin browsers once the marketplace is added.
+
+Contributor-only skills for working *on* this codebase stay in `.agents/skills/` and are separate from the user-facing plugin skills.
+
 ---
 
 ## Tech Stack
