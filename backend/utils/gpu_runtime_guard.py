@@ -37,6 +37,14 @@ FORCE_CPU_ENV_VAR = "VOICEBOX_FORCE_CPU"
 _SEM_FAILCRITICALERRORS = 0x0001
 _SEM_NOGPFAULTERRORBOX = 0x0002
 
+# The probe child must not outlive the server that started it: if the app
+# kills a server stuck in the check, a hung probe would keep the ROCm
+# binary's files locked.
+_PARENT_PID_ENV = "VOICEBOX_GPU_PROBE_PARENT"
+_PR_SET_PDEATHSIG = 1
+_JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
+_JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+
 _SUGGESTED_FIX = (
     "Your AMD GPU or its driver may not be supported by the ROCm backend. Update the AMD driver and "
     "restart Voicebox, or switch to the CPU backend in Settings → GPU."
@@ -82,6 +90,7 @@ def probe_child_main() -> None:
         import ctypes
 
         ctypes.windll.kernel32.SetErrorMode(_SEM_FAILCRITICALERRORS | _SEM_NOGPFAULTERRORBOX)
+    _die_with_parent()
 
     report: dict[str, Any] = {"available": False, "devices": []}
     try:
@@ -98,6 +107,86 @@ def probe_child_main() -> None:
     sys.stdout.write(json.dumps(report) + "\n")
     sys.stdout.flush()
     os._exit(0)
+
+
+def _die_with_parent() -> None:
+    """Linux: have the kernel kill this probe child when the server that started it dies."""
+    if not sys.platform.startswith("linux"):
+        return
+    import ctypes
+
+    try:
+        ctypes.CDLL(None).prctl(_PR_SET_PDEATHSIG, signal.SIGKILL)
+    except (OSError, AttributeError):
+        return
+    expected = os.environ.get(_PARENT_PID_ENV)
+    if expected and str(os.getppid()) != expected:
+        os._exit(1)
+
+
+def _bind_to_this_process(process: subprocess.Popen) -> Any:
+    """Windows: put the probe child in a kill-on-close job owned by this process.
+
+    When the server exits or is killed, Windows closes the job handle and
+    kills the child. Returns ``(kernel32, job_handle)``; close the handle once
+    the child is done. None when the job can't be set up.
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class IoCounters(ctypes.Structure):
+            _fields_ = [
+                (name, ctypes.c_ulonglong)
+                for name in ("Read", "Write", "Other", "ReadTransfer", "WriteTransfer", "OtherTransfer")
+            ]
+
+        class BasicLimits(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_int64),
+                ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", wintypes.DWORD),
+                ("SchedulingClass", wintypes.DWORD),
+            ]
+
+        class ExtendedLimits(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", BasicLimits),
+                ("IoInfo", IoCounters),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+        job = kernel32.CreateJobObjectW(None, None)
+        if not job:
+            return None
+        info = ExtendedLimits()
+        info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        bound = kernel32.SetInformationJobObject(
+            job, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(info), ctypes.sizeof(info)
+        ) and kernel32.AssignProcessToJobObject(job, int(process._handle))
+        if not bound:
+            kernel32.CloseHandle(job)
+            return None
+        return (kernel32, job)
+    except Exception as exc:
+        logger.debug("Could not tie the ROCm runtime check to this process: %s", exc)
+        return None
 
 
 def _probe_command() -> tuple[list[str], str | None]:
@@ -146,11 +235,13 @@ def _run_probe(timeout: float) -> tuple[RuntimeFailure | None, dict[str, Any] | 
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
+            env={**os.environ, _PARENT_PID_ENV: str(os.getpid())},
             **kwargs,
         )
     except OSError as exc:
         logger.warning("Could not run the ROCm runtime check (%s); starting without it", exc)
         return None, None
+    job = _bind_to_this_process(process)
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -159,6 +250,10 @@ def _run_probe(timeout: float) -> tuple[RuntimeFailure | None, dict[str, Any] | 
             process.communicate(timeout=5)
         reason = f"The ROCm runtime did not start within {timeout:.0f} seconds; the GPU driver may be hung."
         return RuntimeFailure("timeout", reason, _SUGGESTED_FIX), None
+    finally:
+        if job is not None:
+            kernel32, handle = job
+            kernel32.CloseHandle(handle)
 
     report = _parse_report(stdout)
     if process.returncode == 0 and report is not None:
