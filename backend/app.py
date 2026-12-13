@@ -292,7 +292,7 @@ async def _run_startup(application: FastAPI) -> None:
 
     from .utils.gpu_runtime_guard import guard_rocm_runtime
 
-    guard_rocm_runtime()
+    await asyncio.to_thread(guard_rocm_runtime)
 
     backend_type = get_backend_type()
     logger.info("Backend: %s", backend_type.upper())
