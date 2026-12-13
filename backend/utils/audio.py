@@ -45,6 +45,81 @@ def normalize_audio(
     return audio
 
 
+# EBU R128 gating needs at least one 400 ms block.
+MIN_LOUDNESS_SECONDS = 0.4
+LOUDNESS_PEAK_CEILING_DBFS = -1.0
+_LIMITER_LOOKAHEAD_SECONDS = 0.005
+
+
+def measure_loudness(audio: np.ndarray, sample_rate: int) -> float | None:
+    """Integrated loudness in LUFS (ITU-R BS.1770), or None for silent or too-short audio."""
+    import pyloudnorm  # lazy: only loudness targets need it
+
+    if len(audio) < int(MIN_LOUDNESS_SECONDS * sample_rate):
+        return None
+    try:
+        value = pyloudnorm.Meter(sample_rate).integrated_loudness(np.asarray(audio, dtype=np.float64))
+    except ValueError:
+        return None
+    return float(value) if np.isfinite(value) else None
+
+
+def _limit_peaks(audio: np.ndarray, sample_rate: int, ceiling: float) -> np.ndarray:
+    """Pull samples above ``ceiling`` down with a short look-ahead gain envelope.
+
+    The required gain is min-filtered and then box-smoothed over the same
+    window, so the envelope never rises above what any nearby sample needs and
+    the gain changes over a few milliseconds instead of clipping single samples.
+    """
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d  # lazy: scipy is heavy
+
+    magnitude = np.abs(audio)
+    if magnitude.max(initial=0.0) <= ceiling:
+        return audio
+    required = np.minimum(1.0, ceiling / np.maximum(magnitude, 1e-12))
+    window = max(2 * int(_LIMITER_LOOKAHEAD_SECONDS * sample_rate) + 1, 3)
+    gain = uniform_filter1d(minimum_filter1d(required, window), window)
+    return np.clip(audio * gain, -ceiling, ceiling).astype(np.float32)
+
+
+def normalize_loudness(
+    audio: np.ndarray,
+    sample_rate: int,
+    target_lufs: float,
+    *,
+    peak_ceiling_dbfs: float = LOUDNESS_PEAK_CEILING_DBFS,
+) -> tuple[np.ndarray, float | None]:
+    """Bring audio to an integrated loudness target, keeping peaks under a ceiling.
+
+    Short-form platforms play speech at about -14 LUFS and podcasts at -16, so
+    a take rendered at the engine's own level sounds too quiet next to other
+    clips. Speech peaks sit well above its average, so reaching the target
+    usually needs a limiter; the gain is applied, peaks are limited, and the
+    result is measured and corrected once more because limiting lowers the
+    loudness a little.
+
+    Args:
+        audio: Mono audio, float.
+        sample_rate: Sample rate of ``audio`` in Hz.
+        target_lufs: Integrated loudness to reach, e.g. -14.0.
+        peak_ceiling_dbfs: Highest sample level allowed after limiting.
+
+    Returns:
+        Tuple of (audio, measured loudness in LUFS). Audio that is silent or
+        shorter than 400 ms can't be measured and comes back unchanged with
+        ``None``.
+    """
+    audio = np.asarray(audio, dtype=np.float32)
+    ceiling = float(10 ** (peak_ceiling_dbfs / 20))
+    for _ in range(2):
+        loudness = measure_loudness(audio, sample_rate)
+        if loudness is None:
+            return audio, None
+        gain = float(10 ** ((target_lufs - loudness) / 20))
+        audio = _limit_peaks(audio * gain, sample_rate, ceiling)
+    return audio, measure_loudness(audio, sample_rate)
+
+
 def load_audio(
     path: str,
     sample_rate: int = 24000,
