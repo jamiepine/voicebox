@@ -31,6 +31,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Callable, Optional
 
+from ..utils.gpu_runtime_guard import runtime_failure
+
 logger = logging.getLogger(__name__)
 
 DEVICE_ENV_VAR = "VOICEBOX_DEVICE"
@@ -190,7 +192,7 @@ def _detect_torch_candidates() -> list[SelfTestResult]:
         except Exception:
             name = None
         found.append(SelfTestResult(kind=kind, device="cuda", name=name))
-    elif (built_cuda or hip) and _backend_variant() in ("cuda", "rocm"):
+    elif (built_cuda or hip) and (_backend_variant() in ("cuda", "rocm") or (hip and runtime_failure())):
         # The user installed a GPU backend but torch cannot see the device:
         # that is the "driver missing" case the self-test must surface.
         found.append(SelfTestResult(kind=kind, device="cuda"))
@@ -336,6 +338,11 @@ def _probe_cuda(result: SelfTestResult) -> None:
 
     rocm = result.kind == "rocm"
     label = "ROCm GPU" if rocm else "CUDA GPU"
+    crashed = runtime_failure() if rocm else None
+    if crashed is not None:
+        if crashed.exit_code is not None:
+            result.details["runtime_exit_code"] = crashed.exit_code
+        raise ProbeFailure(crashed.code, crashed.reason, crashed.fix)
     if not torch.cuda.is_available():
         if rocm:
             raise ProbeFailure(

@@ -90,6 +90,14 @@ if "--version" in sys.argv:
     print(f"voicebox-server {__version__}")
     sys.exit(0)
 
+# Child of the startup ROCm runtime check (backend/utils/gpu_runtime_guard.py):
+# starts the GPU runtime in a throwaway process so a native crash can't take
+# the server down with it.
+if "--probe-gpu-runtime" in sys.argv:
+    from backend.utils.gpu_runtime_guard import probe_child_main
+
+    probe_child_main()
+
 
 def _self_test_runtimes():
     """Check the dubbing runtimes a frozen build must carry; print JSON, exit 0/1.
