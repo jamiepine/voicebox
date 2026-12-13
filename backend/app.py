@@ -293,6 +293,10 @@ async def _run_startup(application: FastAPI) -> None:
     finally:
         db.close()
 
+    from .utils.gpu_runtime_guard import guard_rocm_runtime
+
+    guard_rocm_runtime()
+
     backend_type = get_backend_type()
     logger.info("Backend: %s", backend_type.upper())
     logger.info("GPU: %s", _get_gpu_status())
