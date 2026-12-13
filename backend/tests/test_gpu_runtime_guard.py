@@ -31,6 +31,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CHILD_TORCH = {
     "segfault": "__import__('ctypes').string_at(0)",
     "hang": "__import__('time').sleep(60)",
+    "hang_report_pid": (
+        "import os, pathlib, time; pathlib.Path(os.environ['PROBE_PID_FILE']).write_text(str(os.getpid())); time.sleep(60)"
+    ),
     "raise": "raise RuntimeError('hipErrorNoDevice')",
     "healthy": "return True",
 }
@@ -167,6 +170,38 @@ def test_hung_runtime_times_out_and_falls_back(monkeypatch, tmp_path):
     assert failure is not None
     assert failure.code == "timeout"
     assert torch.cuda.is_available() is False
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="PR_SET_PDEATHSIG is Linux-only")
+def test_hung_probe_dies_with_the_server_that_started_it(monkeypatch, tmp_path):
+    use_child_torch(monkeypatch, tmp_path, "hang_report_pid")
+    pid_file = tmp_path / "probe.pid"
+    monkeypatch.setenv("PROBE_PID_FILE", str(pid_file))
+    server = subprocess.Popen(
+        [sys.executable, "-c", "from backend.utils import gpu_runtime_guard as g; g._run_probe(60)"],
+        cwd=REPO_ROOT,
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert pid_file.exists(), "probe child never started"
+        probe_pid = int(pid_file.read_text())
+    finally:
+        server.kill()
+        server.wait()
+
+    def alive(pid):
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().split(")")[-1].split()[0]
+        except FileNotFoundError:
+            return False
+        return state != "Z"
+
+    deadline = time.monotonic() + 10
+    while alive(probe_pid) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert not alive(probe_pid)
 
 
 def test_healthy_runtime_leaves_torch_cuda_alone(monkeypatch, tmp_path):
