@@ -406,6 +406,16 @@ struct ServerState {
     backend_override: Mutex<Option<String>>,
 }
 
+/// Forget a sidecar that failed to start (killing it if it's hung), so the next
+/// start_server launches a fresh one instead of reporting the dead one as running.
+fn clear_failed_server(state: &ServerState) {
+    let child = state.child.lock().unwrap().take();
+    if let Some(child) = child {
+        let _ = child.kill();
+    }
+    let _ = state.server_pid.lock().unwrap().take();
+}
+
 fn backend_override_file(data_dir: &std::path::Path) -> std::path::PathBuf {
     data_dir.join("backend_override")
 }
@@ -969,6 +979,7 @@ async fn start_server(
                 }
             }
 
+            clear_failed_server(&state);
             return Err("Server startup timeout - check Console.app for detailed logs".to_string());
         }
 
@@ -1045,6 +1056,7 @@ async fn start_server(
                     eprintln!("Server process ended unexpectedly during startup!");
                     eprintln!("The server binary may have crashed or exited with an error.");
                     eprintln!("Check Console.app logs for more details (search for 'voicebox')");
+                    clear_failed_server(&state);
                     return Err("Server process ended unexpectedly".to_string());
                 }
             }
