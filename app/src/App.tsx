@@ -315,6 +315,22 @@ function MainApp() {
               >
                 Retry
               </button>
+              <button
+                type="button"
+                className="mt-2 ml-2 px-4 py-2 text-sm rounded-md border border-border text-foreground hover:bg-muted transition-colors"
+                onClick={async () => {
+                  setStartupError(null);
+                  serverStartingRef.current = false;
+                  try {
+                    await platform.lifecycle.setBackendOverride('cpu');
+                  } catch (e) {
+                    console.error('Failed to switch to the CPU backend:', e);
+                  }
+                  window.location.reload();
+                }}
+              >
+                Start on CPU
+              </button>
             </div>
           ) : (
             <div className="animate-fade-in-delayed">
