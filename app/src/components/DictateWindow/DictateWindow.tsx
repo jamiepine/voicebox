@@ -52,7 +52,18 @@ export function DictateWindow() {
       // refine-result firing a paste after the user has moved on.
       focusRef.current = null;
       if (!allowAutoPaste) return;
-      if (!focus || !text.trim()) return;
+      if (!text.trim()) return;
+      if (!focus) {
+        // No focused element could be read at chord-start (some apps don't
+        // expose their web content to Accessibility), so there's no paste
+        // target. Leave the text on the clipboard so ⌘V still works.
+        try {
+          await invoke('copy_final_text', { text });
+        } catch (err) {
+          console.warn('[dictate] copy_final_text failed:', err);
+        }
+        return;
+      }
       try {
         await invoke('paste_final_text', { text, focus });
       } catch (err) {
