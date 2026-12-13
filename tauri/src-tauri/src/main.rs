@@ -1643,6 +1643,19 @@ async fn paste_final_text(
     Ok(true)
 }
 
+/// Leave the final transcript on the system clipboard without pasting.
+///
+/// Used when the chord started with no readable focused element — e.g. an
+/// app whose web content doesn't expose an accessibility tree, so
+/// `capture_focus` fails and auto-paste has no target. Rather than drop the
+/// text silently into Captures, stage it on the clipboard so the user can
+/// paste it themselves with ⌘V / Ctrl+V. Deliberately not restored
+/// afterwards: the user's next paste is the point.
+#[command]
+fn copy_final_text(text: String) -> Result<(), String> {
+    clipboard::write_text(&text).map(|_| ())
+}
+
 /// Inspect the currently focused UI element. Returns the owning app's PID,
 /// bundle id, and AX role. Useful for sanity-checking the focus pipeline
 /// before committing to a paste.
@@ -2003,6 +2016,7 @@ pub fn run() {
             open_microphone_settings,
             reveal_app_folder,
             paste_final_text,
+            copy_final_text,
             enable_hotkey,
             disable_hotkey,
             update_chord_bindings
