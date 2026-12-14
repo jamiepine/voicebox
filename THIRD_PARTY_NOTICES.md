@@ -136,7 +136,6 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | idna | 3.22 | BSD-3-Clause | https://github.com/kjd/idna |
 | importlib_metadata | 10.2.0 | Apache-2.0 | https://github.com/python/importlib_metadata |
 | inflect | 7.6.0 | MIT | https://github.com/jaraco/inflect |
-| iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
 | intervaltree | 3.2.1 | Apache-2.0 | https://github.com/chaimleib/intervaltree |
 | isodate | 0.7.2 | BSD License; Copyright (c) 2021, Hugo van Kemenade and contributors (text in package) | https://github.com/gweis/isodate/ |
 | jaconv | 0.5.0 | MIT License | https://github.com/ikegami-yukino/jaconv |
@@ -200,7 +199,6 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | piper_phonemize | 1.5.9 | GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng) | https://github.com/rhasspy/piper-phonemize |
 | plac | 1.4.7 | BSD License | https://github.com/ialbert/plac |
 | platformdirs | 4.14.10 | MIT | https://github.com/tox-dev/platformdirs |
-| pluggy | 1.7.0 | MIT; MIT License | https://github.com/pytest-dev/pluggy |
 | pooch | 1.9.0 | BSD-3-Clause | https://www.fatiando.org/pooch/latest/changes.html |
 | pre_commit | 4.7.0 | MIT | https://github.com/pre-commit/pre-commit |
 | preshed | 3.0.16 | MIT; MIT License | https://github.com/explosion/preshed |
@@ -222,7 +220,6 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | pyperclip | 1.11.0 | BSD; BSD License | https://github.com/asweigart/pyperclip |
 | pypinyin | 0.55.0 | MIT; MIT License | https://github.com/mozillazg/python-pinyin |
 | pypinyin-dict | 0.9.0 | MIT License | https://github.com/mozillazg/pypinyin-dict |
-| pytest | 9.2.0 | MIT | https://docs.pytest.org/en/latest/ |
 | python-dateutil | 4.0.0 | BSD-3-Clause | https://github.com/dateutil/dateutil |
 | python-discovery | 1.9.12 | MIT | https://github.com/tox-dev/python-discovery |
 | python-dotenv | 1.2.4 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
