@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: db78488065b03386f19f441b8a2958b6e3b203c9ff8f72db353be7c2c9da32cc -->
+<!-- inputs-sha256: 39dc80cefc5a65b96e19f0acda19690116321a91f8798ac80629eb8bafd4cfe1 -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -195,7 +195,7 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | pathable | 0.6.0 | Apache Software License; Apache-2.0 | https://github.com/p1c2u/pathable |
 | pedalboard | 0.9.20 | GPL-3.0 | - |
 | phonemizer-fork | 3.3.2 | GNU GENERAL PUBLIC LICENSE (text in package) | https://github.com/bootphon/phonemizer |
-| pillow | 12.3.0 | MIT-CMU | https://python-pillow.github.io |
+| pillow | 13.0.0 | MIT-CMU | https://python-pillow.org |
 | piper_phonemize | 1.5.9 | GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng) | https://github.com/rhasspy/piper-phonemize |
 | plac | 1.4.7 | BSD License | https://github.com/ialbert/plac |
 | platformdirs | 4.14.10 | MIT | https://github.com/tox-dev/platformdirs |
