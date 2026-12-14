@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: 0b9f90318f8757895db7ddd13b8ab88ebf46ede49cbba6e3ee341ddb552fed23 -->
+<!-- inputs-sha256: db78488065b03386f19f441b8a2958b6e3b203c9ff8f72db353be7c2c9da32cc -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -49,20 +49,20 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 
 ## Other copyleft and weak-copyleft packages
 
-**Python:** certifi 2026.11.20 (Mozilla Public License 2.0 (MPL 2.0); MPL-2.0), espeakng-loader 0.2.4 (MIT wrapper; bundles espeak-ng (GPL-3.0-or-later)), num2words 0.5.14 (LGPL; GNU Library or Lesser General Public License (LGPL)), orjson 3.13.0 (MPL-2.0 AND (Apache-2.0 OR MIT)), pedalboard 0.9.20 (GPL-3.0), piper_phonemize 1.5.9 (GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng)), pykakasi 2.3.0 (GNU General Public License v3 or later (GPLv3+); GPL-3.0-or-later), soxr 1.2.0 (LGPL-2.1-or-later), tqdm 4.70.1 (MPL-2.0 AND MIT)
+**Python:** certifi 2026.11.20 (MPL-2.0; Mozilla Public License 2.0 (MPL 2.0)), espeakng-loader 0.2.4 (MIT wrapper; bundles espeak-ng (GPL-3.0-or-later)), num2words 0.5.14 (GNU Library or Lesser General Public License (LGPL); LGPL), orjson 3.13.0 (MPL-2.0 AND (Apache-2.0 OR MIT)), pedalboard 0.9.20 (GPL-3.0), piper_phonemize 1.5.9 (GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng)), pykakasi 2.3.0 (GNU General Public License v3 or later (GPLv3+); GPL-3.0-or-later), soxr 1.2.0 (LGPL-2.1-or-later), tqdm 4.70.1 (MPL-2.0 AND MIT)
 
 **JavaScript:** none
 
-**Rust:** cssparser 0.29.6 (MPL-2.0), cssparser-macros 0.6.1 (MPL-2.0), dtoa-short 0.3.5 (MPL-2.0), option-ext 0.2.0 (MPL-2.0), r-efi 5.3.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), r-efi 6.0.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), selectors 0.24.0 (MPL-2.0), symphonia 0.5.5 (MPL-2.0), symphonia-bundle-flac 0.5.5 (MPL-2.0), symphonia-bundle-mp3 0.5.5 (MPL-2.0), symphonia-codec-aac 0.5.5 (MPL-2.0), symphonia-codec-adpcm 0.5.5 (MPL-2.0), symphonia-codec-alac 0.5.5 (MPL-2.0), symphonia-codec-pcm 0.5.5 (MPL-2.0), symphonia-codec-vorbis 0.5.5 (MPL-2.0), symphonia-core 0.5.5 (MPL-2.0), symphonia-format-caf 0.5.5 (MPL-2.0), symphonia-format-isomp4 0.5.5 (MPL-2.0), symphonia-format-mkv 0.5.5 (MPL-2.0), symphonia-format-ogg 0.5.5 (MPL-2.0), symphonia-format-riff 0.5.5 (MPL-2.0), symphonia-metadata 0.5.5 (MPL-2.0), symphonia-utils-xiph 0.5.5 (MPL-2.0)
+**Rust:** cssparser 0.29.6 (MPL-2.0), cssparser-macros 0.6.1 (MPL-2.0), dtoa-short 0.3.5 (MPL-2.0), option-ext 0.2.0 (MPL-2.0), r-efi 6.0.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), r-efi 5.3.0 (MIT OR Apache-2.0 OR LGPL-2.1-or-later), selectors 0.24.0 (MPL-2.0), symphonia 0.5.5 (MPL-2.0), symphonia-bundle-flac 0.5.5 (MPL-2.0), symphonia-bundle-mp3 0.5.5 (MPL-2.0), symphonia-codec-aac 0.5.5 (MPL-2.0), symphonia-codec-adpcm 0.5.5 (MPL-2.0), symphonia-codec-alac 0.5.5 (MPL-2.0), symphonia-codec-pcm 0.5.5 (MPL-2.0), symphonia-codec-vorbis 0.5.5 (MPL-2.0), symphonia-core 0.5.5 (MPL-2.0), symphonia-format-caf 0.5.5 (MPL-2.0), symphonia-format-isomp4 0.5.5 (MPL-2.0), symphonia-format-mkv 0.5.5 (MPL-2.0), symphonia-format-ogg 0.5.5 (MPL-2.0), symphonia-format-riff 0.5.5 (MPL-2.0), symphonia-metadata 0.5.5 (MPL-2.0), symphonia-utils-xiph 0.5.5 (MPL-2.0)
 
-## Python sidecar (237 packages)
+## Python sidecar (243 packages)
 
 | Package | Version | Licence | Source |
 | --- | --- | --- | --- |
 | absl-py | 2.5.1 | Apache-2.0 | https://github.com/abseil/abseil-py |
-| accelerate | 1.12.0 | Apache Software License; Apache | https://github.com/huggingface/accelerate |
+| accelerate | 1.12.0 | Apache; Apache Software License | https://github.com/huggingface/accelerate |
 | addict | 2.4.0 | MIT License | https://github.com/mewwts/addict |
-| aiofile | 3.12.3 | Apache-2.0 | https://github.com/mosquito/aiofile |
+| aiofile | 3.13.0 | Apache-2.0 | https://github.com/mosquito/aiofile |
 | alembic | 1.20.1 | MIT | https://alembic.sqlalchemy.org |
 | annotated-doc | 0.0.7 | MIT | https://github.com/fastapi/annotated-doc |
 | annotated-types | 0.8.0 | MIT | https://github.com/annotated-types/annotated-types |
@@ -72,12 +72,12 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | Authlib | 1.9.11 | BSD License; BSD-3-Clause | https://github.com/authlib/authlib |
 | babel | 2.19.0 | BSD-3-Clause | https://babel.pocoo.org/ |
 | beartype | 0.23.1 | MIT | - |
-| blis | 1.3.4 | BSD License; BSD | https://github.com/explosion/cython-blis |
+| blis | 1.3.4 | BSD; BSD License | https://github.com/explosion/cython-blis |
 | brotli | 1.2.1 | MIT | https://github.com/google/brotli |
 | cachetools | 8.0.5 | MIT | https://github.com/tkem/cachetools/ |
-| caio | 0.12.10 | Apache-2.0 | - |
+| caio | 0.13.0 | Apache-2.0 | - |
 | catalogue | 2.0.10 | MIT; MIT License | https://github.com/explosion/catalogue |
-| certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0); MPL-2.0 | https://github.com/certifi/python-certifi |
+| certifi | 2026.11.20 | MPL-2.0; Mozilla Public License 2.0 (MPL 2.0) | https://github.com/certifi/python-certifi |
 | cffi | 2.1.1 | MIT-0 | https://cffi.readthedocs.io/en/latest/whatsnew.html |
 | cfgv | 3.5.0 | MIT | https://github.com/asottile/cfgv |
 | charset-normalizer | 3.5.3 | MIT | https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md |
@@ -88,17 +88,17 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | cn2an | 0.5.24 | MIT License | https://github.com/Ailln/cn2an |
 | confection | 1.3.4 | MIT; MIT License | https://github.com/explosion/confection |
 | conformer | 0.3.2 | MIT; MIT License | https://github.com/lucidrains/conformer |
-| cryptography | 51.0.0 | Apache-2.0 OR BSD-3-Clause | https://github.com/pyca/cryptography |
-| csvw | 4.2.0 | Apache Software License; Apache 2.0 | https://github.com/cldf/csvw |
+| cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause | https://github.com/pyca/cryptography |
+| csvw | 4.2.0 | Apache 2.0; Apache Software License | https://github.com/cldf/csvw |
 | curated-tokenizers | 0.0.10 | MIT; MIT License | https://github.com/explosion/curated-tokenizers |
 | curated-transformers | 0.1.1 | MIT | https://github.com/explosion/curated-transformers |
-| cyclopts | 5.7.0 | Apache-2.0 | https://github.com/BrianPugh/cyclopts |
+| cyclopts | 5.7.6 | Apache-2.0 | https://github.com/BrianPugh/cyclopts |
 | cymem | 2.0.16 | MIT; MIT License | https://github.com/explosion/cymem |
 | cytoolz | 1.2.0 | BSD-3-Clause | https://github.com/pytoolz/cytoolz |
 | decorator | 5.3.2 | BSD-2-Clause | https://github.com/micheles/decorator |
 | Deprecated | 3.0.1 | MIT | https://github.com/laurent-laporte-pro/deprecated |
-| diffusers | 0.39.0 | Apache Software License; Apache 2.0 License | https://github.com/huggingface/diffusers |
-| distlib | 0.4.4 | Python Software Foundation License; PSF-2.0 | https://github.com/pypa/distlib |
+| diffusers | 0.39.0 | Apache 2.0 License; Apache Software License | https://github.com/huggingface/diffusers |
+| distlib | 0.4.5 | Python Software Foundation License; Python-2.0.1 | https://github.com/pypa/distlib |
 | dlinfo | 2.0.0 | MIT | https://github.com/fphammerle/python-dlinfo |
 | dnspython | 2.9.2 | ISC | https://www.dnspython.org |
 | docopt | 0.6.2 | MIT; MIT License | http://docopt.org |
@@ -109,11 +109,11 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | encodec | 0.1.1 | Creative Commons Attribution-NonCommercial 4.0 International | https://github.com/facebookresearch/encodec |
 | espeakng-loader | 0.2.4 | MIT wrapper; bundles espeak-ng (GPL-3.0-or-later) | - |
 | exceptiongroup | 1.3.2 | MIT License | https://github.com/agronholm/exceptiongroup/blob/main/CHANGES.rst |
-| fastapi | 0.165.0 | MIT | https://github.com/fastapi/fastapi |
-| fastmcp | 3.4.12 | Apache-2.0 | https://gofastmcp.com |
-| fastmcp-slim | 3.4.12 | Apache-2.0 | https://gofastmcp.com |
+| fastapi | 0.168.0 | MIT | https://github.com/fastapi/fastapi |
+| fastmcp | 3.4.15 | Apache-2.0 | https://gofastmcp.com |
+| fastmcp-slim | 3.4.15 | Apache-2.0 | https://gofastmcp.com |
 | filelock | 4.2.4 | MIT | https://github.com/tox-dev/py-filelock |
-| flatbuffers | 25.12.19 | Apache Software License; Apache 2.0 | https://google.github.io/flatbuffers/ |
+| flatbuffers | 26.12.11 | Apache 2.0 | https://google.github.io/flatbuffers/ |
 | fsspec | 2026.9.0 | BSD-3-Clause | https://github.com/fsspec/filesystem_spec |
 | fugashi | 1.5.2 | MIT AND BSD-3-Clause | https://github.com/polm/fugashi |
 | gradio | 6.17.3 | Apache-2.0 | https://github.com/gradio-app/gradio |
@@ -123,17 +123,20 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | grpcio | 1.86.0 | Apache-2.0 | https://grpc.io |
 | h11 | 0.16.0 | MIT; MIT License | https://github.com/python-hyper/h11 |
 | hf-gradio | 0.4.1 | MIT | https://github.com/gradio-app/hf-gradio# |
-| hf-xet | 1.8.0 | Apache-2.0 | https://github.com/huggingface/xet-core |
+| hf-xet | 1.8.2 | Apache-2.0 | https://github.com/huggingface/xet-core |
 | httpcore | 1.0.9 | BSD-3-Clause | https://www.encode.io/httpcore/ |
+| httpcore2 | 2.18.1 | BSD-3-Clause | https://github.com/pydantic/httpx2 |
 | httptools | 0.9.0 | MIT | https://github.com/MagicStack/httptools |
 | httpx | 0.29.0 | BSD-3-Clause | https://github.com/encode/httpx |
 | httpx-sse | 0.4.3 | MIT | https://github.com/florimondmanca/httpx-sse |
-| huggingface_hub | 0.36.2 | Apache Software License; Apache | https://github.com/huggingface/huggingface_hub |
+| httpx2 | 2.18.1 | BSD-3-Clause | https://github.com/pydantic/httpx2 |
+| huggingface_hub | 0.36.2 | Apache; Apache Software License | https://github.com/huggingface/huggingface_hub |
 | hume-tada | 0.1.9 | LLAMA 3.2 COMMUNITY LICENSE AGREEMENT (text in package) | - |
 | identify | 2.6.20 | MIT | https://github.com/pre-commit/identify |
-| idna | 3.20 | BSD-3-Clause | https://github.com/kjd/idna |
+| idna | 3.22 | BSD-3-Clause | https://github.com/kjd/idna |
 | importlib_metadata | 10.2.0 | Apache-2.0 | https://github.com/python/importlib_metadata |
 | inflect | 7.6.0 | MIT | https://github.com/jaraco/inflect |
+| iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
 | intervaltree | 3.2.1 | Apache-2.0 | https://github.com/chaimleib/intervaltree |
 | isodate | 0.7.2 | BSD License; Copyright (c) 2021, Hugo van Kemenade and contributors (text in package) | https://github.com/gweis/isodate/ |
 | jaconv | 0.5.0 | MIT License | https://github.com/ikegami-yukino/jaconv |
@@ -145,18 +148,18 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | Jinja2 | 3.1.6 | BSD License | https://github.com/pallets/jinja/ |
 | joblib | 1.6.0 | BSD-3-Clause | https://joblib.readthedocs.io |
 | joserfc | 1.8.0 | BSD License; BSD-3-Clause | https://github.com/authlib/joserfc |
-| jsonargparse | 4.53.0 | MIT | - |
+| jsonargparse | 4.54.0 | MIT | - |
 | jsonref | 1.1.0 | MIT | https://github.com/gazpachoking/jsonref |
 | jsonschema | 4.26.0 | MIT | https://github.com/python-jsonschema/jsonschema |
-| jsonschema-path | 0.5.0 | Apache-2.0; Apache Software License | https://github.com/p1c2u/jsonschema-path |
+| jsonschema-path | 0.5.0 | Apache Software License; Apache-2.0 | https://github.com/p1c2u/jsonschema-path |
 | jsonschema-specifications | 2025.9.1 | MIT | https://github.com/python-jsonschema/jsonschema-specifications |
 | keyring | 25.7.0 | MIT | https://github.com/jaraco/keyring |
-| kokoro | 0.9.4 | Apache Software License; Apache License (text in package) | https://github.com/hexgrad/kokoro |
+| kokoro | 0.9.4 | Apache License (text in package) | https://github.com/hexgrad/kokoro |
 | language-tags | 1.3.2 | MIT | https://github.com/OnroerendErfgoed/language-tags |
 | lazy-importer | 0.1.0 | Apache-2.0 | - |
 | lazy-loader | 0.6 | BSD-3-Clause | https://github.com/scientific-python/lazy-loader |
-| lhotse | 2.0.0 | Apache-2.0 | https://github.com/lhotse-speech/lhotse |
-| librosa | 0.11.0 | ISC License (ISCL); ISC | https://librosa.org |
+| lhotse | 2.0.1 | Apache-2.0 | https://github.com/lhotse-speech/lhotse |
+| librosa | 0.11.0 | ISC; ISC License (ISCL) | https://librosa.org |
 | linacodec | 0.0.11 | UNKNOWN | - |
 | llvmlite | 0.43.0 | BSD | http://llvmlite.readthedocs.io |
 | loguru | 0.8.0 | MIT License | https://github.com/Delgan/loguru |
@@ -166,18 +169,18 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | MarkupSafe | 3.0.3 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
 | mcp | 1.30.0 | MIT; MIT License | https://modelcontextprotocol.io |
 | mdurl | 0.1.2 | MIT License | https://github.com/executablebooks/mdurl |
-| misaki | 0.9.4 | Apache Software License; Apache License (text in package) | - |
+| misaki | 0.9.4 | Apache License (text in package) | - |
 | ml_dtypes | 0.5.4 | Apache-2.0 | https://github.com/jax-ml/ml_dtypes |
 | mojimoji | 0.0.13 | Apache Software License | http://github.com/studio-ousia/mojimoji |
 | more-itertools | 11.2.1 | MIT | https://github.com/more-itertools/more-itertools |
-| mpmath | 1.3.0 | BSD License; BSD | http://mpmath.org/ |
+| mpmath | 1.3.0 | BSD; BSD License | http://mpmath.org/ |
 | msgpack | 1.2.4 | Apache-2.0 | https://msgpack.org/ |
 | murmurhash | 1.0.16 | MIT; MIT License | https://github.com/explosion/murmurhash |
-| narwhals | 2.30.0 | MIT | https://github.com/narwhals-dev/narwhals |
+| narwhals | 2.31.0 | MIT | https://github.com/narwhals-dev/narwhals |
 | networkx | 3.7 | BSD-3-Clause | https://networkx.org/ |
-| nodeenv | 1.12.0 | BSD License; BSD | https://github.com/ekalinin/nodeenv |
-| num2words | 0.5.14 | LGPL; GNU Library or Lesser General Public License (LGPL) | https://github.com/savoirfairelinux/num2words |
-| numba | 0.60.0 | BSD License; BSD | https://numba.pydata.org |
+| nodeenv | 1.12.0 | BSD; BSD License | https://github.com/ekalinin/nodeenv |
+| num2words | 0.5.14 | GNU Library or Lesser General Public License (LGPL); LGPL | https://github.com/savoirfairelinux/num2words |
+| numba | 0.60.0 | BSD; BSD License | https://numba.pydata.org |
 | numpy | 1.26.4 | BSD License; Copyright (c) 2005-2023, NumPy Developers. (text in package) | https://numpy.org |
 | omegaconf | 2.4.0 | BSD License | https://github.com/hydra-ecosystem/omegaconf |
 | omnivoice | 0.2.1 | Apache-2.0 | https://github.com/k2-fsa/OmniVoice |
@@ -190,18 +193,19 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | https://github.com/ijl/orjson |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pandas | 3.0.6 | BSD 3-Clause License (text in package) | https://pandas.pydata.org |
-| pathable | 0.6.0 | Apache-2.0; Apache Software License | https://github.com/p1c2u/pathable |
+| pathable | 0.6.0 | Apache Software License; Apache-2.0 | https://github.com/p1c2u/pathable |
 | pedalboard | 0.9.20 | GPL-3.0 | - |
 | phonemizer-fork | 3.3.2 | GNU GENERAL PUBLIC LICENSE (text in package) | https://github.com/bootphon/phonemizer |
 | pillow | 12.3.0 | MIT-CMU | https://python-pillow.github.io |
 | piper_phonemize | 1.5.9 | GPL-3.0 (LICENSE.md in the wheel; bundles espeak-ng) | https://github.com/rhasspy/piper-phonemize |
 | plac | 1.4.7 | BSD License | https://github.com/ialbert/plac |
-| platformdirs | 4.14.9 | MIT | https://github.com/tox-dev/platformdirs |
+| platformdirs | 4.14.10 | MIT | https://github.com/tox-dev/platformdirs |
+| pluggy | 1.7.0 | MIT; MIT License | https://github.com/pytest-dev/pluggy |
 | pooch | 1.9.0 | BSD-3-Clause | https://www.fatiando.org/pooch/latest/changes.html |
 | pre_commit | 4.7.0 | MIT | https://github.com/pre-commit/pre-commit |
-| preshed | 3.0.15 | MIT; MIT License | https://github.com/explosion/preshed |
+| preshed | 3.0.16 | MIT; MIT License | https://github.com/explosion/preshed |
 | proces | 0.1.7 | MIT License | https://github.com/Ailln/proces |
-| protobuf | 7.36.2 | 3-Clause BSD License | https://developers.google.com/protocol-buffers/ |
+| protobuf | 7.37.0 | BSD-3-Clause | https://developers.google.com/protocol-buffers/ |
 | psutil | 7.2.2 | BSD-3-Clause | https://github.com/giampaolo/psutil |
 | py-key-value-aio | 0.4.6 | Apache-2.0 | - |
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser |
@@ -213,13 +217,14 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | PyJWT | 2.15.1 | MIT | https://github.com/jpadilla/pyjwt |
 | pykakasi | 2.3.0 | GNU General Public License v3 or later (GPLv3+); GPL-3.0-or-later | https://codeberg.org/miurahr/pykakasi |
 | pyloudnorm | 0.2.0 | MIT | https://github.com/csteinmetz1/pyloudnorm |
-| pyopenjtalk | 0.4.1 | The pyopenjtalk package is licensed under the MIT "Expat" License: (text in package) | https://github.com/r9y9/pyopenjtalk |
+| pyopenjtalk | 0.4.1 | MIT License; The pyopenjtalk package is licensed under the MIT "Expat" License: (text in package) | https://github.com/r9y9/pyopenjtalk |
 | pyparsing | 3.3.3 | MIT | https://github.com/pyparsing/pyparsing/ |
-| pyperclip | 1.11.0 | BSD License; BSD | https://github.com/asweigart/pyperclip |
+| pyperclip | 1.11.0 | BSD; BSD License | https://github.com/asweigart/pyperclip |
 | pypinyin | 0.55.0 | MIT; MIT License | https://github.com/mozillazg/python-pinyin |
 | pypinyin-dict | 0.9.0 | MIT License | https://github.com/mozillazg/pypinyin-dict |
+| pytest | 9.2.0 | MIT | https://docs.pytest.org/en/latest/ |
 | python-dateutil | 4.0.0 | BSD-3-Clause | https://github.com/dateutil/dateutil |
-| python-discovery | 1.9.9 | MIT | https://github.com/tox-dev/python-discovery |
+| python-discovery | 1.9.12 | MIT | https://github.com/tox-dev/python-discovery |
 | python-dotenv | 1.2.4 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
 | python-multipart | 0.0.34 | Apache-2.0 | https://github.com/Kludex/python-multipart |
 | python-stretch | 0.3.1 | MIT License | https://github.com/gregogiudici/python-stretch |
@@ -228,42 +233,42 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | qwen-tts | 0.1.1 | Apache-2.0 | https://github.com/Qwen/Qwen3-TTS |
 | rdflib | 7.6.0 | BSD License; BSD-3-Clause | https://github.com/RDFLib/rdflib |
 | referencing | 0.37.0 | MIT | https://github.com/python-jsonschema/referencing |
-| regex | 2026.12.2 | Apache-2.0 AND CNRI-Python | https://github.com/mrabarnett/mrab-regex |
-| requests | 2.34.2 | Apache-2.0; Apache Software License | https://github.com/psf/requests |
+| regex | 2026.12.10 | Apache-2.0 AND CNRI-Python | https://github.com/mrabarnett/mrab-regex |
+| requests | 2.34.2 | Apache Software License; Apache-2.0 | https://github.com/psf/requests |
 | resemble-perth | 1.0.1 | MIT License | https://github.com/resemble-ai/Perth |
-| rfc3986 | 1.5.0 | Apache Software License; Apache 2.0 | http://rfc3986.readthedocs.io |
+| rfc3986 | 1.5.0 | Apache 2.0; Apache Software License | http://rfc3986.readthedocs.io |
 | rich | 15.0.0 | MIT; MIT License | https://github.com/Textualize/rich |
 | rich-rst | 2.2.0 | MIT | https://wasi-master.github.io/rich-rst |
 | rpds-py | 2026.9.1 | MIT | https://github.com/crate-py/rpds |
 | s3tokenizer | 0.3.0 | Apache2.0 | https://github.com/xingchensong/S3Tokenizer |
 | safehttpx | 0.1.7 | MIT License | https://github.com/gradio-app/safehttpx |
 | safetensors | 0.8.0 | Apache Software License | https://github.com/huggingface/safetensors |
-| scikit-learn | 1.9.1 | BSD-3-Clause | https://scikit-learn.org |
-| scipy | 1.17.1 | Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers. (text in package) | https://scipy.org/ |
+| scikit-learn | 1.10.0 | BSD-3-Clause | https://scikit-learn.org |
+| scipy | 1.17.1 | BSD License; Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers. (text in package) | https://scipy.org/ |
 | SecretStorage | 3.5.0 | BSD-3-Clause | https://github.com/mitya57/secretstorage |
-| segments | 2.4.0 | Apache Software License; Apache 2.0 | https://github.com/cldf/segments |
-| semantic-version | 2.10.0 | BSD License; BSD | https://github.com/rbarrois/python-semanticversion |
-| shellingham | 1.5.4 | ISC License (ISCL); ISC License | https://github.com/sarugaku/shellingham |
-| smart_open | 10.0.1 | MIT | https://github.com/piskvorky/smart_open |
-| sortedcontainers | 2.4.0 | Apache Software License; Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
-| soundfile | 0.14.0 | BSD License; BSD 3-Clause License | https://github.com/bastibe/python-soundfile |
+| segments | 2.4.0 | Apache 2.0; Apache Software License | https://github.com/cldf/segments |
+| semantic-version | 2.10.0 | BSD; BSD License | https://github.com/rbarrois/python-semanticversion |
+| shellingham | 1.5.4 | ISC License; ISC License (ISCL) | https://github.com/sarugaku/shellingham |
+| smart_open | 10.0.4 | MIT | https://github.com/piskvorky/smart_open |
+| sortedcontainers | 2.4.0 | Apache 2.0; Apache Software License | http://www.grantjenks.com/docs/sortedcontainers/ |
+| soundfile | 0.14.0 | BSD 3-Clause License; BSD License | https://github.com/bastibe/python-soundfile |
 | sox | 1.5.0 | BSD-3-Clause | https://github.com/rabitt/pysox |
 | soxr | 1.2.0 | LGPL-2.1-or-later | https://github.com/dofuuz/python-soxr |
-| spacy | 3.8.18 | MIT; MIT License | https://spacy.io |
+| spacy | 3.8.21 | MIT; MIT License | https://spacy.io |
 | spacy-curated-transformers | 0.3.1 | MIT | https://github.com/explosion/spacy-curated-transformers |
 | spacy-legacy | 3.0.12 | MIT; MIT License | https://spacy.io |
 | spacy-loggers | 1.0.5 | MIT | https://github.com/explosion/spacy-loggers |
 | spacy_pkuseg | 1.0.2 | MIT; MIT License | https://github.com/explosion/spacy-pkuseg |
-| SQLAlchemy | 2.1.9 | MIT | https://www.sqlalchemy.org |
+| SQLAlchemy | 2.1.10 | MIT | https://www.sqlalchemy.org |
 | srsly | 2.5.6 | MIT; MIT License | https://github.com/explosion/srsly |
-| sse-starlette | 3.7.1 | BSD-3-Clause | https://github.com/sysid/sse-starlette |
+| sse-starlette | 3.8.0 | BSD-3-Clause | https://github.com/sysid/sse-starlette |
 | starlette | 1.10.0 | BSD-3-Clause | https://github.com/Kludex/starlette |
-| sympy | 1.14.0 | BSD License; BSD | https://sympy.org |
+| sympy | 1.14.0 | BSD; BSD License | https://sympy.org |
 | tabulate | 0.10.0 | MIT | https://github.com/astanin/python-tabulate |
-| tensorboard | 2.22.0 | Apache Software License; Apache 2.0 | https://github.com/tensorflow/tensorboard |
-| tensorboard-data-server | 0.7.2 | Apache Software License; Apache 2.0 | https://github.com/tensorflow/tensorboard/tree/master/tensorboard/data/server |
-| termcolor | 3.3.0 | MIT | https://github.com/termcolor/termcolor |
-| thinc | 8.3.14 | MIT; MIT License | https://github.com/explosion/thinc |
+| tensorboard | 2.22.0 | Apache 2.0; Apache Software License | https://github.com/tensorflow/tensorboard |
+| tensorboard-data-server | 0.7.2 | Apache 2.0; Apache Software License | https://github.com/tensorflow/tensorboard/tree/master/tensorboard/data/server |
+| termcolor | 3.4.0 | MIT | https://github.com/termcolor/termcolor |
+| thinc | 10.0.0 | MIT; MIT License | https://github.com/explosion/thinc |
 | threadpoolctl | 3.8.0 | BSD-3-Clause | https://github.com/joblib/threadpoolctl |
 | tokenizers | 0.22.2 | Apache Software License | https://github.com/huggingface/tokenizers |
 | tomlkit | 0.14.0 | MIT; MIT License | https://github.com/sdispater/tomlkit |
@@ -271,31 +276,32 @@ folder under `/usr/lib` for the `.deb`, and inside the AppImage (unpack it with
 | torch | varies by platform build | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause | https://pytorch.org |
 | torchaudio | varies by platform build | BSD License | https://github.com/pytorch/audio |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | https://tqdm.github.io |
-| transformers | 4.57.3 | Apache Software License; Apache 2.0 License | https://github.com/huggingface/transformers |
-| typeguard | 4.6.1 | MIT | https://typeguard.readthedocs.io/en/latest/ |
+| transformers | 4.57.3 | Apache 2.0 License; Apache Software License | https://github.com/huggingface/transformers |
+| truststore | 0.10.5 | MIT | https://github.com/sethmlarson/truststore |
+| typeguard | 4.7.0 | MIT | https://typeguard.readthedocs.io/en/latest/ |
 | typer | 0.29.3 | MIT | https://github.com/fastapi/typer |
 | typeshed_client | 2.15.0 | MIT | https://github.com/JelleZijlstra/typeshed_client |
 | typing-inspection | 0.4.5 | MIT | https://github.com/pydantic/typing-inspection |
 | typing_extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions |
 | tzdata | 2026.6 | Apache-2.0 | https://github.com/python/tzdata |
-| uncalled-for | 0.6.4 | MIT | https://github.com/chrisguidry/uncalled-for |
+| uncalled-for | 0.7.0 | MIT | https://github.com/chrisguidry/uncalled-for |
 | unidic | 1.1.0 | MIT; MIT License | https://github.com/polm/unidic-py |
 | unidic-lite | 1.0.8 | MIT License | https://github.com/polm/unidic-lite |
 | uritemplate | 4.2.0 | BSD 3-Clause OR Apache-2.0 | https://uritemplate.readthedocs.org |
 | urllib3 | 2.8.0 | MIT | https://github.com/urllib3/urllib3/blob/main/CHANGES.rst |
-| uvicorn | 0.55.0 | BSD-3-Clause | https://uvicorn.dev/ |
-| uvloop | 0.23.0 | Apache Software License; MIT License | - |
-| virtualenv | 21.15.14 | MIT | https://github.com/pypa/virtualenv |
+| uvicorn | 0.56.0 | BSD-3-Clause | https://uvicorn.dev/ |
+| uvloop | 0.24.0 | Apache Software License; MIT License | - |
+| virtualenv | 21.17.5 | MIT | https://github.com/pypa/virtualenv |
 | vocos | 0.1.0 | UNKNOWN | https://github.com/charactr-platform/vocos |
 | wasabi | 0.10.1 | MIT | https://ines.io |
 | watchfiles | 1.3.0 | MIT; MIT License | https://github.com/samuelcolvin/watchfiles |
-| weasel | 1.0.1 | MIT; MIT License | https://github.com/explosion/weasel/ |
+| weasel | 1.1.0 | MIT; MIT License | https://github.com/explosion/weasel/ |
 | websockets | 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets |
 | Werkzeug | 3.1.9 | BSD-3-Clause | https://github.com/pallets/werkzeug/ |
 | wrapt | 2.5.2 | BSD-2-Clause | https://github.com/GrahamDumpleton/wrapt |
 | zipp | 4.1.2 | MIT | https://github.com/jaraco/zipp |
-| zyphra-textnorm | 0.3.2 | MIT AND Apache-2.0 AND Unicode-3.0 | https://github.com/Zyphra/zyphra-textnorm |
 | Zipvoice | 0.0.11 | UNKNOWN | - |
+| zyphra-textnorm | 0.4.1 | MIT AND Apache-2.0 AND Unicode-3.0 | https://github.com/Zyphra/zyphra-textnorm |
 
 ### Added in the Apple Silicon build (backend/requirements-mlx.txt)
 
@@ -465,11 +471,11 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | atk | 0.18.2 | MIT | https://github.com/gtk-rs/gtk3-rs |
 | atk-sys | 0.18.2 | MIT | https://github.com/gtk-rs/gtk3-rs |
 | atomic-waker | 1.1.2 | Apache-2.0 OR MIT | https://github.com/smol-rs/atomic-waker |
-| base64 | 0.22.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 |
-| base64 | 0.21.7 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 |
 | base64 | 0.23.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 |
-| bitflags | 1.3.2 | MIT/Apache-2.0 | https://github.com/bitflags/bitflags |
+| base64 | 0.21.7 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 |
+| base64 | 0.22.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 |
 | bitflags | 2.10.0 | MIT OR Apache-2.0 | https://github.com/bitflags/bitflags |
+| bitflags | 1.3.2 | MIT/Apache-2.0 | https://github.com/bitflags/bitflags |
 | bitvec | 1.0.1 | MIT | https://github.com/bitvecto-rs/bitvec |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
 | block2 | 0.6.2 | MIT | https://github.com/madsmtm/objc2 |
@@ -492,8 +498,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | combine | 4.6.7 | MIT | https://github.com/Marwes/combine |
 | convert_case | 0.4.0 | MIT | https://github.com/rutrum/convert-case |
 | cookie | 0.18.3 | MIT OR Apache-2.0 | https://github.com/SergioBenitez/cookie-rs |
-| core-foundation | 0.9.4 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
+| core-foundation | 0.9.4 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | core-graphics | 0.24.0 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
 | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs |
@@ -542,8 +548,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | filetime | 0.2.27 | MIT/Apache-2.0 | https://github.com/alexcrichton/filetime |
 | flate2 | 1.1.8 | MIT OR Apache-2.0 | https://github.com/rust-lang/flate2-rs |
 | fnv | 1.0.7 | Apache-2.0 / MIT | https://github.com/servo/rust-fnv |
-| foreign-types | 0.3.2 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | foreign-types | 0.5.0 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
+| foreign-types | 0.3.2 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | foreign-types-macros | 0.2.3 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | foreign-types-shared | 0.3.1 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
 | foreign-types-shared | 0.1.1 | MIT/Apache-2.0 | https://github.com/sfackler/foreign-types |
@@ -567,9 +573,9 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | gdkx11 | 0.18.2 | MIT | https://github.com/gtk-rs/gtk3-rs |
 | gdkx11-sys | 0.18.2 | MIT | https://github.com/gtk-rs/gtk3-rs |
 | generic-array | 0.14.7 | MIT | https://github.com/fizyk20/generic-array.git |
-| getrandom | 0.4.3 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
+| getrandom | 0.4.3 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
 | gio | 0.18.4 | MIT | https://github.com/gtk-rs/gtk-rs-core |
 | gio-sys | 0.18.1 | MIT | https://github.com/gtk-rs/gtk-rs-core |
 | glib | 0.18.5 | MIT | https://github.com/gtk-rs/gtk-rs-core |
@@ -581,8 +587,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | gtk-sys | 0.18.2 | MIT | https://github.com/gtk-rs/gtk3-rs |
 | gtk3-macros | 0.18.2 | MIT | https://github.com/gtk-rs/gtk3-rs |
 | h2 | 0.4.21 | MIT | https://github.com/hyperium/h2 |
-| hashbrown | 0.17.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
 | hashbrown | 0.12.3 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
 | heck | 0.4.1 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck |
 | heck | 0.5.0 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck |
 | hex | 0.4.3 | MIT OR Apache-2.0 | https://github.com/KokaKiwi/rust-hex |
@@ -609,8 +615,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | ident_case | 1.0.1 | MIT/Apache-2.0 | https://github.com/TedDriggs/ident_case |
 | idna | 1.1.0 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
 | idna_adapter | 1.2.1 | Apache-2.0 OR MIT | https://github.com/hsivonen/idna_adapter |
-| indexmap | 1.9.3 | Apache-2.0 OR MIT | https://github.com/bluss/indexmap |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap |
+| indexmap | 1.9.3 | Apache-2.0 OR MIT | https://github.com/bluss/indexmap |
 | infer | 0.19.0 | MIT | https://github.com/bojand/infer |
 | ipnet | 2.11.0 | MIT OR Apache-2.0 | https://github.com/krisprice/ipnet |
 | iri-string | 0.7.10 | MIT OR Apache-2.0 | https://github.com/lo48576/iri-string |
@@ -655,8 +661,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | ndk | 0.8.0 | MIT OR Apache-2.0 | https://github.com/rust-mobile/ndk |
 | ndk | 0.9.0 | MIT OR Apache-2.0 | https://github.com/rust-mobile/ndk |
 | ndk-context | 0.1.1 | MIT OR Apache-2.0 | https://github.com/rust-windowing/android-ndk-rs |
-| ndk-sys | 0.5.0+25.2.9519653 | MIT OR Apache-2.0 | https://github.com/rust-mobile/ndk |
 | ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 | https://github.com/rust-mobile/ndk |
+| ndk-sys | 0.5.0+25.2.9519653 | MIT OR Apache-2.0 | https://github.com/rust-mobile/ndk |
 | new_debug_unreachable | 1.0.6 | MIT | https://github.com/mbrubeck/rust-debug-unreachable |
 | nix | 0.29.0 | MIT | https://github.com/nix-rust/nix |
 | nodrop | 0.1.14 | MIT/Apache-2.0 | https://github.com/bluss/arrayvec |
@@ -703,15 +709,15 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | pathdiff | 0.2.3 | MIT/Apache-2.0 | https://github.com/Manishearth/pathdiff |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
-| phf | 0.10.1 | MIT | https://github.com/sfackler/rust-phf |
 | phf | 0.8.0 | MIT | https://github.com/sfackler/rust-phf |
 | phf | 0.11.3 | MIT | https://github.com/rust-phf/rust-phf |
-| phf_generator | 0.10.0 | MIT | https://github.com/sfackler/rust-phf |
+| phf | 0.10.1 | MIT | https://github.com/sfackler/rust-phf |
 | phf_generator | 0.11.3 | MIT | https://github.com/rust-phf/rust-phf |
-| phf_macros | 0.11.3 | MIT | https://github.com/rust-phf/rust-phf |
+| phf_generator | 0.10.0 | MIT | https://github.com/sfackler/rust-phf |
 | phf_macros | 0.10.0 | MIT | https://github.com/sfackler/rust-phf |
-| phf_shared | 0.11.3 | MIT | https://github.com/rust-phf/rust-phf |
+| phf_macros | 0.11.3 | MIT | https://github.com/rust-phf/rust-phf |
 | phf_shared | 0.10.0 | MIT | https://github.com/sfackler/rust-phf |
+| phf_shared | 0.11.3 | MIT | https://github.com/rust-phf/rust-phf |
 | phf_shared | 0.8.0 | MIT | https://github.com/sfackler/rust-phf |
 | pin-project-lite | 0.2.16 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |
 | pin-utils | 0.1.0 | MIT OR Apache-2.0 | https://github.com/rust-lang-nursery/pin-utils |
@@ -722,8 +728,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 | https://github.com/cryptocorrosion/cryptocorrosion |
 | precomputed-hash | 0.1.1 | MIT | https://github.com/emilio/precomputed-hash |
 | proc-macro-crate | 3.4.0 | MIT OR Apache-2.0 | https://github.com/bkchr/proc-macro-crate |
-| proc-macro-crate | 1.3.1 | MIT OR Apache-2.0 | https://github.com/bkchr/proc-macro-crate |
 | proc-macro-crate | 2.0.2 | MIT OR Apache-2.0 | https://github.com/bkchr/proc-macro-crate |
+| proc-macro-crate | 1.3.1 | MIT OR Apache-2.0 | https://github.com/bkchr/proc-macro-crate |
 | proc-macro-error | 1.0.4 | MIT OR Apache-2.0 | https://gitlab.com/CreepySkeleton/proc-macro-error |
 | proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 | https://gitlab.com/CreepySkeleton/proc-macro-error |
 | proc-macro-hack | 0.5.20+deprecated | MIT OR Apache-2.0 | https://github.com/dtolnay/proc-macro-hack |
@@ -731,20 +737,20 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | quick-xml | 0.42.0 | MIT | https://github.com/tafia/quick-xml |
 | quinn | 0.11.9 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
 | quinn-proto | 0.11.19 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
-| quinn-udp | 0.5.14 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
+| quinn-udp | 0.5.16 | MIT OR Apache-2.0 | https://github.com/quinn-rs/quinn |
 | quote | 1.0.44 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote |
-| r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/r-efi/r-efi |
 | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/r-efi/r-efi |
+| r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/r-efi/r-efi |
 | radium | 0.7.0 | MIT | https://github.com/bitvecto-rs/radium |
-| rand | 0.8.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand |
 | rand | 0.10.4 | MIT OR Apache-2.0 | https://github.com/rust-random/rand |
+| rand | 0.8.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand |
 | rand_chacha | 0.3.1 | MIT OR Apache-2.0 | https://github.com/rust-random/rand |
-| rand_core | 0.6.4 | MIT OR Apache-2.0 | https://github.com/rust-random/rand |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 | https://github.com/rust-random/rand_core |
+| rand_core | 0.6.4 | MIT OR Apache-2.0 | https://github.com/rust-random/rand |
 | rand_pcg | 0.10.3 | MIT OR Apache-2.0 | https://github.com/rust-random/rngs |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | https://github.com/rust-windowing/raw-window-handle |
-| redox_syscall | 0.5.18 | MIT | https://gitlab.redox-os.org/redox-os/syscall |
 | redox_syscall | 0.7.0 | MIT | https://gitlab.redox-os.org/redox-os/syscall |
+| redox_syscall | 0.5.18 | MIT | https://gitlab.redox-os.org/redox-os/syscall |
 | redox_users | 0.5.2 | MIT | https://gitlab.redox-os.org/redox-os/users |
 | ref-cast | 1.0.25 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast |
 | ref-cast-impl | 1.0.25 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast |
@@ -764,8 +770,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | same-file | 1.0.6 | Unlicense/MIT | https://github.com/BurntSushi/same-file |
 | schannel | 0.1.28 | MIT | https://github.com/steffengy/schannel-rs |
 | schemars | 1.2.0 | MIT | https://github.com/GREsau/schemars |
-| schemars | 0.9.0 | MIT | https://github.com/GREsau/schemars |
 | schemars | 0.8.22 | MIT | https://github.com/GREsau/schemars |
+| schemars | 0.9.0 | MIT | https://github.com/GREsau/schemars |
 | schemars_derive | 0.8.22 | MIT | https://github.com/GREsau/schemars |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | https://github.com/bluss/scopeguard |
 | screencapturekit | 1.5.0 | MIT OR Apache-2.0 | https://github.com/doom-fish/screencapturekit-rs |
@@ -780,8 +786,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_json | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | serde_repr | 0.1.20 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-repr |
-| serde_spanned | 0.6.9 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | serde_spanned | 1.0.4 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
+| serde_spanned | 0.6.9 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 | https://github.com/nox/serde_urlencoded |
 | serde_with | 3.16.1 | MIT OR Apache-2.0 | https://github.com/jonasbb/serde_with/ |
 | serde_with_macros | 3.16.1 | MIT OR Apache-2.0 | https://github.com/jonasbb/serde_with/ |
@@ -794,8 +800,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | signal-hook | 0.3.18 | Apache-2.0/MIT | https://github.com/vorner/signal-hook |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | https://github.com/vorner/signal-hook |
 | simd-adler32 | 0.3.8 | MIT | https://github.com/mcountryman/simd-adler32 |
-| siphasher | 0.3.11 | MIT/Apache-2.0 | https://github.com/jedisct1/rust-siphash |
 | siphasher | 1.0.1 | MIT/Apache-2.0 | https://github.com/jedisct1/rust-siphash |
+| siphasher | 0.3.11 | MIT/Apache-2.0 | https://github.com/jedisct1/rust-siphash |
 | slab | 0.4.11 | MIT | https://github.com/tokio-rs/slab |
 | smallvec | 1.15.1 | MIT OR Apache-2.0 | https://github.com/servo/rust-smallvec |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/socket2 |
@@ -823,8 +829,8 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | symphonia-format-riff | 0.5.5 | MPL-2.0 | https://github.com/pdeljanov/Symphonia |
 | symphonia-metadata | 0.5.5 | MPL-2.0 | https://github.com/pdeljanov/Symphonia |
 | symphonia-utils-xiph | 0.5.5 | MPL-2.0 | https://github.com/pdeljanov/Symphonia |
-| syn | 3.0.10 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn |
 | syn | 2.0.114 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn |
+| syn | 3.0.10 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn |
 | syn | 1.0.109 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn |
 | sync_wrapper | 1.0.2 | Apache-2.0 | https://github.com/Actyx/sync_wrapper |
 | synstructure | 0.13.2 | MIT | https://github.com/mystor/synstructure |
@@ -833,7 +839,7 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | tao | 0.34.5 | Apache-2.0 | https://github.com/tauri-apps/tao |
 | tao-macros | 0.1.3 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tao |
 | tap | 1.0.1 | MIT | https://github.com/myrrlyn/tap |
-| tar | 0.4.44 | MIT OR Apache-2.0 | https://github.com/alexcrichton/tar-rs |
+| tar | 0.4.46 | MIT OR Apache-2.0 | https://github.com/composefs/tar-rs |
 | tauri | 2.9.5 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-codegen | 2.5.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-macros | 2.5.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
@@ -847,10 +853,10 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | tauri-utils | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tempfile | 3.24.0 | MIT OR Apache-2.0 | https://github.com/Stebalien/tempfile |
 | tendril | 0.4.3 | MIT/Apache-2.0 | https://github.com/servo/tendril |
-| thiserror | 2.0.18 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
 | thiserror | 1.0.69 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
-| thiserror-impl | 2.0.18 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
+| thiserror | 2.0.18 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
 | thiserror-impl | 1.0.69 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
+| thiserror-impl | 2.0.18 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
 | time | 0.3.55 | MIT OR Apache-2.0 | https://github.com/time-rs/time |
 | time-core | 0.1.9 | MIT OR Apache-2.0 | https://github.com/time-rs/time |
 | time-macros | 0.2.32 | MIT OR Apache-2.0 | https://github.com/time-rs/time |
@@ -865,9 +871,9 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | toml | 0.9.11+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_datetime | 0.7.5+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_datetime | 0.6.3 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
-| toml_edit | 0.20.2 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
-| toml_edit | 0.19.15 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_edit | 0.23.10+spec-1.0.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
+| toml_edit | 0.19.15 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
+| toml_edit | 0.20.2 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_parser | 1.0.6+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_writer | 1.0.6+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | tower | 0.5.3 | MIT | https://github.com/tower-rs/tower |
@@ -908,7 +914,7 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | web-time | 1.1.0 | MIT OR Apache-2.0 | https://github.com/daxpedda/web-time |
 | webkit2gtk | 2.0.1 | MIT | https://github.com/tauri-apps/webkit2gtk-rs |
 | webkit2gtk-sys | 2.0.1 | MIT | https://github.com/tauri-apps/webkit2gtk-rs |
-| webpki-roots | 1.0.5 | CDLA-Permissive-2.0 | https://github.com/rustls/webpki-roots |
+| webpki-roots | 1.0.12 | CDLA-Permissive-2.0 | https://github.com/rustls/webpki-roots |
 | webview2-com | 0.38.2 | MIT | https://github.com/wravery/webview2-rs |
 | webview2-com-macros | 0.8.1 | MIT | https://github.com/wravery/webview2-rs |
 | webview2-com-sys | 0.38.2 | MIT | https://github.com/wravery/webview2-rs |
@@ -917,64 +923,64 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | winapi-util | 0.1.11 | Unlicense OR MIT | https://github.com/BurntSushi/winapi-util |
 | winapi-x86_64-pc-windows-gnu | 0.4.0 | MIT/Apache-2.0 | https://github.com/retep998/winapi-rs |
 | window-vibrancy | 0.6.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri-plugin-vibrancy |
-| windows | 0.61.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows | 0.54.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows | 0.61.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-collections | 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-collections | 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-core | 0.62.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-core | 0.54.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-core | 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-future | 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-future | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-future | 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-link | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-link | 0.1.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-numerics | 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-numerics | 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-registry | 0.6.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-result | 0.3.4 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-result | 0.3.4 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-result | 0.1.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-strings | 0.4.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-sys | 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-sys | 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-sys | 0.52.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-sys | 0.45.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-sys | 0.59.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-sys | 0.45.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-targets | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows-targets | 0.53.5 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-targets | 0.53.5 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-threading | 0.1.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_aarch64_gnullvm | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_aarch64_gnullvm | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_aarch64_gnullvm | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_aarch64_msvc | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_aarch64_msvc | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_aarch64_gnullvm | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_aarch64_msvc | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_aarch64_msvc | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_aarch64_msvc | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_gnu | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_gnu | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_gnu | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_gnullvm | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_gnullvm | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_msvc | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_i686_msvc | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_i686_msvc | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_x86_64_gnu | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_x86_64_gnu | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_i686_msvc | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_x86_64_gnu | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_x86_64_gnullvm | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_x86_64_gnu | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_x86_64_gnu | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_x86_64_gnullvm | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_x86_64_gnullvm | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_x86_64_msvc | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| windows_x86_64_msvc | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_x86_64_gnullvm | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows_x86_64_msvc | 0.42.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
-| winnow | 0.7.14 | MIT | https://github.com/winnow-rs/winnow |
+| windows_x86_64_msvc | 0.52.6 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows_x86_64_msvc | 0.53.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | winnow | 0.5.40 | MIT | https://github.com/winnow-rs/winnow |
+| winnow | 0.7.14 | MIT | https://github.com/winnow-rs/winnow |
 | wit-bindgen | 0.51.0 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wit-bindgen |
 | writeable | 0.6.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | wry | 0.53.5 | Apache-2.0 OR MIT | https://github.com/tauri-apps/wry |
