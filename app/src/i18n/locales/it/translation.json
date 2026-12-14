@@ -216,6 +216,7 @@
       "refining": "Perfezionamento in corso",
       "speaking": "Riproduzione voce in corso",
       "completed": "Fatto",
+      "copied": "Copiato: incolla con ⌘V / Ctrl+V",
       "stopAria": "Interrompi registrazione",
       "errorFallback": "Qualcosa è andato storto",
       "errorCopyTooltip": "Clicca per copiare l'errore"

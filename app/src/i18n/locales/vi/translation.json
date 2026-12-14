@@ -170,6 +170,7 @@
       "refining": "Đang tinh chỉnh",
       "speaking": "Đang đọc",
       "completed": "Xong",
+      "copied": "Đã sao chép — dán bằng ⌘V / Ctrl+V",
       "stopAria": "Dừng ghi âm",
       "errorFallback": "Đã có lỗi xảy ra",
       "errorCopyTooltip": "Bấm để sao chép lỗi"

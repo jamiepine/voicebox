@@ -214,6 +214,7 @@
       "refining": "精修中",
       "speaking": "發話中",
       "completed": "完成",
+      "copied": "已複製，按 ⌘V / Ctrl+V 貼上",
       "stopAria": "停止錄音",
       "errorFallback": "發生錯誤",
       "errorCopyTooltip": "點選複製錯誤訊息"

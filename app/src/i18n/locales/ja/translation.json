@@ -214,6 +214,7 @@
       "refining": "整形中",
       "speaking": "発話中",
       "completed": "完了",
+      "copied": "コピーしました。⌘V / Ctrl+V で貼り付け",
       "stopAria": "録音を停止",
       "errorFallback": "問題が発生しました",
       "errorCopyTooltip": "クリックでエラーをコピー"

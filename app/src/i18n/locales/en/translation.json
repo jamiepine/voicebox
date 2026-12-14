@@ -215,6 +215,7 @@
       "refining": "Refining",
       "speaking": "Speaking",
       "completed": "Done",
+      "copied": "Copied — paste with ⌘V / Ctrl+V",
       "stopAria": "Stop recording",
       "errorFallback": "Something went wrong",
       "errorCopyTooltip": "Click to copy error"
