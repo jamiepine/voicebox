@@ -138,7 +138,7 @@ class GenerationRequest(BaseModel):
         le=-5.0,
         description=(
             "Integrated loudness target in LUFS (e.g. -14 for short-form video, -16 for podcasts), "
-            "with peaks limited to -1 dBFS. Replaces the default volume normalization when set."
+            "with true peaks limited to -1 dBTP. Replaces the default volume normalization when set."
         ),
     )
 

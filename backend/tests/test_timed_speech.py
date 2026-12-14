@@ -138,6 +138,23 @@ class TestLoudness:
         assert measure_loudness(leveled, SR) == pytest.approx(measured, abs=1e-6)
         assert np.abs(leveled).max() <= 10 ** (-1 / 20) + 1e-6
 
+    @pytest.mark.parametrize("target", [-14.0, -16.0])
+    def test_true_peak_stays_under_ceiling(self, target):
+        from scipy.signal import resample_poly
+
+        # A quiet 200 Hz bed with 2 ms clicks of a quarter-sample-rate tone at 45 degrees: every click sample
+        # sits 3 dB under the waveform's real peak, the worst case for a limiter that only looks at samples
+        # (it let this through at +1.4 dBTP).
+        n = np.arange(SR * 3)
+        clicks = np.zeros(len(n))
+        for k in range(0, len(n) - 48, SR // 10):
+            clicks[k : k + 48] = np.sin(2 * np.pi * np.arange(48) / 4 + np.pi / 4)
+        audio = (0.02 * np.sin(2 * np.pi * 200 * n / SR) + 0.1 * clicks).astype(np.float32)
+        leveled, measured = normalize_loudness(audio, SR, target)
+        true_peak = np.abs(resample_poly(leveled.astype(np.float64), 8, 1)).max()
+        assert 20 * np.log10(true_peak) <= -1.0 + 0.05
+        assert measured == pytest.approx(target, abs=1.0)
+
     def test_short_or_silent_audio_is_unchanged(self):
         short = _tone(0.2)
         leveled, measured = normalize_loudness(short, SR, -14.0)

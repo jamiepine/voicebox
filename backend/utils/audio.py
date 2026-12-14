@@ -64,8 +64,28 @@ def measure_loudness(audio: np.ndarray, sample_rate: int) -> float | None:
     return float(value) if np.isfinite(value) else None
 
 
+_TRUE_PEAK_OVERSAMPLING = 4
+
+
+def _true_peak_envelope(audio: np.ndarray) -> np.ndarray:
+    """Per-sample magnitude including the peaks between samples (ITU-R BS.1770 true peak).
+
+    Speech that is limited on its samples alone still overshoots between them
+    once it is reconstructed (by about half a dB at -14 LUFS), so each sample
+    gets the largest magnitude of the 4x oversampled signal around it.
+    """
+    from scipy.signal import resample_poly  # lazy: scipy is heavy
+
+    magnitude = np.abs(audio)
+    if len(audio) < 2:
+        return magnitude
+    upsampled = np.abs(resample_poly(audio, _TRUE_PEAK_OVERSAMPLING, 1))[: len(audio) * _TRUE_PEAK_OVERSAMPLING]
+    between = upsampled.reshape(len(audio), _TRUE_PEAK_OVERSAMPLING).max(axis=1)
+    return np.maximum(magnitude, between)
+
+
 def _limit_peaks(audio: np.ndarray, sample_rate: int, ceiling: float) -> np.ndarray:
-    """Pull samples above ``ceiling`` down with a short look-ahead gain envelope.
+    """Pull true peaks above ``ceiling`` down with a short look-ahead gain envelope.
 
     The required gain is min-filtered and then box-smoothed over the same
     window, so the envelope never rises above what any nearby sample needs and
@@ -73,7 +93,7 @@ def _limit_peaks(audio: np.ndarray, sample_rate: int, ceiling: float) -> np.ndar
     """
     from scipy.ndimage import minimum_filter1d, uniform_filter1d  # lazy: scipy is heavy
 
-    magnitude = np.abs(audio)
+    magnitude = _true_peak_envelope(audio)
     if magnitude.max(initial=0.0) <= ceiling:
         return audio
     required = np.minimum(1.0, ceiling / np.maximum(magnitude, 1e-12))
@@ -102,7 +122,7 @@ def normalize_loudness(
         audio: Mono audio, float.
         sample_rate: Sample rate of ``audio`` in Hz.
         target_lufs: Integrated loudness to reach, e.g. -14.0.
-        peak_ceiling_dbfs: Highest sample level allowed after limiting.
+        peak_ceiling_dbfs: Highest true-peak level (dBTP) allowed after limiting.
 
     Returns:
         Tuple of (audio, measured loudness in LUFS). Audio that is silent or

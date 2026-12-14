@@ -250,7 +250,7 @@ The words are the script's words, so numbers and names appear as written. With `
 
 ### Loudness targets
 
-`loudness_lufs` (for example -14 for short-form video) on any of these routes levels the output to that integrated loudness, measured per ITU-R BS.1770 with `pyloudnorm`, and limits peaks to -1 dBFS with a short look-ahead limiter (`normalize_loudness` in `backend/utils/audio.py`). It replaces the default RMS normalization.
+`loudness_lufs` (for example -14 for short-form video) on any of these routes levels the output to that integrated loudness, measured per ITU-R BS.1770 with `pyloudnorm`, and limits true peaks (4x oversampled, as BS.1770 measures them) to -1 dBTP with a short look-ahead limiter (`normalize_loudness` in `backend/utils/audio.py`). It replaces the default RMS normalization.
 
 ## Performance Considerations
 
