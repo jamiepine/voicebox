@@ -248,6 +248,8 @@ The words are the script's words, so numbers and names appear as written. With `
 
 `POST /generate/dialogue` speaks `lines`, each with its own `profile_id` (and optionally `language`, `engine`, `instruct`), joined with `gap_ms` of silence. The response carries each line's `start` and `end` in the recording, and with `timestamps: true` its `words`.
 
+Both routes wait their turn on the serial generation queue, like `/generate`, so only one generation uses the GPU at a time and a fixed `seed` gives the same take as it would alone; they answer when their job is done. Without `stt_model`, alignment uses the resident Whisper size when it is downloaded, else the best downloaded model (`turbo`, `large`, `medium`, `small`, `base`, `parakeet-v3`).
+
 ### Loudness targets
 
 `loudness_lufs` (for example -14 for short-form video) on any of these routes levels the output to that integrated loudness, measured per ITU-R BS.1770 with `pyloudnorm`, and limits true peaks (4x oversampled, as BS.1770 measures them) to -1 dBTP with a short look-ahead limiter (`normalize_loudness` in `backend/utils/audio.py`). It replaces the default RMS normalization.

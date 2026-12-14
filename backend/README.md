@@ -126,6 +126,8 @@ These routes answer with the audio itself (base64 WAV in JSON) instead of a hist
 
 `loudness_lufs` (-40 to -5) on `/generate`, `/generate/stream`, `/generate/with-timestamps` and `/generate/dialogue` levels the output to that integrated loudness (ITU-R BS.1770), with true peaks (4x oversampled) limited to -1 dBTP, instead of the default volume normalization. Use -14 for short-form video and -16 for podcasts. The JSON routes report the measured value; audio under 400 ms can't be measured and is left as it is. On `/generate` the target applies before the effects chain, on the other routes after it.
 
+Both routes wait their turn on the serial generation queue, like `/generate`, so only one generation uses the GPU at a time and a fixed `seed` gives the same take as it would alone; they answer when their job is done. Without `stt_model`, alignment uses the resident Whisper size when it is downloaded, else the best downloaded model (`turbo`, `large`, `medium`, `small`, `base`, `parakeet-v3`).
+
 ### Voice design
 
 | Method | Path | Body | Returns |
