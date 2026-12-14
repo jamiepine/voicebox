@@ -121,4 +121,4 @@ opentelemetry-api>=1.20.0,<1.46
 
 # Utilities
 python-multipart>=0.0.6
-Pillow>=10.0.0
+Pillow>=13.0.0
