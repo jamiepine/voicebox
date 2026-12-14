@@ -214,6 +214,7 @@
       "refining": "정제 중",
       "speaking": "말하는 중",
       "completed": "완료",
+      "copied": "복사됨 — ⌘V / Ctrl+V로 붙여넣기",
       "stopAria": "녹음 중지",
       "errorFallback": "문제가 발생했습니다",
       "errorCopyTooltip": "클릭하여 오류 복사"

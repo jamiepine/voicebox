@@ -216,6 +216,7 @@
       "refining": "Correction",
       "speaking": "Parole",
       "completed": "Terminé",
+      "copied": "Copié : collez avec ⌘V / Ctrl+V",
       "stopAria": "Arrêter l'enregistrement",
       "errorFallback": "Une erreur s'est produite",
       "errorCopyTooltip": "Cliquez pour copier l'erreur"

@@ -1,11 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CapturePill } from '@/components/CapturePill/CapturePill';
 import { apiClient } from '@/lib/api/client';
 import type { FocusSnapshot } from '@/lib/api/types';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
 import { cn } from '@/lib/utils/cn';
+import { deliverDictation } from '@/lib/utils/dictateDelivery';
 
 const IS_LINUX = typeof navigator !== 'undefined' && navigator.userAgent.includes('Linux');
 
@@ -25,6 +27,7 @@ const IS_LINUX = typeof navigator !== 'undefined' && navigator.userAgent.include
  *      ``dictate:hide`` so Rust tucks the window away.
  */
 export function DictateWindow() {
+  const { t } = useTranslation();
   // Force the host document chrome to be transparent so the Tauri window
   // takes on the pill's own shape.
   useEffect(() => {
@@ -44,6 +47,10 @@ export function DictateWindow() {
   // final text comes back.
   const focusRef = useRef<FocusSnapshot | null>(null);
 
+  // True when the last transcript had no paste target and was copied to the
+  // clipboard instead; relabels the "Done" pill so the user knows to paste.
+  const [copiedNotice, setCopiedNotice] = useState(false);
+
   const session = useCaptureRecordingSession({
     onFinalText: async (text, _capture, allowAutoPaste) => {
       const focus = focusRef.current;
@@ -52,30 +59,17 @@ export function DictateWindow() {
       // refine-result firing a paste after the user has moved on.
       focusRef.current = null;
       if (!allowAutoPaste) return;
-      if (!text.trim()) return;
-      if (!focus) {
-        // No focused element could be read at chord-start (some apps don't
-        // expose their web content to Accessibility), so there's no paste
-        // target. Leave the text on the clipboard so ⌘V still works.
-        try {
-          await invoke('copy_final_text', { text });
-        } catch (err) {
-          console.warn('[dictate] copy_final_text failed:', err);
-        }
-        return;
-      }
-      try {
-        await invoke('paste_final_text', { text, focus });
-      } catch (err) {
-        // Surface accessibility failures to the main window so it can prompt
-        // the user to grant permission. Other errors stay swallowed —
-        // the transcription still landed in the captures list.
-        const msg = err instanceof Error ? err.message : String(err);
-        if (/accessibility/i.test(msg)) {
+      const result = await deliverDictation(text, focus, {
+        invoke,
+        writeClipboard: (value) => navigator.clipboard.writeText(value),
+        onAccessibilityMissing: () => {
+          // Surface accessibility failures to the main window so it can prompt
+          // the user to grant permission. Other errors stay swallowed —
+          // the transcription still landed in the captures list.
           emit('system:accessibility-missing').catch(() => {});
-        }
-        console.warn('[dictate] paste_final_text failed:', err);
-      }
+        },
+      });
+      setCopiedNotice(result === 'copied');
     },
   });
 
@@ -90,6 +84,7 @@ export function DictateWindow() {
     unlistens.push(
       listen<{ focus: FocusSnapshot | null }>('dictate:start', (event) => {
         focusRef.current = event.payload?.focus ?? null;
+        setCopiedNotice(false);
         sessionRef.current.startRecording();
       }),
     );
@@ -304,6 +299,9 @@ export function DictateWindow() {
       {effectiveState !== 'hidden' ? (
         <CapturePill
           state={effectiveState}
+          labelOverride={
+            copiedNotice && effectiveState === 'completed' ? t('captures.pill.copied') : undefined
+          }
           elapsedMs={effectiveElapsed}
           errorMessage={session.errorMessage}
           onDismiss={session.dismissError}

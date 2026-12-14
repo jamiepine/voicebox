@@ -76,6 +76,7 @@ function formatElapsed(ms: number): string {
 export function CapturePill({
   state,
   elapsedMs,
+  labelOverride,
   onStop,
   errorMessage,
   onDismiss,
@@ -83,6 +84,7 @@ export function CapturePill({
 }: {
   state: PillState;
   elapsedMs: number;
+  labelOverride?: string;
   onStop?: () => void;
   errorMessage?: string | null;
   onDismiss?: () => void;
@@ -101,7 +103,8 @@ export function CapturePill({
   }
 
   const visible = state !== 'rest';
-  const labelText = t(state === 'rest' ? PILL_LABEL_KEYS.recording : PILL_LABEL_KEYS[state]);
+  const labelText =
+    labelOverride ?? t(state === 'rest' ? PILL_LABEL_KEYS.recording : PILL_LABEL_KEYS[state]);
   const barMode = barModeFor(state);
 
   const dot = (
