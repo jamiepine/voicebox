@@ -546,7 +546,14 @@ async def generate_with_timestamps(
     is not saved to history. Words keep the script's spelling; their times come
     from the local speech recognizer when its model is downloaded (``alignment``
     ``recognized``) or are estimated from the speech span (``estimated``).
+    Runs on the generation queue, after the generations already waiting.
     """
+    from ..services.task_queue import run_in_queue
+
+    return await run_in_queue(lambda: _speak_with_timestamps(data, db))
+
+
+async def _speak_with_timestamps(data: models.TimedGenerationRequest, db: Session) -> models.TimedSpeechResponse:
     audio, sample_rate = await _synthesize(data, db, apply_volume=False)
     audio, measured = _apply_volume(audio, sample_rate, normalize=data.normalize, loudness_lufs=data.loudness_lufs)
     words, method, stt_model = await _time_words_or_400(
@@ -579,8 +586,15 @@ async def generate_dialogue(
     Lines are generated in order and joined with ``gap_ms`` of silence. Each
     line is normalized on its own (so the voices sit at the same level) and the
     loudness target, when set, is applied to the whole recording. With
-    ``timestamps`` every line also carries its words' times.
+    ``timestamps`` every line also carries its words' times. Runs on the
+    generation queue as one job, after the generations already waiting.
     """
+    from ..services.task_queue import run_in_queue
+
+    return await run_in_queue(lambda: _speak_dialogue(data, db))
+
+
+async def _speak_dialogue(data: models.DialogueRequest, db: Session) -> models.DialogueResponse:
     from ..utils.word_timing import offset_words
 
     takes: list[np.ndarray] = []

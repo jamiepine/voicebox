@@ -285,6 +285,76 @@ def _decode(body) -> tuple[np.ndarray, int]:
     return audio, rate
 
 
+class TestGenerationQueue:
+    """The new routes take turns with /generate on the serial queue (no two generations at once)."""
+
+    async def test_waits_behind_queued_generations(self):
+        import asyncio
+
+        from backend.services import task_queue
+
+        task_queue.init_queue(force=True)
+        order = []
+
+        async def queued():
+            await asyncio.sleep(0.05)
+            order.append("queued")
+
+        async def direct():
+            order.append("direct")
+            return 42
+
+        task_queue.enqueue_generation("gen-1", queued())
+        assert await task_queue.run_in_queue(direct) == 42
+        assert order == ["queued", "direct"]
+
+    async def test_errors_reach_the_caller_and_the_queue_keeps_going(self):
+        from backend.services import task_queue
+
+        task_queue.init_queue(force=True)
+
+        async def boom():
+            raise ValueError("no voice")
+
+        async def fine():
+            return "ok"
+
+        with pytest.raises(ValueError, match="no voice"):
+            await task_queue.run_in_queue(boom)
+        assert await task_queue.run_in_queue(fine) == "ok"
+
+    async def test_runs_directly_without_a_worker_in_this_loop(self, monkeypatch):
+        from backend.services import task_queue
+
+        monkeypatch.setattr(task_queue, "_generation_worker_task", None)
+
+        async def work():
+            return "direct"
+
+        assert await task_queue.run_in_queue(work) == "direct"
+
+    @pytest.mark.parametrize(
+        ("path", "body"),
+        [
+            ("/generate/with-timestamps", {"profile_id": "anna", "text": "Hello there."}),
+            ("/generate/dialogue", {"lines": [{"profile_id": "anna", "text": "Hello there."}]}),
+        ],
+    )
+    def test_routes_run_on_the_queue(self, client, monkeypatch, path, body):
+        from backend.services import task_queue
+
+        calls = []
+
+        async def recording_run_in_queue(work):
+            calls.append(path)
+            return await work()
+
+        monkeypatch.setattr(task_queue, "run_in_queue", recording_run_in_queue)
+        response = client.post(path, json=body)
+        assert response.status_code == 200, response.text
+        assert calls == [path]
+
+
 class TestWithTimestampsRoute:
     def test_returns_audio_and_words(self, client):
         response = client.post(
