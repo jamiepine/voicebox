@@ -487,6 +487,7 @@ class PyTorchSTTBackend:
                         tokenizer,
                         tokens,
                         [float(t) for t in segment["token_timestamps"].tolist()],
+                        float(segment["start"]),
                         float(segment["end"]),
                         language_name,
                     )
@@ -527,13 +528,16 @@ def _words_from_tokens(
     tokenizer,
     tokens: List[int],
     token_times: List[float],
+    segment_start: float,
     segment_end: float,
     language_name: Optional[str],
 ) -> List[dict]:
     """Group a segment's tokens into words and time each word.
 
-    ``token_times[i]`` is when token ``i`` starts; a word ends where the token
-    after its last one starts (the segment end for the final word). Grouping
+    ``token_times[i]`` is when token ``i`` ends (transformers' cross-attention
+    alignment puts each token at the frame where the next one begins), so a
+    word starts where the token before its first one ends (the segment start
+    for the segment's first token) and ends with its last token. Grouping
     uses transformers' own word splitter, which splits CJK and Thai on unicode
     boundaries and everything else on spaces, and attaches punctuation.
     """
@@ -551,7 +555,7 @@ def _words_from_tokens(
             continue
         first = text_positions[indices[0]]
         last = text_positions[indices[-1]]
-        start = token_times[first] if first < len(token_times) else segment_end
-        end = token_times[last + 1] if last + 1 < len(token_times) else segment_end
+        start = token_times[first - 1] if 0 < first <= len(token_times) else segment_start
+        end = token_times[last] if last < len(token_times) else segment_end
         timed.append({"word": word, "start": start, "end": max(end, start)})
     return timed
