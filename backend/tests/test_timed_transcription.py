@@ -115,8 +115,8 @@ async def test_pytorch_timed_returns_segments_and_detected_language(seconds):
         assert "condition_on_prev_tokens" not in kwargs
 
 
-async def test_pytorch_timed_word_times_span_from_token_start_to_next_token():
-    # Tokens: [ts, " Hello", ",", " there", ts]; times are each token's start.
+async def test_pytorch_timed_word_times_run_from_previous_token_end_to_last_token_end():
+    # Tokens: [ts, " Hello", ",", " there", ts]; times are each token's end (where the next token begins).
     segments = [_hf_segment(0.0, 1.5, [50364, 10, 11, 12, 50439], [0.0, 0.2, 0.6, 0.7, 1.3])]
     backend, load_audio = _pytorch_backend(WHISPER_SAMPLE_RATE * 5, segments)
     words = ([" Hello,", " there"], [[10, 11], [12]], [[0, 1], [2]])
@@ -131,9 +131,52 @@ async def test_pytorch_timed_word_times_span_from_token_start_to_next_token():
 
     assert combine.call_args.args[1] == [10, 11, 12]
     assert combine.call_args.args[2] == "english"
-    assert [(w.word, w.start, w.end) for w in result.segments[0].words] == [(" Hello,", 0.2, 0.7), (" there", 0.7, 1.3)]
+    assert [(w.word, w.start, w.end) for w in result.segments[0].words] == [(" Hello,", 0.0, 0.6), (" there", 0.6, 0.7)]
     assert backend.model.generate.call_args.kwargs["return_token_timestamps"] is True
     assert result.language == "en"
+
+
+async def test_pytorch_timed_word_times_match_real_whisper_turbo_token_times():
+    # Recorded from whisper-large-v3-turbo on a TTS take whose speech starts at 0.08 s and pauses from 2.31 s to
+    # 2.73 s (ffmpeg silencedetect): "<|0.00|> Most charts lie by om ission . <|2.60|>". Each word must end
+    # before the next starts speaking, and "." must close before the pause, not after it.
+    tokens = [50365, 4534, 17767, 4544, 538, 3406, 3106, 13, 50495]
+    times = [0.0, 0.42, 0.76, 1.1, 1.4, 1.74, 2.04, 2.38, 2.74]
+    segments = [_hf_segment(0.0, 2.6, tokens, times)]
+    backend, load_audio = _pytorch_backend(WHISPER_SAMPLE_RATE * 5, segments)
+    words = (
+        [" Most", " charts", " lie", " by", " omission."],
+        [[4534], [17767], [4544], [538], [3406, 3106, 13]],
+        [[0], [1], [2], [3], [4, 5, 6]],
+    )
+
+    with (
+        load_audio,
+        patch("transformers.models.whisper.tokenization_whisper._combine_tokens_into_words", return_value=words),
+    ):
+        result = await backend.transcribe_timed("clip.wav", language="en", model_size="turbo", word_timestamps=True)
+
+    assert [(w.word, w.start, w.end) for w in result.segments[0].words] == [
+        (" Most", 0.0, 0.42),
+        (" charts", 0.42, 0.76),
+        (" lie", 0.76, 1.1),
+        (" by", 1.1, 1.4),
+        (" omission.", 1.4, 2.38),
+    ]
+
+
+async def test_pytorch_timed_first_word_without_leading_timestamp_starts_at_segment_start():
+    segments = [_hf_segment(3.0, 4.0, [10, 11], [3.4, 3.9])]
+    backend, load_audio = _pytorch_backend(WHISPER_SAMPLE_RATE * 5, segments)
+    words = ([" Hi", " there"], [[10], [11]], [[0], [1]])
+
+    with (
+        load_audio,
+        patch("transformers.models.whisper.tokenization_whisper._combine_tokens_into_words", return_value=words),
+    ):
+        result = await backend.transcribe_timed("clip.wav", language="en", model_size="turbo", word_timestamps=True)
+
+    assert [(w.word, w.start, w.end) for w in result.segments[0].words] == [(" Hi", 3.0, 3.4), (" there", 3.4, 3.9)]
 
 
 async def test_pytorch_timed_skips_words_without_alignment_heads():
