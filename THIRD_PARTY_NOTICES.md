@@ -1,6 +1,6 @@
 # Third-party notices
 
-<!-- inputs-sha256: 396f47a6022c2562ab0de518c168a6c46ccd5f0287fefca666f95abbeab9290b -->
+<!-- inputs-sha256: 0b9f90318f8757895db7ddd13b8ab88ebf46ede49cbba6e3ee341ddb552fed23 -->
 
 Voicebox's own source code is MIT licensed (see `LICENSE`). The distributed
 desktop installers and server archives bundle the third-party software below.
@@ -778,7 +778,7 @@ The weights are provided as-is, without warranties of any kind, as their licence
 | serde_core | 1.0.228 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_derive | 1.0.228 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_json | 1.0.149 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | serde_repr | 0.1.20 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-repr |
 | serde_spanned | 0.6.9 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | serde_spanned | 1.0.4 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
