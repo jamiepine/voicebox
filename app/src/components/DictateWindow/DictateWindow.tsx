@@ -45,7 +45,7 @@ export function DictateWindow() {
   // Rust on the ``dictate:start`` payload. Held in a ref so it survives
   // the 1–2 s transcribe + refine window — the paste only fires once the
   // final text comes back.
-  const focusRef = useRef<FocusSnapshot | null>(null);
+  const focusRef = useRef<FocusSnapshot | null | undefined>(null);
 
   // True when the last transcript had no paste target and was copied to the
   // clipboard instead; relabels the "Done" pill so the user knows to paste.
@@ -57,8 +57,12 @@ export function DictateWindow() {
       // Consume-once: a second chord before this fires would overwrite
       // focusRef, but nulling it here guards against the late-arriving
       // refine-result firing a paste after the user has moved on.
-      focusRef.current = null;
-      if (!allowAutoPaste) return;
+      // ``undefined`` marks the snapshot as consumed, distinct from ``null``
+      // (the chord genuinely had no paste target), so an overlapping capture
+      // that finds it consumed skips delivery instead of overwriting the
+      // clipboard.
+      focusRef.current = undefined;
+      if (focus === undefined || !allowAutoPaste) return;
       const result = await deliverDictation(text, focus, {
         invoke,
         writeClipboard: (value) => navigator.clipboard.writeText(value),
