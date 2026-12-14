@@ -156,6 +156,8 @@ class _FakeRecognizer:
         self.calls = []
 
     def _is_model_cached(self, model_size):
+        if isinstance(self._cached, (set, frozenset)):
+            return model_size in self._cached
         return self._cached
 
     def is_model_loaded(self, model_size):
@@ -200,6 +202,21 @@ class TestTimeWords:
         assert (method, model) == ("estimated", None)
         assert fake.calls == []
         assert len(words) == 2
+
+    async def test_default_model_is_the_best_downloaded_one_when_the_resident_size_is_missing(self, recognizer):
+        # The default Whisper size (base) is not on disk, turbo is: auto must use turbo on the first request too,
+        # not only after some other request loaded it.
+        fake = recognizer(_heard(("hello", 0.2, 0.5), ("there", 0.6, 0.9)), cached={"turbo", "small"})
+        fake.model_size = "base"
+        _, method, model = await timed_speech.time_words(_tone(1.0), SR, "Hello there.", language="en")
+        assert (method, model) == ("recognized", "turbo")
+        assert fake.calls == [(".wav", "en", "turbo", True)]
+
+    async def test_resident_size_wins_when_it_is_on_disk(self, recognizer):
+        fake = recognizer(_heard(("hi", 0.0, 0.1)), cached={"turbo", "small"})
+        fake.model_size = "small"
+        _, _, model = await timed_speech.time_words(_tone(1.0), SR, "Hi", language="en")
+        assert model == "small"
 
     async def test_recognized_mode_refuses_without_model(self, recognizer):
         recognizer([], cached=False)

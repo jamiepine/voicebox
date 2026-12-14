@@ -21,9 +21,26 @@ class AlignmentUnavailableError(RuntimeError):
     """Recognized alignment was required but no speech recognition model is downloaded."""
 
 
+# Models ``auto`` and ``recognized`` fall back to, best first, when the caller names
+# none and the resident Whisper size is not on disk.
+_FALLBACK_STT_MODELS = ("turbo", "large", "medium", "small", "base", "parakeet-v3")
+
+
 def resolve_stt_model(stt_model: str | None) -> str:
-    """The STT model id to align with: the requested one, else the default Whisper size."""
-    return stt_model or transcribe.get_whisper_model().model_size
+    """The STT model id to align with.
+
+    The requested one when given. Otherwise the resident (or default) Whisper
+    size when it is on disk, else the best downloaded model, so the choice
+    depends on what is installed and not on which model an earlier request
+    happened to load. With nothing downloaded it is the default size, which
+    the caller then reports as unavailable.
+    """
+    if stt_model:
+        return stt_model
+    current = transcribe.get_whisper_model().model_size
+    if stt_model_available(current):
+        return current
+    return next((size for size in _FALLBACK_STT_MODELS if stt_model_available(size)), current)
 
 
 def stt_model_available(model_size: str) -> bool:
