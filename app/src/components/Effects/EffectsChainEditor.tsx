@@ -308,7 +308,7 @@ function SortableEffectItem({
       )}
     >
       {/* Header */}
-      <div className="flex items-center gap-1 px-2 py-1.5">
+      <div className="flex items-center gap-1.5 px-2 py-1.5">
         <button
           type="button"
           className="p-0.5 text-muted-foreground hover:text-foreground"
