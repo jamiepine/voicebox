@@ -1,10 +1,12 @@
 """TTS generation endpoints."""
 
 import asyncio
+import base64
 import logging
 import uuid
 from pathlib import Path
 
+import numpy as np
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -211,6 +213,7 @@ async def generate_speech(
             model_size=model_size,
             seed=data.seed,
             normalize=data.normalize,
+            loudness_lufs=data.loudness_lufs,
             effects_chain=effects_chain_config,
             instruct=data.instruct,
             mode="generate",
@@ -392,12 +395,19 @@ async def get_generation_status(generation_id: str, db: Session = Depends(get_db
     )
 
 
-@router.post("/generate/stream")
-async def stream_speech(
+async def _synthesize(
     data: models.GenerationRequest,
-    db: Session = Depends(get_db),
-):
-    """Generate speech and stream the WAV audio directly without saving to disk."""
+    db: Session,
+    *,
+    apply_volume: bool = True,
+) -> tuple[np.ndarray, int]:
+    """Synthesize the request's text in its voice profile, with the request's or the profile's effects.
+
+    Shared by the routes that answer with audio instead of a history entry. With
+    ``apply_volume`` the request's ``loudness_lufs`` target, or else the default
+    normalization, is applied; callers that join several takes turn it off and
+    level the result themselves.
+    """
     from ..backends import (
         engine_needs_trim,
         engine_retries_runaway,
@@ -475,11 +485,39 @@ async def stream_speech(
 
         audio = apply_effects(audio, sample_rate, effects_chain_config)
 
-    if data.normalize:
-        from ..utils.audio import normalize_audio
+    if apply_volume:
+        audio, _ = _apply_volume(audio, sample_rate, normalize=data.normalize, loudness_lufs=data.loudness_lufs)
 
-        audio = normalize_audio(audio)
+    return audio, sample_rate
 
+
+def _apply_volume(
+    audio: np.ndarray,
+    sample_rate: int,
+    *,
+    normalize: bool,
+    loudness_lufs: float | None,
+) -> tuple[np.ndarray, float | None]:
+    """Level to the loudness target when one is set, else the default normalization.
+
+    Returns the audio and its measured loudness when a target was applied.
+    """
+    from ..utils.audio import normalize_audio, normalize_loudness
+
+    if loudness_lufs is not None:
+        return normalize_loudness(audio, sample_rate, loudness_lufs)
+    if normalize:
+        return normalize_audio(audio), None
+    return audio, None
+
+
+@router.post("/generate/stream")
+async def stream_speech(
+    data: models.GenerationRequest,
+    db: Session = Depends(get_db),
+):
+    """Generate speech and stream the WAV audio directly without saving to disk."""
+    audio, sample_rate = await _synthesize(data, db)
     wav_bytes = tts.audio_to_wav_bytes(audio, sample_rate)
 
     async def _wav_stream():
@@ -495,6 +533,156 @@ async def stream_speech(
         media_type="audio/wav",
         headers={"Content-Disposition": 'attachment; filename="speech.wav"'},
     )
+
+
+@router.post("/generate/with-timestamps", response_model=models.TimedSpeechResponse)
+async def generate_with_timestamps(
+    data: models.TimedGenerationRequest,
+    db: Session = Depends(get_db),
+):
+    """Generate speech and return it with the start and end time of every word.
+
+    For captions and word highlighting. The audio comes back as base64 WAV and
+    is not saved to history. Words keep the script's spelling; their times come
+    from the local speech recognizer when its model is downloaded (``alignment``
+    ``recognized``) or are estimated from the speech span (``estimated``).
+    Runs on the generation queue, after the generations already waiting.
+    """
+    from ..services.task_queue import run_in_queue
+
+    return await run_in_queue(lambda: _speak_with_timestamps(data, db))
+
+
+async def _speak_with_timestamps(data: models.TimedGenerationRequest, db: Session) -> models.TimedSpeechResponse:
+    audio, sample_rate = await _synthesize(data, db, apply_volume=False)
+    audio, measured = _apply_volume(audio, sample_rate, normalize=data.normalize, loudness_lufs=data.loudness_lufs)
+    words, method, stt_model = await _time_words_or_400(
+        audio,
+        sample_rate,
+        data.text,
+        language=data.language,
+        mode=data.alignment,
+        stt_model=data.stt_model,
+    )
+    return models.TimedSpeechResponse(
+        audio_base64=base64.b64encode(tts.audio_to_wav_bytes(audio, sample_rate)).decode("ascii"),
+        sample_rate=sample_rate,
+        duration=round(len(audio) / sample_rate, 3),
+        text=data.text,
+        words=[models.TimedWordResponse(**w.model_dump()) for w in words],
+        alignment=method,
+        stt_model=stt_model,
+        loudness_lufs=_round_lufs(measured),
+    )
+
+
+@router.post("/generate/dialogue", response_model=models.DialogueResponse, response_model_exclude_none=True)
+async def generate_dialogue(
+    data: models.DialogueRequest,
+    db: Session = Depends(get_db),
+):
+    """Speak several lines, each in its own voice profile, as one recording.
+
+    Lines are generated in order and joined with ``gap_ms`` of silence. Each
+    line is normalized on its own (so the voices sit at the same level) and the
+    loudness target, when set, is applied to the whole recording. With
+    ``timestamps`` every line also carries its words' times. Runs on the
+    generation queue as one job, after the generations already waiting.
+    """
+    from ..services.task_queue import run_in_queue
+
+    return await run_in_queue(lambda: _speak_dialogue(data, db))
+
+
+async def _speak_dialogue(data: models.DialogueRequest, db: Session) -> models.DialogueResponse:
+    from ..utils.word_timing import offset_words
+
+    takes: list[np.ndarray] = []
+    sample_rate: int | None = None
+    for line in data.lines:
+        request = models.GenerationRequest(
+            profile_id=line.profile_id,
+            text=line.text,
+            language=line.language or data.language,
+            engine=line.engine,
+            instruct=line.instruct,
+            seed=data.seed,
+            normalize=data.normalize,
+        )
+        audio, rate = await _synthesize(request, db, apply_volume=False)
+        if data.normalize:
+            audio, _ = _apply_volume(audio, rate, normalize=True, loudness_lufs=None)
+        if sample_rate is not None and rate != sample_rate:
+            audio = await asyncio.to_thread(_resample, audio, rate, sample_rate)
+        sample_rate = sample_rate or rate
+        takes.append(np.asarray(audio, dtype=np.float32))
+
+    assert sample_rate is not None  # lines has at least one item
+    gap = np.zeros(int(sample_rate * data.gap_ms / 1000), dtype=np.float32)
+    timings: list[models.DialogueLineTiming] = []
+    pieces: list[np.ndarray] = []
+    cursor = 0
+    for index, (line, take) in enumerate(zip(data.lines, takes, strict=True)):
+        if index:
+            pieces.append(gap)
+            cursor += len(gap)
+        timings.append(
+            models.DialogueLineTiming(
+                index=index,
+                profile_id=line.profile_id,
+                text=line.text,
+                start=round(cursor / sample_rate, 3),
+                end=round((cursor + len(take)) / sample_rate, 3),
+            )
+        )
+        pieces.append(take)
+        cursor += len(take)
+    recording = np.concatenate(pieces)
+    recording, measured = _apply_volume(recording, sample_rate, normalize=False, loudness_lufs=data.loudness_lufs)
+
+    method = stt_model = None
+    if data.timestamps:
+        for timing, line in zip(timings, data.lines, strict=True):
+            first = round(timing.start * sample_rate)
+            last = round(timing.end * sample_rate)
+            words, method, stt_model = await _time_words_or_400(
+                recording[first:last],
+                sample_rate,
+                line.text,
+                language=line.language or data.language,
+                mode=data.alignment,
+                stt_model=data.stt_model,
+            )
+            timing.words = [models.TimedWordResponse(**w.model_dump()) for w in offset_words(words, timing.start)]
+
+    return models.DialogueResponse(
+        audio_base64=base64.b64encode(tts.audio_to_wav_bytes(recording, sample_rate)).decode("ascii"),
+        sample_rate=sample_rate,
+        duration=round(len(recording) / sample_rate, 3),
+        lines=timings,
+        alignment=method,
+        stt_model=stt_model,
+        loudness_lufs=_round_lufs(measured),
+    )
+
+
+def _resample(audio: np.ndarray, source_rate: int, target_rate: int) -> np.ndarray:
+    import librosa  # lazy: heavy import
+
+    return librosa.resample(audio, orig_sr=source_rate, target_sr=target_rate)
+
+
+def _round_lufs(value: float | None) -> float | None:
+    return round(value, 1) if value is not None else None
+
+
+async def _time_words_or_400(audio: np.ndarray, sample_rate: int, text: str, **kwargs):
+    from ..services.timed_speech import AlignmentUnavailableError, time_words
+
+    try:
+        return await time_words(audio, sample_rate, text, **kwargs)
+    except AlignmentUnavailableError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
 
 
 @router.post("/generate/import", response_model=models.GenerationResponse)

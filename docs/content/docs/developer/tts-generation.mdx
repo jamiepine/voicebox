@@ -198,6 +198,9 @@ The model management API (`/models/load`, `/models/unload`) lets users free VRAM
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/generate` | Generate speech from text |
+| POST | `/generate/stream` | Generate and return the WAV directly, without history |
+| POST | `/generate/with-timestamps` | Generate and return the audio with the time of every word |
+| POST | `/generate/dialogue` | Several voices taking turns in one recording |
 | GET | `/audio/{generation_id}` | Serve generated audio file |
 
 ### Response schema
@@ -217,6 +220,39 @@ The model management API (`/models/load`, `/models/unload`) lets users free VRAM
   "created_at": "2026-04-18T10:30:00Z"
 }
 ```
+
+### Word timestamps
+
+`POST /generate/with-timestamps` takes the `/generate` body and returns base64 WAV with a `words` list, for captions and word highlighting:
+
+```json
+{
+  "audio_base64": "UklGR...",
+  "sample_rate": 24000,
+  "duration": 2.41,
+  "text": "Rents doubled since 2015.",
+  "words": [
+    {"word": "Rents", "start": 0.12, "end": 0.48},
+    {"word": "doubled", "start": 0.52, "end": 0.95},
+    {"word": "since", "start": 1.01, "end": 1.28},
+    {"word": "2015.", "start": 1.31, "end": 2.3}
+  ],
+  "alignment": "recognized",
+  "stt_model": "turbo"
+}
+```
+
+The words are the script's words, so numbers and names appear as written. With `alignment: "auto"` (the default) the take is transcribed with word times by the local speech recognizer when its model is downloaded (`backend/services/timed_speech.py`), and the script is matched to what was heard (`backend/utils/word_timing.py`): matching words take the recognized times, a run heard differently (`2015` as `twenty fifteen`) shares the time of what was heard there, and missed words share the gap between their neighbours. Without the model the words are spread over the speech span by length, with extra room after punctuation (`alignment: "estimated"`). `recognized` refuses to estimate (409 when the model is missing), `estimated` never runs the recognizer. No model is downloaded by this route.
+
+### Dialogue
+
+`POST /generate/dialogue` speaks `lines`, each with its own `profile_id` (and optionally `language`, `engine`, `instruct`), joined with `gap_ms` of silence. The response carries each line's `start` and `end` in the recording, and with `timestamps: true` its `words`.
+
+Both routes wait their turn on the serial generation queue, like `/generate`, so only one generation uses the GPU at a time and a fixed `seed` gives the same take as it would alone; they answer when their job is done. Without `stt_model`, alignment uses the resident Whisper size when it is downloaded, else the best downloaded model (`turbo`, `large`, `medium`, `small`, `base`, `parakeet-v3`).
+
+### Loudness targets
+
+`loudness_lufs` (for example -14 for short-form video) on any of these routes levels the output to that integrated loudness, measured per ITU-R BS.1770 with `pyloudnorm`, and limits true peaks (4x oversampled, as BS.1770 measures them) to -1 dBTP with a short look-ahead limiter (`normalize_loudness` in `backend/utils/audio.py`). It replaces the default RMS normalization.
 
 ## Performance Considerations
 

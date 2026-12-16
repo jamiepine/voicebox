@@ -54,6 +54,7 @@ async def run_generation(
     model_size: str,
     seed: Optional[int],
     normalize: bool = False,
+    loudness_lufs: Optional[float] = None,
     effects_chain: Optional[list] = None,
     instruct: Optional[str] = None,
     mode: Literal["generate", "retry", "regenerate"],
@@ -72,7 +73,7 @@ async def run_generation(
         get_tts_backend_for_engine,
         load_engine_model,
     )
-    from ..utils.audio import has_tts_runaway, normalize_audio, save_audio, trim_tts_output
+    from ..utils.audio import has_tts_runaway, normalize_audio, normalize_loudness, save_audio, trim_tts_output
     from ..utils.chunked_tts import generate_chunked_for_engine
 
     task_manager = get_task_manager()
@@ -120,7 +121,9 @@ async def run_generation(
         )
 
         # --- Normalize (generate and regenerate always; retry skips) -----
-        if normalize or mode == "regenerate":
+        if loudness_lufs is not None:
+            audio, _ = normalize_loudness(audio, sample_rate, loudness_lufs)
+        elif normalize or mode == "regenerate":
             audio = normalize_audio(audio)
 
         duration = len(audio) / sample_rate

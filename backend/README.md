@@ -82,7 +82,7 @@ Detection is handled by `utils/platform_detect.py`. Both backends implement the 
 | Health | `/`, `/health` | Server status, GPU info, filesystem checks |
 | Profiles | `/profiles` | Voice profile CRUD, samples, avatars, import/export |
 | Channels | `/channels` | Audio channel management and voice assignment |
-| Generation | `/generate` | TTS generation, retry, regenerate, status SSE |
+| Generation | `/generate` | TTS generation, retry, regenerate, status SSE, speech with word timestamps, multi-voice dialogue |
 | History | `/history` | Generation history, search, favorites, export |
 | Transcription | `/transcribe` | Whisper-based audio-to-text, with optional `timestamps` (`segments`, `words`) and `format` (`json`, `srt`, `vtt`, `txt`) |
 | Captures | `/captures` | Dictations, recordings and uploads with their transcripts; `GET /captures/{id}/transcript?format=json\|srt\|vtt\|txt` returns the timed transcript or subtitles |
@@ -114,6 +114,19 @@ curl -X POST http://localhost:17493/transcribe -F file=@clip.wav -F format=srt
 # Export a capture's transcript as WebVTT
 curl "http://localhost:17493/captures/{id}/transcript?format=vtt"
 ```
+
+### Speech with word timestamps, dialogue and loudness
+
+These routes answer with the audio itself (base64 WAV in JSON) instead of a history entry, for pipelines that render captions or cut video to the speech.
+
+| Method | Path | Body | Returns |
+|--------|------|------|---------|
+| `POST` | `/generate/with-timestamps` | The `/generate` body plus `alignment` (`auto` default, `recognized`, `estimated`) and `stt_model` (`base`, `small`, `medium`, `large`, `turbo`, `parakeet-v3`) | `{"audio_base64", "media_type", "sample_rate", "duration", "text", "words": [{"word", "start", "end"}], "alignment", "stt_model", "loudness_lufs"}`. Words keep the script's spelling and punctuation; bracketed tags such as `[laugh]` get no entry. `recognized` transcribes the take with the local speech recognizer and matches its word times to the script; `estimated` spreads the words over the speech span by length, with room for pauses after punctuation; `auto` recognizes when the model is downloaded and estimates otherwise. A model is never downloaded: `recognized` without it returns 409 |
+| `POST` | `/generate/dialogue` | `{"lines": [{"profile_id", "text", "language"?, "engine"?, "instruct"?}], "language"?, "gap_ms"? (300), "seed"?, "normalize"? (true), "loudness_lufs"?, "timestamps"? (false), "alignment"?, "stt_model"?}`, up to 100 lines and 20,000 characters | `{"audio_base64", "sample_rate", "duration", "lines": [{"index", "profile_id", "text", "start", "end", "words"?}], "alignment"?, "stt_model"?, "loudness_lufs"?}`. Lines are spoken in order, each in its own voice, joined with `gap_ms` of silence. Each line is normalized on its own so the voices match; a take at another sample rate is resampled to the first line's |
+
+`loudness_lufs` (-40 to -5) on `/generate`, `/generate/stream`, `/generate/with-timestamps` and `/generate/dialogue` levels the output to that integrated loudness (ITU-R BS.1770), with true peaks (4x oversampled) limited to -1 dBTP, instead of the default volume normalization. Use -14 for short-form video and -16 for podcasts. The JSON routes report the measured value; audio under 400 ms can't be measured and is left as it is. On `/generate` the target applies before the effects chain, on the other routes after it.
+
+Both routes wait their turn on the serial generation queue, like `/generate`, so only one generation uses the GPU at a time and a fixed `seed` gives the same take as it would alone; they answer when their job is done. Without `stt_model`, alignment uses the resident Whisper size when it is downloaded, else the best downloaded model (`turbo`, `large`, `medium`, `small`, `base`, `parakeet-v3`).
 
 ### Voice design
 

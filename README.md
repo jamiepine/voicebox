@@ -341,6 +341,16 @@ curl -X POST http://127.0.0.1:17493/transcribe \
 # List voice profiles
 curl http://127.0.0.1:17493/profiles
 
+# Speech with the start and end time of every word (for captions), leveled to -14 LUFS
+curl -X POST http://127.0.0.1:17493/generate/with-timestamps \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Rents doubled since 2015.", "profile_id": "abc123", "loudness_lufs": -14}'
+
+# Two voices taking turns in one recording
+curl -X POST http://127.0.0.1:17493/generate/dialogue \
+  -H "Content-Type: application/json" \
+  -d '{"lines": [{"profile_id": "abc123", "text": "Did rents really double?"}, {"profile_id": "def456", "text": "Since 2015, yes."}], "timestamps": true}'
+
 # OpenAI-compatible text-to-speech (any OpenAI TTS client works with base URL http://127.0.0.1:17493/v1)
 curl -X POST http://127.0.0.1:17493/v1/audio/speech \
   -H "Content-Type: application/json" \

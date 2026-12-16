@@ -5,6 +5,8 @@ to avoid GPU contention.
 
 import asyncio
 import traceback
+import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Coroutine, Literal
 
@@ -105,6 +107,43 @@ def enqueue_generation(generation_id: str, coro):
     _queued_generation_ids.add(generation_id)
     _queue_order.append(generation_id)
     _generation_queue.put_nowait(GenerationJob(generation_id=generation_id, coro=coro))
+
+
+def _worker_runs_in_this_loop() -> bool:
+    if _generation_queue is None or _generation_worker_task is None or _generation_worker_task.done():
+        return False
+    return _generation_worker_task.get_loop() is asyncio.get_running_loop()
+
+
+async def run_in_queue[T](work: Callable[[], Awaitable[T]]) -> T:
+    """Run GPU work on the serial generation queue and wait for its result.
+
+    For routes that answer with audio directly instead of a history entry: the
+    work waits behind the generations already queued and nothing runs beside
+    it, so a fixed seed gives the same take as it would alone and two
+    generations never share the GPU. Exceptions from ``work`` reach the caller.
+    Without a running worker (tests, tools) the work runs right away.
+    """
+    if not _worker_runs_in_this_loop():
+        return await work()
+
+    done: asyncio.Future = asyncio.get_running_loop().create_future()
+
+    async def job() -> None:
+        try:
+            result = await work()
+        except asyncio.CancelledError:
+            done.cancel()
+            raise
+        except BaseException as exc:  # handed to the waiting request, not the worker
+            if not done.done():
+                done.set_exception(exc)
+        else:
+            if not done.done():
+                done.set_result(result)
+
+    enqueue_generation(f"direct-{uuid.uuid4().hex}", job())
+    return await done
 
 
 def get_queue_position(generation_id: str) -> int | None:

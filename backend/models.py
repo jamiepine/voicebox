@@ -95,19 +95,22 @@ class ProfileSampleResponse(BaseModel):
         from_attributes = True
 
 
+TTS_LANGUAGE_PATTERN = "^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sl|sv|sw|tr)$"
+TTS_ENGINE_PATTERN = (
+    "^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice|zonos3)$"
+)
+
+
 class GenerationRequest(BaseModel):
     """Request model for voice generation."""
 
     profile_id: str
     text: str = Field(..., min_length=1, max_length=50000)
-    language: str = Field(
-        default="en",
-        pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sl|sv|sw|tr)$",
-    )
+    language: str = Field(default="en", pattern=TTS_LANGUAGE_PATTERN)
     seed: Optional[int] = Field(None, ge=0)
     model_size: Optional[str] = Field(default="1.7B", pattern="^(1\\.7B|0\\.6B|1B|3B)$")
     instruct: Optional[str] = Field(None, max_length=500)
-    engine: Optional[str] = Field(default=None, pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice|zonos3)$")
+    engine: Optional[str] = Field(default=None, pattern=TTS_ENGINE_PATTERN)
     personality: bool = Field(
         default=False,
         description="When true and the profile has a personality prompt, the input text is rewritten in-character before TTS.",
@@ -129,6 +132,117 @@ class GenerationRequest(BaseModel):
     effects_chain: Optional[List["EffectConfig"]] = Field(
         None, description="Effects chain to apply after generation (overrides profile default)"
     )
+    loudness_lufs: Optional[float] = Field(
+        None,
+        ge=-40.0,
+        le=-5.0,
+        description=(
+            "Integrated loudness target in LUFS (e.g. -14 for short-form video, -16 for podcasts), "
+            "with true peaks limited to -1 dBTP. Replaces the default volume normalization when set."
+        ),
+    )
+
+
+AlignmentMode = Literal["auto", "recognized", "estimated"]
+MAX_DIALOGUE_CHARS = 20000
+STT_MODEL_PATTERN = "^(base|small|medium|large|turbo|parakeet-v3)$"
+
+
+class TimedGenerationRequest(GenerationRequest):
+    """Request model for speech with word timestamps."""
+
+    alignment: AlignmentMode = Field(
+        default="auto",
+        description=(
+            "How words are timed: 'recognized' runs local speech recognition on the take, 'estimated' "
+            "spreads the words over the speech by length, 'auto' recognizes when the model is "
+            "downloaded and estimates otherwise. Never downloads a model."
+        ),
+    )
+    stt_model: str | None = Field(
+        None, pattern=STT_MODEL_PATTERN, description="Speech recognition model for alignment (default: Whisper default)"
+    )
+
+
+class TimedWordResponse(BaseModel):
+    """One spoken word with its start and end time in seconds."""
+
+    word: str
+    start: float
+    end: float
+
+
+class TimedSpeechResponse(BaseModel):
+    """Generated audio (base64) with the time of every word."""
+
+    audio_base64: str
+    media_type: str = "audio/wav"
+    sample_rate: int
+    duration: float
+    text: str
+    words: list[TimedWordResponse]
+    alignment: Literal["recognized", "estimated"]
+    stt_model: str | None = None
+    loudness_lufs: float | None = None
+
+
+class DialogueLine(BaseModel):
+    """One line of a dialogue, spoken by one voice profile."""
+
+    profile_id: str
+    text: str = Field(..., min_length=1, max_length=5000)
+    language: str | None = Field(
+        default=None, pattern=TTS_LANGUAGE_PATTERN, description="Overrides the dialogue's language for this line"
+    )
+    engine: str | None = Field(default=None, pattern=TTS_ENGINE_PATTERN)
+    instruct: str | None = Field(None, max_length=500)
+
+
+class DialogueRequest(BaseModel):
+    """Request model for several voices taking turns in one recording."""
+
+    lines: list[DialogueLine] = Field(..., min_length=1, max_length=100)
+    language: str = Field(default="en", pattern=TTS_LANGUAGE_PATTERN)
+    gap_ms: int = Field(default=300, ge=0, le=5000, description="Silence between lines in milliseconds")
+    seed: int | None = Field(None, ge=0)
+    normalize: bool = Field(default=True, description="Normalize each line's volume so the voices match")
+    loudness_lufs: float | None = Field(
+        None, ge=-40.0, le=-5.0, description="Integrated loudness target in LUFS for the whole recording"
+    )
+    timestamps: bool = Field(default=False, description="Also return the time of every word")
+    alignment: AlignmentMode = "auto"
+    stt_model: str | None = Field(None, pattern=STT_MODEL_PATTERN)
+
+    @model_validator(mode="after")
+    def _limit_total_text(self):
+        total = sum(len(line.text) for line in self.lines)
+        if total > MAX_DIALOGUE_CHARS:
+            raise ValueError(f"Dialogue text is {total} characters; the limit is {MAX_DIALOGUE_CHARS}")
+        return self
+
+
+class DialogueLineTiming(BaseModel):
+    """Where a dialogue line sits in the recording."""
+
+    index: int
+    profile_id: str
+    text: str
+    start: float
+    end: float
+    words: list[TimedWordResponse] | None = None
+
+
+class DialogueResponse(BaseModel):
+    """The dialogue recording (base64) with the span of every line."""
+
+    audio_base64: str
+    media_type: str = "audio/wav"
+    sample_rate: int
+    duration: float
+    lines: list[DialogueLineTiming]
+    alignment: Literal["recognized", "estimated"] | None = None
+    stt_model: str | None = None
+    loudness_lufs: float | None = None
 
 
 class GenerationResponse(BaseModel):
