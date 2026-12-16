@@ -1,0 +1,42 @@
+{
+  "name": "voicebox",
+  "version": "0.7.1",
+  "description": "Give coding agents a local voice: speak text, clone or design voices, transcribe audio, and build multi-voice stories through the Voicebox MCP server and REST API.",
+  "author": {
+    "name": "Jamie Pine",
+    "url": "https://github.com/jamiepine"
+  },
+  "homepage": "https://voicebox.sh",
+  "repository": "https://github.com/jamiepine/voicebox",
+  "license": "MIT",
+  "keywords": [
+    "voice",
+    "tts",
+    "stt",
+    "speech",
+    "transcription",
+    "voice-cloning",
+    "mcp",
+    "local-ai",
+    "dictation"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Voicebox",
+    "shortDescription": "Local AI voice studio for agents — speak, clone, transcribe",
+    "longDescription": "Voicebox is an open-source local AI voice studio. This plugin wires agents to the Voicebox MCP server (http://127.0.0.1:17493/mcp) and REST API so they can speak in cloned or designed voices, manage voice profiles, transcribe audio, and compose multi-voice stories. The Voicebox desktop app (or local backend) must be running.",
+    "developerName": "Jamie Pine",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://voicebox.sh",
+    "defaultPrompt": [
+      "Speak this update in my default Voicebox voice.",
+      "Clone a voice from this reference clip and save it as a profile.",
+      "Transcribe this audio file with Voicebox Whisper."
+    ],
+    "brandColor": "#CFAD59",
+    "composerIcon": "./assets/composer-icon.png",
+    "logo": "./assets/logo.png"
+  }
+}
