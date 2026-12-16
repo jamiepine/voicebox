@@ -190,6 +190,26 @@
       "turnOnShortcut": "Turn on the global shortcut to dictate from anywhere — or click Dictate above for an in-app capture.",
       "openSettings": "Open Captures settings"
     },
+    "history": {
+      "clear": "Clear history",
+      "clearHint": "All captures on all pages, including filtered-out results",
+      "select": "Select capture from {{date}}",
+      "deleteSelected": "Delete selected ({{count}})",
+      "loadMore": "Load more ({{loaded}} of {{total}})",
+      "loadFailed": "Could not load more captures.",
+      "snapshotFailed": "Could not load the full history. Nothing was deleted.",
+      "partial": "Deleted: {{deleted}}. Could not delete: {{failed}}.",
+      "deleted_one": "Deleted {{count}} capture.",
+      "deleted_other": "Deleted {{count}} captures.",
+      "refresh": "Check the refreshed history before trying again.",
+      "clearTitle": "Clear all capture history?",
+      "selectedTitle": "Delete selected captures?",
+      "all": "This affects all {{count}} captures, including those not shown in this list.",
+      "selected": "Selected captures: {{count}}.",
+      "hidden": "Hidden from the current list: {{count}}.",
+      "warning": "Voicebox will permanently delete the saved audio and transcripts. Imported originals stay on disk. This cannot be undone.",
+      "confirm": "Delete ({{count}})"
+    },
     "deleteDialog": {
       "title": "Delete capture",
       "description": "This will permanently delete the capture, its audio, and its transcript. This cannot be undone.",

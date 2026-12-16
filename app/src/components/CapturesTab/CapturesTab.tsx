@@ -71,6 +71,7 @@ import { dubLanguageName } from '@/lib/hooks/useDub';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
 import { describeCapability, isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
+import { deleteCaptureIds, loadCaptureHistory, snapshotCaptureIds } from '@/lib/utils/captureHistory';
 import { cn } from '@/lib/utils/cn';
 import { formatAbsoluteDate, formatDate } from '@/lib/utils/format';
 import { displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
@@ -134,10 +135,12 @@ function SourceBadge({ source }: { source: CaptureSource }) {
 }
 
 type PlaybackState = 'idle' | 'generating' | 'playing';
+type HistoryDeletion = { all: boolean; ids: readonly string[] };
 
 export function CapturesTab() {
   const { t, i18n } = useTranslation();
-  const { filesystem } = usePlatform();
+  const { filesystem, metadata } = usePlatform();
+  const { isTauri } = metadata;
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -151,8 +154,15 @@ export function CapturesTab() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [showRefined, setShowRefined] = useState(true);
-  const [launchedPlayAsId, setLaunchedPlayAsId] = useState<string | null>(null);
+  const [playAs, setPlayAs] = useState<{ captureId: string; audioId: string } | null>(null);
+  const launchedPlayAsId = playAs?.audioId;
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+  const [historyDeletion, setHistoryDeletion] = useState<HistoryDeletion | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const historyButtonRef = useRef<HTMLButtonElement>(null);
+  const configureRef = useRef<HTMLAnchorElement>(null);
 
   const audioUrl = usePlayerStore((s) => s.audioUrl);
   const playerAudioId = usePlayerStore((s) => s.audioId);
@@ -199,9 +209,10 @@ export function CapturesTab() {
     }
   }, [dictationRequested, readiness.isLoading, readiness.canRecord, session, setDictationRequested]);
 
-  const { data: capturesData, isLoading: capturesLoading } = useQuery({
+  const pages = useRef(1);
+  const { data: capturesData, isLoading: capturesLoading, isFetching, refetch } = useQuery({
     queryKey: ['captures'],
-    queryFn: () => apiClient.listCaptures(200, 0),
+    queryFn: () => loadCaptureHistory(apiClient, pages.current),
   });
 
   const { data: profiles } = useQuery({
@@ -210,6 +221,16 @@ export function CapturesTab() {
   });
 
   const captures = capturesData?.items ?? [];
+
+  // Keep checked rows across searches, but drop rows removed from the loaded list.
+  useEffect(() => {
+    if (!capturesData) return;
+    const loaded = new Set(capturesData.items.map((capture) => capture.id));
+    setCheckedIds((prev) => {
+      const next = new Set([...prev].filter((id) => loaded.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [capturesData]);
 
   // Keep a selection. If the current selection disappears (e.g. deletion),
   // fall through to the first capture, then to null.
@@ -230,6 +251,7 @@ export function CapturesTab() {
   // the race window between ``setSelectedId(new)`` and the refetched list
   // actually containing the new row.
   useEffect(() => {
+    if (!isTauri) return;
     const unlistens: Promise<UnlistenFn>[] = [];
     unlistens.push(
       listen<{ capture: CaptureResponse }>('capture:created', (event) => {
@@ -253,7 +275,7 @@ export function CapturesTab() {
     return () => {
       for (const p of unlistens) p.then((fn) => fn()).catch(() => {});
     };
-  }, [queryClient]);
+  }, [isTauri, queryClient]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -266,6 +288,10 @@ export function CapturesTab() {
   }, [search, captures]);
 
   const selected = captures.find((c) => c.id === selectedId) ?? null;
+  const hiddenCount =
+    historyDeletion && !historyDeletion.all
+      ? historyDeletion.ids.filter((id) => !filtered.some((capture) => capture.id === id)).length
+      : 0;
   // Source of truth is capture_settings.default_playback_voice_id, shared
   // with Settings → Captures and the MCP global default. Stale ids (e.g.
   // referenced profile was deleted) fall through to the first profile.
@@ -286,9 +312,26 @@ export function CapturesTab() {
       })
     : undefined;
 
+  const removeDeleted = (ids: readonly string[]) => {
+    const removed = new Set(ids);
+    const player = usePlayerStore.getState();
+    if (player.audioId && removed.has(player.audioId)) {
+      player.reset();
+    } else if (playAs && removed.has(playAs.captureId) && player.audioId === playAs.audioId) {
+      player.setIsPlaying(false);
+    }
+    // Remove confirmed deletions even if the subsequent refresh fails.
+    queryClient.setQueryData<CaptureListResponse>(['captures'], (prev) => {
+      if (!prev) return prev;
+      const items = prev.items.filter((capture) => !removed.has(capture.id));
+      return { ...prev, items, total: Math.max(items.length, prev.total - removed.size) };
+    });
+  };
+
   const deleteMutation = useMutation({
     mutationFn: async (captureId: string) => apiClient.deleteCapture(captureId),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      removeDeleted([id]);
       setDeleteDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['captures'] });
     },
@@ -296,6 +339,58 @@ export function CapturesTab() {
       toast({ title: t('captures.toast.deleteFailed'), description: err.message, variant: 'destructive' });
     },
   });
+
+  const historyBusy = preparing || deleting || deleteMutation.isPending;
+
+  const prepareDeletion = async () => {
+    if (historyBusy || historyDeletion) return;
+    if (checkedIds.size) {
+      setHistoryDeletion({ all: false, ids: [...checkedIds] });
+      return;
+    }
+    setPreparing(true);
+    try {
+      const ids = await snapshotCaptureIds(apiClient);
+      if (ids.length) {
+        setHistoryDeletion({ all: true, ids });
+      } else {
+        toast({ title: t('captures.empty.none') });
+        queryClient.invalidateQueries({ queryKey: ['captures'] });
+      }
+    } catch {
+      toast({ title: t('captures.history.snapshotFailed'), variant: 'destructive' });
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  const confirmDeletion = async () => {
+    if (!historyDeletion || historyBusy) return;
+    setDeleting(true);
+    try {
+      const { deleted, failed } = await deleteCaptureIds(apiClient, historyDeletion.ids);
+      if (deleted.length) removeDeleted(deleted);
+      if (failed.length) {
+        toast({
+          title: t('captures.toast.deleteFailed'),
+          description: t('captures.history.partial', { deleted: deleted.length, failed: failed.length }),
+          variant: 'destructive',
+        });
+      } else {
+        toast({ title: t('captures.history.deleted', { count: deleted.length }) });
+      }
+    } catch {
+      toast({
+        title: t('captures.toast.deleteFailed'),
+        description: t('captures.history.refresh'),
+        variant: 'destructive',
+      });
+    } finally {
+      setHistoryDeletion(null);
+      setDeleting(false);
+      queryClient.invalidateQueries({ queryKey: ['captures'] });
+    }
+  };
 
   const playAsMutation = useMutation({
     mutationFn: async ({ capture, voice }: { capture: CaptureResponse; voice: VoiceProfileResponse }) => {
@@ -316,11 +411,11 @@ export function CapturesTab() {
         engine,
       });
     },
-    onSuccess: (result) => {
+    onSuccess: (result, { capture }) => {
       // /generate is queue-based — it returns a generating row with an empty
       // audio_path. Hand the id to the global SSE handler which polls
       // /generation/{id}/status and triggers autoplay on completion.
-      setLaunchedPlayAsId(result.id);
+      setPlayAs({ captureId: capture.id, audioId: result.id });
       addPendingGeneration(result.id);
     },
     onError: (err: Error) => {
@@ -550,61 +645,100 @@ export function CapturesTab() {
                 </div>
               ) : (
                 filtered.map((capture) => {
-                const isActive = selectedId === capture.id;
-                const refined = !!capture.transcript_refined;
-                return (
-                  <button
-                    type="button"
-                    key={capture.id}
-                    onClick={() => setSelectedId(capture.id)}
-                    className={cn(
-                      'w-full text-left p-3 rounded-lg transition-colors block',
-                      isActive
-                        ? 'bg-muted/70 border border-border'
-                        : 'border border-transparent hover:bg-muted/30',
-                    )}
-                  >
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-[11px] text-muted-foreground font-medium">
-                        {formatDate(capture.created_at)}
-                      </span>
-                      <div className="flex-1" />
-                      <span className="text-[10px] text-muted-foreground/70 tabular-nums">
-                        {formatDuration(capture.duration_ms)}
-                      </span>
-                    </div>
-                    <div className="text-[13px] text-foreground/90 line-clamp-2 leading-snug mb-2">
-                      {snippetOf(capture)}
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <SourceBadge source={capture.source} />
-                      {refined && (
-                        <Badge
-                          variant="secondary"
-                          className="h-5 px-1.5 text-[10px] gap-1 font-medium bg-accent/10 text-accent border border-accent/20"
-                        >
-                          <Sparkles className="h-2.5 w-2.5" />
-                          {t('captures.transcript.refined')}
-                        </Badge>
+                  const isActive = selectedId === capture.id;
+                  const refined = !!capture.transcript_refined;
+                  return (
+                    <div
+                      key={capture.id}
+                      className={cn(
+                        'flex items-start rounded-lg transition-colors',
+                        isActive
+                          ? 'bg-muted/70 border border-border'
+                          : 'border border-transparent hover:bg-muted/30',
                       )}
+                    >
+                      {/* The global Space shortcut skips native inputs, not button-based checkboxes. */}
+                      <label className="flex cursor-pointer pl-3 pr-2 py-3">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 cursor-pointer accent-accent focus-visible:ring-2 focus-visible:ring-ring"
+                          aria-label={t('captures.history.select', { date: formatAbsoluteDate(capture.created_at) })}
+                          checked={checkedIds.has(capture.id)}
+                          disabled={historyBusy}
+                          onChange={(event) => {
+                            const checked = event.currentTarget.checked;
+                            setCheckedIds((prev) => {
+                              const next = new Set(prev);
+                              if (checked) next.add(capture.id);
+                              else next.delete(capture.id);
+                              return next;
+                            });
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(capture.id)}
+                        className="flex-1 min-w-0 text-left py-3 pr-3 rounded-lg focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="text-[11px] text-muted-foreground font-medium">
+                            {formatDate(capture.created_at)}
+                          </span>
+                          <div className="flex-1" />
+                          <span className="text-[10px] text-muted-foreground/70 tabular-nums">
+                            {formatDuration(capture.duration_ms)}
+                          </span>
+                        </div>
+                        <div className="text-[13px] text-foreground/90 line-clamp-2 leading-snug mb-2">
+                          {snippetOf(capture)}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <SourceBadge source={capture.source} />
+                          {refined && (
+                            <Badge
+                              variant="secondary"
+                              className="h-5 px-1.5 text-[10px] gap-1 font-medium bg-accent/10 text-accent border border-accent/20"
+                            >
+                              <Sparkles className="h-2.5 w-2.5" />
+                              {t('captures.transcript.refined')}
+                            </Badge>
+                          )}
+                        </div>
+                      </button>
                     </div>
-                  </button>
-                );
-              })
-            )}
+                  );
+                })
+              )}
             </div>
+            {capturesData && captures.length < capturesData.total && (
+              <div className="flex justify-center pb-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={historyBusy || isFetching}
+                  onClick={async () => {
+                    pages.current++;
+                    if ((await refetch()).isError) {
+                      pages.current--;
+                      toast({ title: t('captures.history.loadFailed'), variant: 'destructive' });
+                    }
+                  }}
+                >
+                  {t('captures.history.loadMore', { loaded: captures.length, total: capturesData.total })}
+                </Button>
+              </div>
+            )}
           </ListPaneScroll>
         </ListPane>
       </div>
 
       {/* Right: capture detail */}
       <div className="flex-1 flex flex-col relative overflow-hidden min-w-0">
-        <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-background to-transparent z-10 pointer-events-none" />
-
         {/* Top action bar */}
-        <div className="absolute top-0 left-0 right-0 z-20 px-8">
-          <div className="flex items-center gap-3 py-4">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="shrink-0 px-8">
+          <div className="flex flex-wrap justify-end items-center gap-3 py-4">
+            <div className="mr-auto flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               <span>
                 {t('captures.header.modelSummary', {
@@ -613,7 +747,6 @@ export function CapturesTab() {
                 })}
               </span>
             </div>
-            <div className="flex-1" />
             {session.pillState !== 'hidden' && (
               <CapturePill
                 state={session.pillState}
@@ -625,12 +758,31 @@ export function CapturesTab() {
             )}
             {session.pillState === 'hidden' && (
               <>
-                <Button variant="outline" asChild>
-                  <Link to="/settings/captures">
-                    <Settings2 className="mr-2 h-4 w-4" />
-                    {t('captures.actions.configure')}
-                  </Link>
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <Button
+                    ref={historyButtonRef}
+                    variant="outline"
+                    onClick={prepareDeletion}
+                    disabled={historyBusy || !capturesData?.total}
+                    aria-haspopup="dialog"
+                    title={checkedIds.size ? undefined : t('captures.history.clearHint')}
+                  >
+                    {preparing ? (
+                      <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
+                    )}
+                    {checkedIds.size
+                      ? t('captures.history.deleteSelected', { count: checkedIds.size })
+                      : t('captures.history.clear')}
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <Link ref={configureRef} to="/settings/captures">
+                      <Settings2 className="mr-2 h-4 w-4" />
+                      {t('captures.actions.configure')}
+                    </Link>
+                  </Button>
+                </div>
                 {readiness.canRecord && (
                   <Button
                     variant="outline"
@@ -680,7 +832,7 @@ export function CapturesTab() {
         {selected ? (
           <div
             className={cn(
-              'flex-1 overflow-y-auto pt-20 px-8 pb-8',
+              'flex-1 overflow-y-auto pt-2 px-8 pb-8',
               isPlayerVisible && BOTTOM_SAFE_AREA_PADDING,
             )}
           >
@@ -702,6 +854,7 @@ export function CapturesTab() {
               <CaptureInlinePlayer
                 audioUrl={apiClient.getCaptureAudioUrl(selected.id)}
                 fallbackDurationMs={selected.duration_ms}
+                deleting={deleting && historyDeletion?.ids.includes(selected.id)}
               />
             </div>
 
@@ -898,7 +1051,7 @@ export function CapturesTab() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setDeleteDialogOpen(true)}
-                disabled={deleteMutation.isPending}
+                disabled={historyBusy}
                 className="text-muted-foreground "
               >
                 {deleteMutation.isPending ? (
@@ -911,7 +1064,7 @@ export function CapturesTab() {
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground pt-20">
+          <div className="flex-1 flex items-center justify-center text-muted-foreground">
             {capturesLoading ? (
               <div className="text-center space-y-3">
                 <Captions className="h-10 w-10 mx-auto opacity-40" />
@@ -963,6 +1116,48 @@ export function CapturesTab() {
           </div>
         )}
       </div>
+
+      {historyDeletion && (
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !deleting) setHistoryDeletion(null);
+          }}
+        >
+          <AlertDialogContent
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !deleting) setHistoryDeletion(null);
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const button = historyButtonRef.current;
+              if (button && !button.disabled) button.focus();
+              else configureRef.current?.focus();
+            }}
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t(historyDeletion.all ? 'captures.history.clearTitle' : 'captures.history.selectedTitle')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(historyDeletion.all ? 'captures.history.all' : 'captures.history.selected', {
+                  count: historyDeletion.ids.length,
+                })}{' '}
+                {hiddenCount > 0 && <>{t('captures.history.hidden', { count: hiddenCount })} </>}
+                {t('captures.history.warning')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>{t('common.cancel')}</AlertDialogCancel>
+              <Button variant="destructive" disabled={deleting} onClick={confirmDeletion}>
+                {deleting
+                  ? t('captures.deleteDialog.deleting')
+                  : t('captures.history.confirm', { count: historyDeletion.ids.length })}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>

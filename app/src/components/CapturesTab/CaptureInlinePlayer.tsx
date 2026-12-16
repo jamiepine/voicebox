@@ -16,10 +16,12 @@ function formatDuration(ms?: number | null): string {
 export function CaptureInlinePlayer({
   audioUrl,
   fallbackDurationMs,
+  deleting = false,
   className,
 }: {
   audioUrl: string;
   fallbackDurationMs?: number | null;
+  deleting?: boolean;
   className?: string;
 }) {
   const waveformRef = useRef<HTMLDivElement>(null);
@@ -111,6 +113,10 @@ export function CaptureInlinePlayer({
     });
   }, [audioUrl]);
 
+  useEffect(() => {
+    if (deleting) wavesurferRef.current?.pause();
+  }, [deleting]);
+
   const handlePlayPause = () => {
     const ws = wavesurferRef.current;
     if (!ws || isLoading) return;
@@ -136,7 +142,7 @@ export function CaptureInlinePlayer({
         variant="outline"
         className="h-10 w-10 rounded-full shrink-0"
         onClick={handlePlayPause}
-        disabled={isLoading || !!error}
+        disabled={deleting || isLoading || !!error}
         aria-label={isPlaying ? 'Pause' : 'Play'}
       >
         {isLoading ? (
