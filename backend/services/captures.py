@@ -194,7 +194,7 @@ def list_captures(db: Session, limit: int = 50, offset: int = 0) -> tuple[list[C
     total = db.query(DBCapture).count()
     rows = (
         db.query(DBCapture)
-        .order_by(DBCapture.created_at.desc())
+        .order_by(DBCapture.created_at.desc(), DBCapture.id.desc())
         .limit(limit)
         .offset(offset)
         .all()
@@ -213,11 +213,9 @@ def delete_capture(capture_id: str, db: Session) -> bool:
         return False
 
     resolved = config.resolve_storage_path(row.audio_path)
-    if resolved and resolved.exists():
-        try:
-            resolved.unlink()
-        except OSError:
-            logger.exception("Failed to remove capture audio %s", resolved)
+    if resolved:
+        # Leave the row available for retry if the audio file is locked.
+        resolved.unlink(missing_ok=True)
 
     db.delete(row)
     db.commit()

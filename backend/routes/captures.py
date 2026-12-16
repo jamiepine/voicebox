@@ -152,7 +152,10 @@ async def get_capture_transcript_endpoint(
 
 @router.delete("/captures/{capture_id}")
 async def delete_capture_endpoint(capture_id: str, db: Session = Depends(get_db)):
-    deleted = captures_service.delete_capture(capture_id, db)
+    try:
+        deleted = captures_service.delete_capture(capture_id, db)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Could not remove capture audio") from exc
     if not deleted:
         raise HTTPException(status_code=404, detail="Capture not found")
     return {"message": f"Capture {capture_id} deleted"}
