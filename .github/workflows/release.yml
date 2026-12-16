@@ -32,9 +32,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Homebrew no longer builds bottles for Intel macOS, so `brew install
+      # llvm@20` there compiles LLVM (plus cmake, python, openssl, ...) from
+      # source and runs for hours. On Intel we skip it: numba/llvmlite publish
+      # x86_64 macOS wheels, so no system LLVM is needed to build them.
       - name: Install LLVM (macOS)
         if: matrix.platform == 'macos-latest' || matrix.platform == 'macos-15-intel'
+        timeout-minutes: 15
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
         run: |
+          if [ "$(uname -m)" = "x86_64" ]; then
+            echo "Intel macOS: Homebrew has no llvm@20 bottle, skipping source build (llvmlite/numba use prebuilt x86_64 wheels)."
+            exit 0
+          fi
           brew install llvm@20
           echo "$(brew --prefix llvm@20)/bin" >> $GITHUB_PATH
           echo "LLVM_CONFIG=$(brew --prefix llvm@20)/bin/llvm-config" >> $GITHUB_ENV
