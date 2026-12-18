@@ -7,9 +7,14 @@ indefinitely — ~5.6GB for qwen-tts-1.7B, which is most of an 8GB card.
 This reaper unloads after a period of inactivity. It is OFF by default; set
 VOICEBOX_IDLE_UNLOAD_SECONDS to a positive number of seconds to enable it.
 
-Safety: idleness is read from the serial generation queue's own state, so a
-model is never pulled out from under queued or in-flight work. The next request
-simply reloads the model (the same cold-start cost already paid on first use).
+Safety: idleness is read from the serial generation queue and from the
+backends' own count of in-flight model calls, and the unload itself goes
+through the backends' sweep, which waits for running calls. So a model is never
+pulled out from under work. The next request simply reloads the model (the same
+cold-start cost already paid on first use).
+
+Every engine is covered (Qwen, Kokoro, Chatterbox, LuxTTS, TADA, OmniVoice,
+Whisper, the LLM), not only the default Qwen backend.
 """
 
 import asyncio
@@ -35,76 +40,72 @@ def mark_activity() -> None:
 
 
 def _is_busy() -> bool:
-    """True if any generation is queued or running."""
-    from . import task_queue
+    """True if a generation is queued or running, or any model call is in flight.
 
-    return bool(
-        task_queue._queued_generation_ids or task_queue._running_generation_tasks
-    )
-
-
-def _anything_loaded() -> bool:
-    """True if any model _unload_all() frees is currently resident.
-
-    Checks every backend type, not just TTS: dictation loads Whisper and chat
-    loads the LLM without ever touching TTS, and those hold VRAM too. Each
-    getter is isolated so one failing backend can't mask a loaded sibling —
-    on error we assume loaded, letting _unload_all() (which isolates its own
-    failures) sort it out rather than pinning the weights forever.
+    Model calls are counted by the backends themselves, so this also covers
+    work that bypasses the generation queue (/speak, the OpenAI-compatible
+    endpoint, MCP, dictation).
     """
-    from ..backends import get_llm_backend, get_stt_backend, get_tts_backend
+    from . import task_queue
+    from ..backends import model_activity
 
-    for name, get_backend in (
-        ("TTS", get_tts_backend),
-        ("Whisper", get_stt_backend),
-        ("LLM", get_llm_backend),
-    ):
-        try:
-            if get_backend().is_loaded():
-                return True
-        except Exception:
-            logger.exception("Idle unload: failed to check %s backend", name)
-            return True
-
-    return False
+    if task_queue._queued_generation_ids or task_queue._running_generation_tasks:
+        return True
+    active, _ = model_activity()
+    return active > 0
 
 
-def _unload_all() -> None:
-    """Unload every model type, isolating failures so one can't block the others
-    (mirrors the shutdown path in app.py)."""
-    from . import llm, transcribe, tts
+def _idle_seconds() -> float:
+    """Seconds since the last queue job or model call, whichever is later."""
+    from ..backends import model_activity
 
-    for name, unload in (
-        ("TTS", tts.unload_tts_model),
-        ("Whisper", transcribe.unload_whisper_model),
-        ("LLM", llm.unload_llm_model),
-    ):
-        try:
-            unload()
-        except Exception:
-            logger.exception("Idle unload: failed to unload %s model", name)
+    _, since_model = model_activity()
+    return min(time.monotonic() - _last_activity, since_model)
+
+
+def _unload_all() -> list[str]:
+    """Unload every resident model, of every engine.
+
+    Delegates to the backends' own sweep, which only touches backends that
+    already exist, waits for in-flight model calls to finish and holds new ones
+    back while it runs, so it cannot pull a model out from under work.
+    """
+    from ..backends import unload_all_loaded_models
+
+    return unload_all_loaded_models()
+
+
+async def _tick() -> list[str]:
+    """One reaper pass. Returns the names of the backends it unloaded."""
+    # Busy work keeps the model alive and re-arms the countdown, so a long
+    # generation can never be interrupted by the reaper.
+    if _is_busy():
+        mark_activity()
+        return []
+
+    idle_for = _idle_seconds()
+    if idle_for < IDLE_UNLOAD_SECONDS:
+        return []
+
+    try:
+        unloaded = await asyncio.to_thread(_unload_all)
+    except Exception:
+        logger.exception("Idle unload failed")
+        unloaded = []
+    if unloaded:
+        logger.info(
+            "Idle for %ds — unloaded %s to free memory",
+            int(idle_for),
+            ", ".join(unloaded),
+        )
+    mark_activity()  # don't re-run every poll while still idle
+    return unloaded
 
 
 async def _reaper() -> None:
     while True:
         await asyncio.sleep(_POLL_SECONDS)
-
-        # Busy work keeps the model alive and re-arms the countdown, so a long
-        # generation can never be interrupted by the reaper.
-        if _is_busy():
-            mark_activity()
-            continue
-
-        idle_for = time.monotonic() - _last_activity
-        if idle_for < IDLE_UNLOAD_SECONDS:
-            continue
-
-        if not _anything_loaded():
-            continue  # nothing loaded — nothing to do
-
-        logger.info("Idle for %ds — unloading models to free memory", int(idle_for))
-        await asyncio.to_thread(_unload_all)
-        mark_activity()  # don't re-run every poll while still idle
+        await _tick()
 
 
 def start() -> None:

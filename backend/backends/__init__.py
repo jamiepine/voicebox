@@ -1078,6 +1078,8 @@ _sweeping = False
 # Per-backend in-flight calls and the backends being unloaded on their own.
 _active_by_backend: dict[int, int] = {}
 _unloading: set[int] = set()
+# When a model call last started or finished (monotonic), for idle unloading.
+_last_model_activity = time.monotonic()
 # Calls whose caller was cancelled but whose work is still running.
 _detached_calls: set = set()
 
@@ -1093,10 +1095,11 @@ def _track_activity(backend):
 
 
 def _release_call(task: "asyncio.Future", key: int) -> None:
-    global _active_calls
+    global _active_calls, _last_model_activity
     with _activity_lock:
         _active_calls -= 1
         _active_by_backend[key] -= 1
+        _last_model_activity = time.monotonic()
     if not task.cancelled():
         task.exception()  # retrieved, so a detached failure isn't logged as unhandled
 
@@ -1104,13 +1107,14 @@ def _release_call(task: "asyncio.Future", key: int) -> None:
 def _counted(method):
     @functools.wraps(method)
     async def wrapper(*args, **kwargs):
-        global _active_calls
+        global _active_calls, _last_model_activity
         key = id(getattr(method, "__self__", method))
         while True:
             with _activity_lock:
                 if not _sweeping and key not in _unloading:
                     _active_calls += 1
                     _active_by_backend[key] = _active_by_backend.get(key, 0) + 1
+                    _last_model_activity = time.monotonic()
                     break
             await asyncio.sleep(0.05)
         # The work runs as its own task and holds the reservation until it
@@ -1127,6 +1131,12 @@ def _counted(method):
             raise
 
     return wrapper
+
+
+def model_activity() -> tuple[int, float]:
+    """Return (model calls in flight, seconds since one last started or finished)."""
+    with _activity_lock:
+        return _active_calls, time.monotonic() - _last_model_activity
 
 
 def unload_all_loaded_models(poll_seconds: float = 0.2) -> list[str]:
