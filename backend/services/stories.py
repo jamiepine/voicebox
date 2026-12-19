@@ -33,11 +33,30 @@ from ..database import (
     Story as DBStory,
     StoryItem as DBStoryItem,
     Generation as DBGeneration,
+    GenerationVersion as DBGenerationVersion,
     VoiceProfile as DBVoiceProfile,
 )
 from .history import _get_versions_for_generation
+from .versions import audio_file_duration
 from ..utils.audio import load_audio, save_audio
 import numpy as np
+
+
+def _item_duration(item: DBStoryItem, generation: DBGeneration, db: Session) -> float:
+    """Length in seconds of the audio a story item plays.
+
+    An item pinned to a version plays that version's file, and takes differ in
+    length, so ``generation.duration`` (the current default's length) would
+    mis-size the clip.
+    """
+    version_id = getattr(item, "version_id", None)
+    if version_id:
+        version = db.query(DBGenerationVersion).filter_by(id=version_id).first()
+        if version and version.audio_path != generation.audio_path:
+            duration = audio_file_duration(version.audio_path)
+            if duration is not None:
+                return duration
+    return generation.duration
 
 
 def _build_item_detail(
@@ -57,6 +76,12 @@ def _build_item_detail(
                 audio_path = v.audio_path
                 break
 
+    duration = generation.duration
+    if audio_path != generation.audio_path:
+        pinned_duration = audio_file_duration(audio_path)
+        if pinned_duration is not None:
+            duration = pinned_duration
+
     return StoryItemDetail(
         id=item.id,
         story_id=item.story_id,
@@ -72,7 +97,7 @@ def _build_item_detail(
         text=generation.text,
         language=generation.language,
         audio_path=audio_path,
-        duration=generation.duration,
+        duration=duration,
         seed=generation.seed,
         instruct=generation.instruct,
         engine=generation.engine,
@@ -306,7 +331,7 @@ async def add_item_to_story(
         else:
             max_end_time_ms = 0
             for item, gen in existing_items:
-                item_end_ms = item.start_time_ms + int(gen.duration * 1000)
+                item_end_ms = item.start_time_ms + int(_item_duration(item, gen, db) * 1000)
                 max_end_time_ms = max(max_end_time_ms, item_end_ms)
 
             # Add 200ms gap after the last item
@@ -464,7 +489,7 @@ async def trim_story_item(
         return None
 
     # Validate trim values don't exceed duration
-    max_duration_ms = int(generation.duration * 1000)
+    max_duration_ms = int(_item_duration(item, generation, db) * 1000)
     if data.trim_start_ms + data.trim_end_ms >= max_duration_ms:
         return None  # Invalid trim - would result in zero or negative duration
 
@@ -557,7 +582,7 @@ async def split_story_item(
     # Calculate effective duration and validate split point
     current_trim_start = getattr(item, "trim_start_ms", 0)
     current_trim_end = getattr(item, "trim_end_ms", 0)
-    original_duration_ms = int(generation.duration * 1000)
+    original_duration_ms = int(_item_duration(item, generation, db) * 1000)
     effective_duration_ms = original_duration_ms - current_trim_start - current_trim_end
 
     # Validate split_time_ms is within the effective duration
@@ -641,7 +666,7 @@ async def duplicate_story_item(
     # Calculate effective duration
     current_trim_start = getattr(original_item, "trim_start_ms", 0)
     current_trim_end = getattr(original_item, "trim_end_ms", 0)
-    original_duration_ms = int(generation.duration * 1000)
+    original_duration_ms = int(_item_duration(original_item, generation, db) * 1000)
     effective_duration_ms = original_duration_ms - current_trim_start - current_trim_end
 
     # Create duplicate item - place it right after the original
@@ -760,7 +785,7 @@ async def reorder_story_items(
         item.start_time_ms = current_time_ms
 
         # Calculate the duration in ms
-        duration_ms = int(generation.duration * 1000)
+        duration_ms = int(_item_duration(item, generation, db) * 1000)
 
         # Move to next position (current end + gap)
         current_time_ms += duration_ms + gap_ms
@@ -1005,8 +1030,6 @@ async def export_story_audio(
         # Resolve audio path: use pinned version if set, otherwise generation default
         resolved_audio_path = generation.audio_path
         if getattr(item, "version_id", None):
-            from ..database import GenerationVersion as DBGenerationVersion
-
             version = db.query(DBGenerationVersion).filter_by(id=item.version_id).first()
             if version:
                 resolved_audio_path = version.audio_path
@@ -1022,10 +1045,6 @@ async def export_story_audio(
             # Get trim values
             trim_start_ms = getattr(item, "trim_start_ms", 0)
             trim_end_ms = getattr(item, "trim_end_ms", 0)
-
-            # Calculate effective duration
-            original_duration_ms = int(generation.duration * 1000)
-            effective_duration_ms = original_duration_ms - trim_start_ms - trim_end_ms
 
             # Slice audio based on trim values
             trim_start_sample = int((trim_start_ms / 1000.0) * sample_rate)
@@ -1051,7 +1070,9 @@ async def export_story_audio(
                 {
                     "audio": trimmed_audio,
                     "start_time_ms": start_time_ms,
-                    "duration_ms": effective_duration_ms,
+                    # From the decoded audio, not generation.duration: a
+                    # pinned version can be a different length.
+                    "duration_ms": int(len(trimmed_audio) / sample_rate * 1000),
                     "text": generation.text,
                 }
             )

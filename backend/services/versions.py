@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from typing import List, Optional
 
+import soundfile as sf
 from sqlalchemy.orm import Session
 
 from ..database import (
@@ -23,6 +24,29 @@ from ..models import GenerationVersionResponse, EffectConfig
 from .. import config
 
 logger = logging.getLogger(__name__)
+
+
+def audio_file_duration(stored_path: str | None) -> float | None:
+    """Length in seconds of a stored audio file, or None if it can't be read."""
+    path = config.resolve_storage_path(stored_path) if stored_path else None
+    if path is None:
+        return None
+    try:
+        return float(sf.info(str(path)).duration)
+    except Exception:
+        return None
+
+
+def _point_generation_at(gen: DBGeneration, audio_path: str) -> None:
+    """Make ``audio_path`` the generation's audio and keep its duration in step.
+
+    Takes can differ in length, so a duration left over from another version
+    would mis-size the clip in stories and the history list.
+    """
+    gen.audio_path = audio_path
+    duration = audio_file_duration(audio_path)
+    if duration is not None:
+        gen.duration = duration
 
 
 def _version_response(v: DBGenerationVersion) -> GenerationVersionResponse:
@@ -116,7 +140,7 @@ def create_version(
     if is_default:
         gen = db.query(DBGeneration).filter_by(id=generation_id).first()
         if gen:
-            gen.audio_path = audio_path
+            _point_generation_at(gen, audio_path)
             db.commit()
 
     return _version_response(version)
@@ -136,7 +160,7 @@ def set_default_version(version_id: str, db: Session) -> Optional[GenerationVers
     # Update generation's audio_path to point to this version
     gen = db.query(DBGeneration).filter_by(id=version.generation_id).first()
     if gen:
-        gen.audio_path = version.audio_path
+        _point_generation_at(gen, version.audio_path)
         db.commit()
 
     return _version_response(version)
@@ -181,7 +205,7 @@ def delete_version(version_id: str, db: Session) -> bool:
             db.commit()
             gen = db.query(DBGeneration).filter_by(id=gen_id).first()
             if gen:
-                gen.audio_path = first.audio_path
+                _point_generation_at(gen, first.audio_path)
                 db.commit()
 
     return True
