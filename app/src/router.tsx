@@ -23,6 +23,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { AppFrame } from '@/components/AppFrame/AppFrame';
+import { AudiobookTab } from '@/components/AudiobookTab/AudiobookTab';
 import { CapturesTab } from '@/components/CapturesTab/CapturesTab';
 import { DubbingTab } from '@/components/DubbingTab/DubbingTab';
 import { DubEditor } from '@/components/DubbingTab/DubEditor';
@@ -201,6 +202,13 @@ const dubbingProjectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/dubbing/$projectId',
   component: DubEditor,
+});
+
+// Audiobook route
+const audiobookRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/audiobook',
+  component: AudiobookTab,
 });
 
 // Voices route
@@ -406,8 +414,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   generateRoute,
   storiesRoute,
-  dubbingRoute,
-  dubbingProjectRoute,
+  audiobookRoute,
   capturesRoute,
   voicesRoute,
   effectsRoute,

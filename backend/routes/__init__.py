@@ -27,9 +27,7 @@ def register_routers(app: FastAPI) -> None:
     from .cloud import router as cloud_router
     from .openai_compat import install_error_handlers
     from .openai_compat import router as openai_compat_router
-    from .discovery import router as discovery_router
-    from .setup import router as setup_router
-    from .dub import router as dub_router
+    from .audiobook import router as audiobook_router
 
     app.include_router(health_router)
     app.include_router(setup_router)
@@ -53,6 +51,4 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(events_router)
     app.include_router(cloud_router)
     app.include_router(openai_compat_router)
-    app.include_router(discovery_router)
-    app.include_router(dub_router)
-    install_error_handlers(app)
+    app.include_router(audiobook_router)

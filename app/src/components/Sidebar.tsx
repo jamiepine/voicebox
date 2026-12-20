@@ -1,19 +1,16 @@
 import { Link, useMatchRoute } from '@tanstack/react-router';
 import {
   AudioLines,
+  BookAudio,
   Box,
   Captions,
-  Film,
-  House,
   type LucideIcon,
   Mic,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   Volume2,
   Wand2,
 } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import voiceboxLogo from '@/assets/voicebox-logo.png';
 import { PreviewBadge } from '@/components/PreviewBadge';
@@ -67,7 +64,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'home', path: '/', icon: House, labelKey: 'nav.home', exact: true },
   { id: 'generate', path: '/generate', icon: Volume2, labelKey: 'nav.generate' },
   { id: 'stories', path: '/stories', icon: AudioLines, labelKey: 'nav.stories' },
-  { id: 'dubbing', path: '/dubbing', icon: Film, labelKey: 'nav.dubbing', preview: true },
+  { id: 'audiobook', path: '/audiobook', icon: BookAudio, labelKey: 'nav.audiobook' },
   { id: 'captures', path: '/captures', icon: Captions, labelKey: 'nav.captures' },
   {
     id: 'voices',

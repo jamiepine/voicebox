@@ -740,367 +740,206 @@ export interface CloudStatus {
   dashboard_url: string;
 }
 
-/* ─── First-run setup ─────────────────────────────────────────────────── */
+/* ─── Audiobook (long-form chapter generation from script zips) ───────── */
 
-export type SetupTierId = 'light' | 'balanced' | 'best';
-
-export interface SetupStatus {
-  completed: boolean;
-  outcome: 'finished' | 'skipped' | 'existing_install' | null;
-  completed_at: string | null;
-  starter_tier: SetupTierId | null;
-  starter_profile_id: string | null;
-}
-
-export interface SetupCompleteRequest {
-  skipped: boolean;
-  starter_tier?: SetupTierId;
-  starter_profile_id?: string;
-}
-
-export type SetupProbeId = 'os' | 'ram' | 'disk' | 'cache' | 'accelerator' | 'network';
-
-export interface SetupProbe {
-  id: SetupProbeId;
-  status: 'ok' | 'warn' | 'error';
-  value: string | null;
-  detail: Record<string, unknown>;
-}
-
-export interface SetupTierModel {
-  model_name: string;
-  display_name: string;
-  size_mb: number;
-  licence: string | null;
-  commercial_use: boolean | null;
-  downloaded: boolean;
-}
-
-export interface SetupTier {
-  id: SetupTierId;
-  models: SetupTierModel[];
-  voice: {
-    engine: NonNullable<GenerationRequest['engine']>;
-    voice_id: string;
-    name: string;
-    language: LanguageCode;
-    model_size: GenerationRequest['model_size'] | null;
-  };
-  total_mb: number;
-  remaining_mb: number;
-  ready: boolean;
-  disabled_reason: 'disk' | 'offline' | 'unavailable' | null;
-  unavailable_reason: string | null;
-}
-
-export interface SetupCheck {
-  probes: SetupProbe[];
-  accelerator: string | null;
-  accelerator_name: string | null;
-  accelerator_source: 'self_test' | 'health';
-  ram_total_mb: number | null;
-  disk_free_mb: number | null;
-  cache_dir: string;
-  online: boolean;
-  tiers: SetupTier[];
-  recommended_tier: SetupTierId | null;
-  checked_at: string;
-}
-
-export type DubBackgroundMode = 'separate' | 'voice_only' | 'voice_over';
-export type DubVoiceMode = 'clone' | 'library';
-export type DubProjectStatus =
-  | 'new'
-  | 'empty'
-  | 'preparing'
-  | 'generating'
-  | 'exporting'
-  | 'working'
-  | 'ready'
-  | 'done'
-  | 'needs_attention'
-  | 'interrupted';
-export type DubJobStatus =
+export type AudiobookProjectStatus =
+  | 'draft'
   | 'queued'
   | 'running'
-  | 'done'
-  | 'failed'
-  | 'cancelled'
-  | 'interrupted';
-export type DubTakeState = 'ready' | 'stale' | 'failed' | 'queued' | 'none';
-export type DubFitStatus = 'fits' | 'tight' | 'overflow' | string;
-export type DubLineIssue =
-  | 'overflow'
-  | 'tight'
-  | 'translation_failed'
-  | 'synthesis_failed'
-  | 'missing_voice'
-  | 'empty_translation'
-  | 'wrong_language'
-  | 'check_translation'
-  | 'low_confidence';
-export type DubExportFormat = 'mp4' | 'wav' | 'srt' | 'vtt' | 'txt';
-export type DubTextChoice = 'target' | 'source' | 'both';
+  | 'paused'
+  | 'completed'
+  | 'failed';
 
-export interface DubOptions {
-  background: DubBackgroundMode;
-  background_level: number;
-  duck_background: boolean;
-  voice: DubVoiceMode;
-  voice_profile_id: string | null;
-  engine: string | null;
-  model_size: string | null;
-  whisper_model: string | null;
-  speakers: number | null;
-  fit_auto: boolean;
-  phrase_pace: boolean;
-  translation_model: '0.6B' | '1.7B' | '4B';
+export type AudiobookChapterStatus =
+  | 'pending'
+  | 'queued'
+  | 'running'
+  | 'paused'
+  | 'interrupted'
+  | 'completed'
+  | 'failed';
+
+export type AudiobookChunkStatus = 'pending' | 'done' | 'failed';
+
+export type AudiobookChunkKind = 'heading' | 'body';
+
+export type AudiobookStutterStyle = 'drop' | 'comma' | 'ellipsis' | 'keep';
+
+export type AudiobookOutputFormat = 'wav' | 'mp3' | 'both';
+
+export interface AudiobookSettings {
+  target_chars: number;
+  min_chars: number;
+  max_chars: number;
+  sentence_gap_ms: number;
+  paragraph_gap_ms: number;
+  heading_gap_ms: number;
+  stutter_style: AudiobookStutterStyle;
+  expand_numbers: boolean;
+  expand_abbreviations: boolean;
+  split_fused_headings: boolean;
+  lexicon: Record<string, string>;
+  /** Sampling overrides — null means "use the model default". */
+  temperature: number | null;
+  top_p: number | null;
+  top_k: number | null;
+  repetition_penalty: number | null;
+  batch_size: number;
+  max_retries: number;
+  validate_duration: boolean;
+  target_lufs: number;
+  apply_profile_effects: boolean;
+  output_format: AudiobookOutputFormat;
+  /** Silence inserted before the corrected word of a stutter; 0 = off. */
+  stutter_pause_ms: number;
+  /** Run the expressiveness pass (per-chunk temperature presets) at import/replan. */
+  auto_temperature: boolean;
+  temperature_base: number;
+  /** Scales every chunk's deviation from the base (0 = flat, 2 = double). */
+  expressiveness: number;
+  temperature_min: number;
+  temperature_max: number;
+  /** Transcribe each new chunk with Whisper and retry it above `max_wer`. */
+  verify_with_whisper: boolean;
+  max_wer: number;
 }
 
-export interface DubJob {
+export interface AudiobookProjectUpdate {
+  name?: string;
+  profile_id?: string;
+  /** Empty string clears the reference sample (use all profile samples). */
+  ref_sample_id?: string;
+  engine?: string;
+  model_size?: string;
+  language?: string;
+  seed?: number;
+  settings?: Partial<AudiobookSettings>;
+}
+
+/** What follows a chunk; the stitcher turns it into a pause from the current gap settings. */
+export type AudiobookChunkBoundary = 'sentence' | 'paragraph' | 'heading' | 'end';
+
+export interface AudiobookChunk {
   id: string;
-  project_id: string;
-  kind: string;
-  language: string | null;
-  status: DubJobStatus;
-  stage: string | null;
-  stage_label: string | null;
-  progress: number;
-  message: string | null;
-  error: string | null;
-  error_code: string | null;
-  steps: string[];
-  done_steps: string[];
-  params: Record<string, unknown>;
-  result: Record<string, unknown> | null;
-  created_at: string | null;
-  started_at: string | null;
-  finished_at: string | null;
-}
-
-export interface DubJobEvent extends Partial<DubJob> {
-  job_id: string;
-  project_id: string;
-}
-
-export interface DubMediaSummary {
-  duration: number | null;
-  size: number | null;
-  has_video: boolean;
-  width: number | null;
-  height: number | null;
-  video_codec: string | null;
-  web_playable: boolean;
-  available: string[];
-}
-
-export interface DubLanguageSummary {
-  language: string;
-  lines: number;
-  translated: number;
-  takes: Record<DubTakeState, number>;
-  issues: Partial<Record<DubLineIssue, number>>;
-  issue_count: number;
-  mixed: boolean;
-}
-
-export interface DubSpeaker {
-  id: string;
-  label: string;
-  name: string;
-  color: string;
-  voice_mode: DubVoiceMode;
-  profile_id: string | null;
-  clone_profile_id: string | null;
-  engine: string | null;
-  model_size: string | null;
-  gain_db: number | null;
-  reference: unknown;
-}
-
-export interface DubProject {
-  id: string;
-  name: string;
-  source_kind: 'video' | 'audio' | 'subtitles' | string;
-  source_path: string | null;
-  source_missing: boolean;
-  source_copied: boolean;
-  source_language: string | null;
-  detected_language: string | null;
-  target_languages: string[];
-  options: DubOptions;
-  status: DubProjectStatus;
-  media: DubMediaSummary;
-  line_count: number;
-  consent_at: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-  active_job: DubJob | null;
-  last_job: DubJob | null;
-}
-
-export interface DubProjectDetail extends DubProject {
-  languages: Record<string, DubLanguageSummary>;
-  glossary: unknown[];
-  speakers: DubSpeaker[];
-  jobs: DubJob[];
-  warnings: { code: string; message: string }[];
-}
-
-export interface DubSubtitleInput {
+  chunk_index: number;
   text: string;
-  role: 'source' | 'target';
-  language?: string | null;
+  kind: AudiobookChunkKind;
+  pause_after_ms: number;
+  seed: number | null;
+  status: AudiobookChunkStatus;
+  attempts: number;
+  duration?: number | null;
+  error?: string | null;
+  has_audio: boolean;
+  boundary: AudiobookChunkBoundary | null;
+  /** Per-chunk temperature (auto preset or user value); null = settings/model default. */
+  temperature: number | null;
+  /** Value proposed by the expressiveness pass. */
+  auto_temperature: number | null;
+  /** True once the user edited the value (auto passes leave it alone). */
+  temperature_locked: boolean;
+  temperature_note: string | null;
+  /** Temperature the stored take was generated with (null for pre-v2 takes = 0.9). */
+  temperature_used: number | null;
+  /** chunk.temperature → settings.temperature → model default. */
+  effective_temperature: number | null;
+  /** Done, but generated with a different temperature than the current one. */
+  is_dirty: boolean;
+  /** Whisper word error rate of the stored take (0-1). */
+  wer: number | null;
+  transcript: string | null;
+  /** Stutters found in the chunk text. */
+  stutter_count: number;
+  /** Stutter pauses located in the audio (null = not analysed yet). */
+  stutter_cuts_count: number | null;
+  /** Start of this chunk in the stitched chapter file, in seconds. */
+  offset_seconds: number | null;
 }
 
-export interface DubProjectCreate {
-  path?: string | null;
-  name?: string | null;
-  source_language?: string | null;
-  target_languages: string[];
-  options?: Partial<DubOptions>;
-  copy_source?: boolean;
-  subtitles?: DubSubtitleInput | null;
-  subtitles_role?: 'source' | 'target';
-  consent: boolean;
-  auto_generate?: boolean;
-}
-
-export interface DubTranslation {
-  take_state: DubTakeState;
-  language: string;
-  text: string;
-  origin: string | null;
-  budget_chars: number | null;
-  status: string | null;
-  error: string | null;
-  flags: string[];
-  suggestion: string | null;
-  allow_overlap: boolean;
-  generation_id: string | null;
-  take_status: string | null;
-  take_error: string | null;
-  take_duration: number | null;
-  slot_seconds: number | null;
-  fit_ratio: number | null;
-  fit_factor: number | null;
-  fit_status: DubFitStatus | null;
-}
-
-export interface DubLine {
-  id: string;
-  position: number;
-  start: number;
-  end: number;
-  speaker_id: string | null;
-  source_text: string;
-  words: unknown;
-  locked: boolean;
-  direction: string | null;
-  voice_profile_id: string | null;
-  flags: string[];
-  translation: DubTranslation | null;
-  issues: DubLineIssue[];
-}
-
-export interface DubLineEdit {
-  id: string;
-  source_text?: string;
-  translation?: string;
-  locked?: boolean;
-  allow_overlap?: boolean;
-  accept_suggestion?: boolean;
-}
-
-export interface DubLinesPatchResponse {
-  lines: DubLine[];
-  deleted: string[];
-  stale: number;
-}
-
-export interface DubPlan {
-  language: string;
-  generate: number;
-  line_ids: string[];
-  reuse: number;
-  issues: Partial<Record<DubLineIssue, number>>;
-}
-
-export interface DubPastePlanRow {
-  line_id: string;
-  position: number;
-  source_text: string;
+export interface AudiobookChange {
+  rule: string;
   before: string;
-  after: string | null;
-  matched: boolean;
-  locked: boolean;
-  /** Matched and not locked: Apply writes this row. */
-  applies: boolean;
+  after: string;
+  paragraph: number;
 }
 
-export interface DubPastePlan {
-  shape: 'timed' | 'numbered' | 'plain';
-  rows: DubPastePlanRow[];
-  unmatched: string[];
-  matched: number;
-  applies: number;
-  applied?: number;
-}
-
-export interface DubModelStatus {
-  name: string;
-  display_name: string;
-  role: string;
-  size_mb: number;
-  licence: string;
-  credit: string;
-  source_url: string;
-  installed: boolean;
-  installing: boolean;
-  progress_name: string;
-}
-
-export interface DubCapabilities {
-  ffmpeg: boolean;
-  speech_recognition: { ready: boolean; downloaded: string[]; default: string | null };
-  speaker_detection: { ready: boolean; available: boolean };
-  llm: {
-    kind: 'custom' | 'builtin';
-    model: string;
-    ready: boolean;
-    notice: string | null;
-    size?: string;
-    sizes?: { size: string; model: string; downloaded: boolean; size_mb: number | null }[];
-  };
-  separation: DubModelStatus;
-  models: DubModelStatus[];
-  stages: string[];
-}
-
-export interface DubExportRequest {
-  language?: string | null;
-  format: DubExportFormat;
-  output_path?: string | null;
-  overwrite?: boolean;
-  include_original?: boolean;
-  original_only?: boolean;
-  skip_missing?: boolean;
-  text?: DubTextChoice;
-  speaker_prefix?: boolean;
-}
-
-export interface DubExportRecord {
+export interface AudiobookChapterSummary {
   id: string;
-  project_id: string;
-  format: string;
-  languages: string[] | null;
-  path: string;
-  size: number | null;
-  created_at: string | null;
-  url: string;
+  chapter_index: number;
+  include: boolean;
+  title: string;
+  words: number;
+  chunks_total: number;
+  chunks_done: number;
+  status: AudiobookChapterStatus;
+  duration?: number | null;
+  error?: string | null;
+  has_audio: boolean;
+  warnings_count: number;
+  changes_count: number;
+  est_seconds: number;
+  gen_seconds?: number | null;
+  eta_seconds?: number | null;
+  /** Done chunks whose temperature changed since they were generated. */
+  dirty_count: number;
+  /** Mean Whisper WER over chunks that were verified. */
+  avg_wer: number | null;
 }
 
-export interface DubExportResponse {
-  export: DubExportRecord | null;
-  job: DubJob | null;
+export interface AudiobookChapterDetail extends AudiobookChapterSummary {
+  raw_text: string;
+  clean_text: string;
+  changes: AudiobookChange[];
+  warnings: string[];
+  chunks: AudiobookChunk[];
 }
+
+export interface AudiobookProjectSummary {
+  id: string;
+  name: string;
+  profile_id: string | null;
+  profile_name?: string | null;
+  status: AudiobookProjectStatus;
+  chapters_total: number;
+  chapters_done: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AudiobookProjectDetail extends AudiobookProjectSummary {
+  ref_sample_id?: string | null;
+  engine: string;
+  model_size: string;
+  language: string;
+  seed: number;
+  settings: AudiobookSettings;
+  source_filename?: string | null;
+  chapters: AudiobookChapterSummary[];
+  current_chapter_id?: string | null;
+  current_chunk_index?: number | null;
+  /** Measured audio seconds per generation second (e.g. 1.3 = 1.3× realtime). */
+  realtime_factor?: number | null;
+  import_warnings: string[];
+}
+
+export interface AudiobookChapterUpdate {
+  title?: string;
+  include?: boolean;
+}
+
+export interface AudiobookChunkRegenerate {
+  text?: string;
+  seed?: number;
+}
+
+export interface AudiobookTemperatureItem {
+  chunk_id: string;
+  /** null unlocks the chunk and returns it to its auto preset. */
+  temperature: number | null;
+}
+
+export interface AudiobookTemperaturesUpdate {
+  items: AudiobookTemperatureItem[];
+}
+
+export type AudiobookAudioFormat = 'wav' | 'mp3';

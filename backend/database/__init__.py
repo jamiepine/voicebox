@@ -7,6 +7,9 @@ without changing any importers.
 
 from .models import (
     Base,
+    AudiobookChapter,
+    AudiobookChunk,
+    AudiobookProject,
     AudioChannel,
     Capture,
     CaptureSettings,
@@ -36,6 +39,9 @@ from .session import engine, SessionLocal, _db_path, init_db, get_db
 __all__ = [
     # Models
     "Base",
+    "AudiobookChapter",
+    "AudiobookChunk",
+    "AudiobookProject",
     "AudioChannel",
     "Capture",
     "CaptureSettings",
