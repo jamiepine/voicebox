@@ -11,7 +11,7 @@
  */
 
 import { execSync } from 'child_process';
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'fs';
+import { copyFileSync, chmodSync, existsSync, mkdirSync, statSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -366,16 +366,71 @@ exit 1
   console.log(`Created dev placeholder: ${binaryName}`);
 }
 
+// Find a host ffmpeg/ffprobe on PATH (dev only; release builds bundle the
+// LGPL build from scripts/fetch_ffmpeg.py).
+function findOnPath(name) {
+  try {
+    const cmd = process.platform === 'win32' ? `where ${name}` : `command -v ${name}`;
+    const found = execSync(cmd, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split(/\r?\n/)[0]
+      .trim();
+    return found && existsSync(found) ? found : null;
+  } catch {
+    return null;
+  }
+}
+
+// ffmpeg/ffprobe sidecars: copy the host's ffmpeg so dev builds can use it
+// via VOICEBOX_FFMPEG_DIR, or fall back to a placeholder (which main.rs
+// ignores, so the backend keeps searching PATH).
+function setupFfmpegSidecar(targetTriple, baseName) {
+  const isWindows = targetTriple.includes('windows');
+  const binaryName = `${baseName}-${targetTriple}${isWindows ? '.exe' : ''}`;
+  const binaryPath = join(BINARIES_DIR, binaryName);
+  if (existsSync(binaryPath) && statSync(binaryPath).size > MIN_REAL_BINARY_SIZE) {
+    console.log(`Real binary already exists: ${binaryName}`);
+    return;
+  }
+  const hostBinary = findOnPath(baseName);
+  if (hostBinary) {
+    mkdirSync(BINARIES_DIR, { recursive: true });
+    copyFileSync(hostBinary, binaryPath);
+    chmodSync(binaryPath, 0o755);
+    console.log(`Copied host ${baseName} for dev: ${hostBinary} -> ${binaryName}`);
+    return;
+  }
+  createPlaceholderBinary(targetTriple, baseName);
+}
+
+// tauri.conf.json bundles binaries/FFMPEG-NOTICE.txt as a resource; the real
+// one is written by scripts/fetch_ffmpeg.py.
+function ensureFfmpegNotice() {
+  const noticePath = join(BINARIES_DIR, 'FFMPEG-NOTICE.txt');
+  if (existsSync(noticePath)) return;
+  mkdirSync(BINARIES_DIR, { recursive: true });
+  writeFileSync(
+    noticePath,
+    'Dev build: ffmpeg/ffprobe here are copied from the host or placeholders.\n' +
+      'Release builds replace this file via scripts/fetch_ffmpeg.py.\n',
+  );
+  console.log('Created dev placeholder: FFMPEG-NOTICE.txt');
+}
+
 // Every sidecar listed in tauri.conf.json's ``externalBin`` needs a
 // file on disk at compile time, even in dev. Add to this list whenever
 // a new sidecar is introduced.
 const SIDECAR_BASE_NAMES = ['voicebox-server', 'voicebox-mcp'];
+const FFMPEG_BASE_NAMES = ['ffmpeg', 'ffprobe'];
 
 function main() {
   const targetTriple = getTargetTriple();
   for (const baseName of SIDECAR_BASE_NAMES) {
     createPlaceholderBinary(targetTriple, baseName);
   }
+  for (const baseName of FFMPEG_BASE_NAMES) {
+    setupFfmpegSidecar(targetTriple, baseName);
+  }
+  ensureFfmpegNotice();
 }
 
 main();

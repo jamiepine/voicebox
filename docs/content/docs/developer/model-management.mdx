@@ -100,6 +100,50 @@ eventSource.onmessage = (event) => {
 
 The handler iterates `get_all_model_configs()` and calls `check_model_loaded(config)` for each entry, so new engines appear automatically once they're registered in `ModelConfig`.
 
+## Capability Readiness
+
+`GET /system/readiness` reports whether each capability can run now and, if it cannot, what fixes it. The app's page banners, the rail status popover, the disabled Generate and Dictate buttons and the first-run wizard all read it. The shape is versioned by `schema_version`. New fields may be added, but existing fields keep their meaning.
+
+| Query parameter | Meaning |
+|---|---|
+| `speech_model` | The TTS `model_name` (as in `/models/status`) the caller is about to use. Default `qwen-tts-1.7B`. |
+
+```json
+{
+  "schema_version": 1,
+  "capabilities": [
+    {
+      "id": "speech",
+      "label": "Speech",
+      "state": "not_downloaded",
+      "engine": "kokoro",
+      "model_name": "kokoro",
+      "display_name": "Kokoro 82M",
+      "size_mb": 350,
+      "progress": null,
+      "remote": false,
+      "reason": "Speech isn't ready: Kokoro 82M isn't downloaded (350 MB).",
+      "fix": "download"
+    }
+  ],
+  "accelerator": {
+    "selected": "cpu",
+    "status": "skipped",
+    "fallback_to_cpu": false,
+    "reason": "No GPU accelerator was detected; running on CPU.",
+    "suggested_fix": null
+  }
+}
+```
+
+- `capabilities` always lists `speech`, `dictation`, `transcription` and `writing_help`, in that order. Dictation and Transcription follow the capture STT model. Writing help follows the capture LLM model, or reports `remote: true` and `ready` when a custom endpoint is configured.
+- `state` is one of `ready` (weights on disk; they load on first use), `not_downloaded`, `downloading` (`progress` is 0–100 when known), `loading`, `needs_setup` (the engine's package or runtime is missing) or `error` (the last download or load failed).
+- `fix` is `download` (call `POST /models/download` with `model_name`), `retry` (the same call), `choose_another` or `null`.
+- `reason` is one sentence, suitable as banner text or a disabled-button tooltip.
+- `accelerator` summarises the GPU self-test from `GET /system/accelerator`.
+
+`POST /generate` downloads a missing model by default, as it always has. Set `require_downloaded: true` to receive a `409` with `detail.code` `speech_not_downloaded` (or `speech_downloading`, `speech_error`, `speech_needs_setup`) and `detail.message` instead. The app always sets it, so a missing model shows the readiness banner and is never fetched silently.
+
 ## Manual Model Operations
 
 | Method | Endpoint | Description |

@@ -12,6 +12,7 @@ export interface VoiceProfileCreate {
   preset_voice_id?: string;
   design_prompt?: string;
   default_engine?: string;
+  default_model_size?: string;
   /** Free-form character prompt used by compose and the `/generate` personality-rewrite path. */
   personality?: string;
 }
@@ -28,6 +29,7 @@ export interface VoiceProfileResponse {
   preset_voice_id?: string;
   design_prompt?: string;
   default_engine?: string;
+  default_model_size?: string;
   personality?: string | null;
   generation_count: number;
   sample_count: number;
@@ -46,6 +48,44 @@ export interface PresetVoice {
   name: string;
   gender: 'male' | 'female';
   language: string;
+}
+
+/** What one TTS engine can do (GET /engines). */
+export interface EngineCapabilities {
+  engine: string;
+  display_name: string;
+  models: {
+    model_name: string;
+    display_name: string;
+    /** Null for engines with a single model. */
+    model_size: string | null;
+    languages: string[];
+  }[];
+  instruct: boolean;
+  instruct_style: 'prose' | 'attributes' | null;
+  paralinguistic_tags: string[];
+  voice_types: ('cloned' | 'preset' | 'designed')[];
+  unavailable_reason: string | null;
+}
+
+/** What Voicebox reads from a voice description (backend services/voice_design.py). */
+export interface VoiceDesignAttributes {
+  gender: string | null;
+  age: string | null;
+  pitch: string | null;
+  pace: string | null;
+  accent: string | null;
+  tone: string[];
+}
+
+export interface VoiceDescriptionReading {
+  description: string;
+  attributes: VoiceDesignAttributes;
+  tips: string[];
+}
+
+export interface DesignStartingPoint extends VoiceDescriptionReading {
+  id: string;
 }
 
 export interface ProfileSampleCreate {
@@ -80,7 +120,8 @@ export interface GenerationRequest {
     | 'chatterbox_turbo'
     | 'tada'
     | 'kokoro'
-    | 'omnivoice';
+    | 'omnivoice'
+    | 'zonos3';
   instruct?: string;
   /** When true and the profile has a personality prompt, input text is rewritten in-character before TTS. */
   personality?: boolean;
@@ -88,6 +129,8 @@ export interface GenerationRequest {
   crossfade_ms?: number;
   normalize?: boolean;
   effects_chain?: EffectConfig[];
+  /** Return 409 instead of downloading a missing model. The app always sets it. */
+  require_downloaded?: boolean;
 }
 
 export interface GenerationVersionResponse {
@@ -118,6 +161,12 @@ export interface GenerationResponse {
   created_at: string;
   versions?: GenerationVersionResponse[];
   active_version_id?: string;
+  /** How long the last successful run took, in seconds (includes model loading). */
+  generation_seconds?: number | null;
+  /** Jobs ahead of this one in the generation queue; 0 while running. */
+  queue_position?: number | null;
+  /** Sample rate of the rendered audio in Hz. */
+  sample_rate?: number | null;
 }
 
 export interface HistoryQuery {
@@ -139,6 +188,9 @@ export interface HistoryListResponse {
 }
 
 export type WhisperModelSize = 'base' | 'small' | 'medium' | 'large' | 'turbo';
+
+/** Every speech-to-text model id: a Whisper size or Parakeet. */
+export type SttModel = WhisperModelSize | 'parakeet-v3';
 
 export type Qwen3ModelSize = '0.6B' | '1.7B' | '4B';
 
@@ -172,6 +224,7 @@ export interface CaptureResponse {
   stt_model?: string | null;
   llm_model?: string | null;
   refinement_flags?: RefinementFlags | null;
+  has_timestamps?: boolean;
   created_at: string;
 }
 
@@ -198,12 +251,12 @@ export interface CaptureRefineRequest {
 }
 
 export interface CaptureRetranscribeRequest {
-  model?: WhisperModelSize;
+  model?: SttModel;
   language?: LanguageCode;
 }
 
 export interface CaptureSettings {
-  stt_model: WhisperModelSize;
+  stt_model: SttModel;
   language: string;
   auto_refine: boolean;
   llm_model: Qwen3ModelSize;
@@ -269,19 +322,41 @@ export interface GenerationSettings {
   crossfade_ms: number;
   normalize_audio: boolean;
   autoplay_on_generate: boolean;
+  device_preference?: DevicePreference;
 }
+
+export type DevicePreference = 'auto' | 'cpu' | 'cuda' | 'xpu' | 'directml' | 'mps' | 'mlx';
 
 export type GenerationSettingsUpdate = Partial<GenerationSettings>;
 
 export interface TranscriptionRequest {
   language?: LanguageCode;
-  model?: WhisperModelSize;
+  model?: SttModel;
+}
+
+export interface TranscriptWord {
+  word: string;
+  start: number;
+  end: number;
+  probability?: number | null;
+}
+
+export interface TranscriptSegment {
+  id: number;
+  start: number;
+  end: number;
+  text: string;
+  words?: TranscriptWord[] | null;
 }
 
 export interface TranscriptionResponse {
   text: string;
   duration: number;
+  language?: string | null;
+  segments?: TranscriptSegment[] | null;
 }
+
+export type TranscriptFileFormat = 'srt' | 'vtt' | 'txt';
 
 export interface HealthResponse {
   status: string;
@@ -295,6 +370,78 @@ export interface HealthResponse {
   backend_variant?: string; // "cpu", "cuda", or "rocm"
   supports_rocm?: boolean; // AMD GPU on Windows or Linux (/dev/kfd) — the ROCm backend is applicable
   cloud_enabled?: boolean; // VOICEBOX_CLOUD_ENABLED on the backend — show the Cloud section
+  accelerator?: AcceleratorReport;
+}
+
+export interface AcceleratorWarning {
+  code: string;
+  message: string;
+}
+
+export interface AcceleratorSelfTest {
+  kind: string;
+  device: string;
+  name?: string | null;
+  status: 'pending' | 'passed' | 'failed';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  duration_ms?: number | null;
+  details: Record<string, unknown>;
+  warnings: AcceleratorWarning[];
+}
+
+export type CapabilityId = 'speech' | 'dictation' | 'transcription' | 'writing_help';
+export type CapabilityState =
+  | 'ready'
+  | 'not_downloaded'
+  | 'downloading'
+  | 'loading'
+  | 'needs_setup'
+  | 'error';
+
+// One row of GET /system/readiness (schema_version 1).
+export interface CapabilityReadiness {
+  id: CapabilityId;
+  label: string;
+  state: CapabilityState;
+  engine?: string | null;
+  model_name?: string | null;
+  display_name?: string | null;
+  size_mb?: number | null;
+  progress?: number | null;
+  remote: boolean;
+  reason?: string | null;
+  fix?: 'download' | 'retry' | 'choose_another' | null;
+}
+
+export interface ReadinessResponse {
+  schema_version: number;
+  capabilities: CapabilityReadiness[];
+  accelerator: {
+    selected: string;
+    status: string;
+    fallback_to_cpu: boolean;
+    reason?: string | null;
+    suggested_fix?: string | null;
+  };
+}
+
+// GPU self-test outcome from /health and /system/accelerator.
+export interface AcceleratorReport {
+  available: { kind: string; device: string; name?: string | null }[];
+  preference: DevicePreference;
+  preference_source: 'default' | 'settings' | 'env' | 'force_cpu_env';
+  selected: string;
+  selected_name?: string | null;
+  fallback_to_cpu: boolean;
+  status: 'not_run' | 'pending' | 'passed' | 'failed' | 'skipped';
+  reason_code?: string | null;
+  reason?: string | null;
+  suggested_fix?: string | null;
+  warnings: AcceleratorWarning[];
+  self_tests: AcceleratorSelfTest[];
+  checked_at?: string | null;
 }
 
 export interface CudaDownloadProgress {
@@ -354,6 +501,8 @@ export interface ModelStatus {
   model_name: string;
   display_name: string;
   hf_repo_id?: string; // HuggingFace repository ID
+  licence?: string; // Weights licence, e.g. "Apache-2.0"
+  commercial_use?: boolean; // Whether the licence permits commercial use
   downloaded: boolean;
   downloading: boolean; // True if download is in progress
   size_mb?: number;

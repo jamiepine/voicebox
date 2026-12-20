@@ -1,11 +1,12 @@
-import { QueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient } from '@tanstack/react-query';
 
 /**
  * Shared QueryClient instance used across the app.
  *
- * Extracted into its own side-effect-free module so it can be imported from
+ * Extracted into its own module so it can be imported from
  * both the React bootstrap (main.tsx) and non-React code (stores, utilities)
- * without pulling in ReactDOM or other bootstrap side effects.
+ * without pulling in ReactDOM or other bootstrap side effects. Its only side
+ * effect is the focus listener below.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,4 +25,19 @@ export const queryClient = new QueryClient({
       networkMode: 'always',
     },
   },
+});
+
+// TanStack Query only watches visibilitychange, which a desktop webview doesn't
+// fire when the user switches apps. Visibility stays the focus state; window
+// focus also tells queries that opt into refetchOnWindowFocus to refresh.
+focusManager.setEventListener((onFocus) => {
+  if (typeof window === 'undefined') return;
+  const onVisibility = () => onFocus(document.visibilityState === 'visible');
+  const onWindowFocus = () => onFocus();
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('focus', onWindowFocus);
+  return () => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('focus', onWindowFocus);
+  };
 });

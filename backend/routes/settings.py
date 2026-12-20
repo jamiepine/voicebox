@@ -1,6 +1,6 @@
 """User settings endpoints — capture/refine and generation defaults."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -20,7 +20,18 @@ async def update_capture_settings_endpoint(
     patch: models.CaptureSettingsUpdate,
     db: Session = Depends(get_db),
 ):
-    return settings_service.update_capture_settings(db, patch.model_dump(exclude_unset=True))
+    from ..backends import stt_language_error
+
+    changes = patch.model_dump(exclude_unset=True)
+    if "stt_model" in changes or "language" in changes:
+        saved = settings_service.get_capture_settings(db)
+        problem = stt_language_error(
+            changes.get("stt_model") or saved.stt_model,
+            changes["language"] if "language" in changes else saved.language,
+        )
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
+    return settings_service.update_capture_settings(db, changes)
 
 
 @router.get("/generation", response_model=models.GenerationSettingsResponse)

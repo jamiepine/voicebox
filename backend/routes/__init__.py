@@ -25,10 +25,12 @@ def register_routers(app: FastAPI) -> None:
     from .mcp_bindings import router as mcp_bindings_router
     from .events import router as events_router
     from .cloud import router as cloud_router
+    from .openai_compat import install_error_handlers
     from .openai_compat import router as openai_compat_router
     from .audiobook import router as audiobook_router
 
     app.include_router(health_router)
+    app.include_router(setup_router)
     app.include_router(profiles_router)
     app.include_router(channels_router)
     app.include_router(generations_router)

@@ -7,6 +7,7 @@ defaults. Each has a ``get_*`` that lazily creates the row with defaults and
 an ``update_*`` that accepts a partial payload.
 """
 
+import logging
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -18,6 +19,7 @@ from ..utils.capture_chords import (
     default_toggle_to_talk_chord,
 )
 
+logger = logging.getLogger(__name__)
 
 SINGLETON_ID = 1
 
@@ -133,10 +135,38 @@ def update_generation_settings(db: Session, patch: dict[str, Any]) -> DBGenerati
     Unlike :func:`update_capture_settings`, no runtime state depends on
     these values — the fields flow directly into the next
     ``run_generation`` invocation via ``GenerationSettings`` — so the
-    commit is enough.
+    commit is enough. The one exception is ``device_preference``, which is
+    pushed to the accelerator service so the next model load honours it.
     """
+    from . import accelerator
+
+    previous_device = accelerator.get_preference()[0]
     row = _get_or_create_generation_row(db)
     _apply_patch(row, patch)
     db.commit()
     db.refresh(row)
+    if "device_preference" in patch:
+        accelerator.set_settings_preference(row.device_preference)
+        if accelerator.get_preference()[0] != previous_device:
+            _unload_models_for_device_change()
     return row
+
+
+def _unload_models_for_device_change() -> None:
+    """Unload loaded models off the request thread so the next load lands on the new device.
+
+    The sweep waits until no model call (load, generate, transcribe, voice
+    prompt) is running, so an in-flight request finishes on the old device.
+    It can also touch the GPU driver, which a running self-test may hold, so
+    it never runs on the event loop.
+    """
+    import threading
+
+    def sweep() -> None:
+        from ..backends import unload_all_loaded_models
+
+        unloaded = unload_all_loaded_models()
+        if unloaded:
+            logger.info("Unloaded %s after a device preference change", ", ".join(unloaded))
+
+    threading.Thread(target=sweep, name="device-change-unload", daemon=True).start()

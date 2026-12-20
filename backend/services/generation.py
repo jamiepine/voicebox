@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 import traceback
 from typing import Literal, Optional
 
@@ -77,6 +78,7 @@ async def run_generation(
     task_manager = get_task_manager()
     bg_db = next(get_db())
     tts_model = None
+    started = time.monotonic()
 
     try:
         tts_model = get_tts_backend_for_engine(engine)
@@ -150,6 +152,9 @@ async def run_generation(
                 db=bg_db,
             )
 
+        _record_generation_time(
+            generation_id, time.monotonic() - started, bg_db, sample_rate=sample_rate
+        )
         await history.update_generation_status(
             generation_id=generation_id,
             status="completed",
@@ -172,7 +177,7 @@ async def run_generation(
             generation_id=generation_id,
             status="failed",
             db=bg_db,
-            error=str(e),
+            error=describe_generation_error(e, engine, model_size),
         )
         _notify_speak_end(generation_id, status="failed")
     else:
@@ -181,6 +186,44 @@ async def run_generation(
         task_manager.complete_generation(generation_id)
         bg_db.close()
         release_generation_memory(tts_model)
+
+
+def is_gpu_out_of_memory(exc: BaseException) -> bool:
+    """True for CUDA/XPU/MPS out-of-memory errors, without importing torch."""
+    if type(exc).__name__ == "OutOfMemoryError":
+        return True
+    message = str(exc).lower()
+    return "out of memory" in message and ("cuda" in message or "gpu" in message or "mps" in message)
+
+
+def describe_generation_error(exc: BaseException, engine: str, model_size: Optional[str]) -> str:
+    """Error text stored on a failed generation; GPU OOM gets an actionable hint."""
+    if not is_gpu_out_of_memory(exc):
+        return str(exc)
+    hint = "Your GPU ran out of memory while loading or running this model."
+    if engine in ("qwen", "qwen_custom_voice") and model_size == "1.7B":
+        hint += " Switch to the 0.6B model, which needs far less memory, or close other apps that use the GPU."
+    else:
+        hint += " Pick a smaller model, close other apps that use the GPU, or switch to CPU in Settings → GPU."
+    return f"{hint} ({str(exc).splitlines()[0] if str(exc).strip() else type(exc).__name__})"
+
+
+def _record_generation_time(
+    generation_id: str, seconds: float, db, *, sample_rate: Optional[int] = None
+) -> None:
+    """Store how long the run took and its sample rate. Both are informational, so failures are only logged."""
+    from ..database import Generation as DBGeneration
+
+    try:
+        gen = db.query(DBGeneration).filter_by(id=generation_id).first()
+        if gen is not None:
+            gen.generation_seconds = round(seconds, 1)
+            if sample_rate:
+                gen.sample_rate = int(sample_rate)
+            db.commit()
+    except Exception:
+        db.rollback()
+        logging.getLogger(__name__).warning("Could not record generation time", exc_info=True)
 
 
 def _notify_speak_end(generation_id: str, *, status: str) -> None:

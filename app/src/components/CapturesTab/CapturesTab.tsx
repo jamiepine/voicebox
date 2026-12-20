@@ -15,6 +15,7 @@ import {
   Settings2,
   Sparkles,
   Square,
+  Subtitles,
   Trash2,
   Upload,
   Volume2,
@@ -62,10 +63,13 @@ import type {
   CaptureSource,
   VoiceProfileResponse,
 } from '@/lib/api/types';
-import type { LanguageCode } from '@/lib/constants/languages';
+import { GENERATION_LANGUAGE_CODES, type LanguageCode } from '@/lib/constants/languages';
+import { sttModelFullLabel } from '@/lib/constants/stt';
 import { BOTTOM_SAFE_AREA_PADDING } from '@/lib/constants/ui';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
+import { dubLanguageName } from '@/lib/hooks/useDub';
 import { useDictationReadiness } from '@/lib/hooks/useDictationReadiness';
+import { describeCapability, isCapabilityUsable, useReadiness } from '@/lib/hooks/useReadiness';
 import { useCaptureSettings } from '@/lib/hooks/useSettings';
 import { cn } from '@/lib/utils/cn';
 import { formatAbsoluteDate, formatDate } from '@/lib/utils/format';
@@ -73,8 +77,9 @@ import { displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useGenerationStore } from '@/stores/generationStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import { useUIStore } from '@/stores/uiStore';
 
-const CAPTURE_AUDIO_MIME = 'audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm';
+const CAPTURE_AUDIO_MIME = 'audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.mp4,.mov,.mkv,.m4v';
 
 function formatDuration(ms?: number | null): string {
   if (!ms || ms < 0) return '0:00';
@@ -131,7 +136,7 @@ function SourceBadge({ source }: { source: CaptureSource }) {
 type PlaybackState = 'idle' | 'generating' | 'playing';
 
 export function CapturesTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { filesystem } = usePlatform();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -166,10 +171,33 @@ export function CapturesTab() {
   const pushToTalkKeys = captureSettings?.chord_push_to_talk_keys ?? [];
   const toggleToTalkKeys = captureSettings?.chord_toggle_to_talk_keys ?? [];
   const readiness = useDictationReadiness();
+  const capabilityReadiness = useReadiness();
+  const blockingCapability = readiness.canRecord
+    ? undefined
+    : [
+        capabilityReadiness.get('dictation'),
+        readiness.autoRefine ? capabilityReadiness.get('writing_help') : undefined,
+      ].find((c) => c && !isCapabilityUsable(c));
+  const dictateBlockedReason = readiness.canRecord
+    ? null
+    : ((blockingCapability && describeCapability(t, i18n.language, blockingCapability)) ??
+      t('readiness.dictate.needsSetup'));
 
   const session = useCaptureRecordingSession({
     onCaptureCreated: (capture) => setSelectedId(capture.id),
   });
+
+  // "Start dictation" in the command palette lands here. Start recording once
+  // readiness is known, or drop the request if recording is not possible yet.
+  const dictationRequested = useUIStore((s) => s.dictationRequested);
+  const setDictationRequested = useUIStore((s) => s.setDictationRequested);
+  useEffect(() => {
+    if (!dictationRequested || readiness.isLoading) return;
+    setDictationRequested(false);
+    if (readiness.canRecord && !session.isRecording && !session.isUploading) {
+      session.toggleRecording();
+    }
+  }, [dictationRequested, readiness.isLoading, readiness.canRecord, session, setDictationRequested]);
 
   const { data: capturesData, isLoading: capturesLoading } = useQuery({
     queryKey: ['captures'],
@@ -247,6 +275,16 @@ export function CapturesTab() {
     profiles?.[0] ||
     null;
   const playAsVoiceId = playAsVoice?.id ?? null;
+  // Captures can be in languages speech generation doesn't take (Parakeet's
+  // Ukrainian, Romanian, ...); /generate would refuse them, so Play as is off.
+  const playAsLanguageBlocked =
+    !!selected?.language &&
+    !(GENERATION_LANGUAGE_CODES as readonly string[]).includes(selected.language);
+  const playAsBlockedReason = playAsLanguageBlocked
+    ? t('captures.actions.playAsUnsupportedLanguage', {
+        language: dubLanguageName(selected?.language?.trim().replace('_', '-').split('-')[0], i18n.language),
+      })
+    : undefined;
 
   const deleteMutation = useMutation({
     mutationFn: async (captureId: string) => apiClient.deleteCapture(captureId),
@@ -269,7 +307,7 @@ export function CapturesTab() {
       // override fall through to whatever the backend picks.
       const engine = voice.default_engine as
         | 'qwen' | 'qwen_custom_voice' | 'qwen_voice_design' | 'luxtts' | 'chatterbox'
-        | 'chatterbox_turbo' | 'tada' | 'kokoro' | 'omnivoice'
+        | 'chatterbox_turbo' | 'tada' | 'kokoro' | 'omnivoice' | 'zonos3'
         | undefined;
       return apiClient.generateSpeech({
         profile_id: voice.id,
@@ -363,6 +401,34 @@ export function CapturesTab() {
         `capture_${selected.id.slice(0, 8)}.txt`,
         new Blob([text], { type: 'text/plain;charset=utf-8' }),
         [{ name: 'Text', extensions: ['txt'] }],
+      );
+      if (dest) exportToastSuccess(dest);
+    } catch (err) {
+      exportToastError(err);
+    }
+  };
+
+  const handleExportSubtitles = async (format: 'srt' | 'vtt') => {
+    if (!selected) return;
+    if (!(selected.transcript_raw || '').trim()) {
+      toast({ title: t('captures.toast.exportEmpty'), variant: 'destructive' });
+      return;
+    }
+    const captureId = selected.id;
+    try {
+      const dest = await filesystem.saveFile(
+        `capture_${captureId.slice(0, 8)}.${format}`,
+        async () => {
+          const text = await apiClient.getCaptureTranscriptFile(captureId, format);
+          const type = format === 'srt' ? 'application/x-subrip' : 'text/vtt';
+          return new Blob([text], { type: `${type};charset=utf-8` });
+        },
+        [
+          {
+            name: t(format === 'srt' ? 'captures.actions.exportSrt' : 'captures.actions.exportVtt'),
+            extensions: [format],
+          },
+        ],
       );
       if (dest) exportToastSuccess(dest);
     } catch (err) {
@@ -542,7 +608,7 @@ export function CapturesTab() {
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
               <span>
                 {t('captures.header.modelSummary', {
-                  stt: sttModel.charAt(0).toUpperCase() + sttModel.slice(1),
+                  stt: sttModelFullLabel(sttModel),
                   llm: llmModel,
                 })}
               </span>
@@ -570,6 +636,7 @@ export function CapturesTab() {
                     variant="outline"
                     onClick={handleUploadClick}
                     disabled={session.isUploading}
+                    title={t('captures.actions.importHint')}
                   >
                     {session.isUploading ? (
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -581,14 +648,17 @@ export function CapturesTab() {
                 )}
               </>
             )}
-            {/* Hide Dictate when recording readiness fails so the user can't kick off
-                a capture that has nowhere to land. Stop stays visible if a
-                recording is somehow already in flight (e.g. a model was
-                uninstalled mid-record) so the user can always cancel. */}
-            {(readiness.canRecord || session.isRecording) && (
+            {/* Dictate stays visible but disabled, with the reason as its tooltip,
+                while recording readiness fails, so a capture can't start with
+                nowhere to land. Stop always works if a recording is somehow
+                already in flight (e.g. a model was uninstalled mid-record). */}
+            <span title={dictateBlockedReason ?? undefined}>
               <Button
                 onClick={session.toggleRecording}
-                disabled={session.isUploading && !session.isRecording}
+                disabled={
+                  (session.isUploading && !session.isRecording) ||
+                  (!readiness.canRecord && !session.isRecording)
+                }
                 className="relative overflow-hidden transition-all bg-accent text-accent-foreground hover:bg-accent/90"
               >
                 {session.isRecording ? (
@@ -603,7 +673,7 @@ export function CapturesTab() {
                   </>
                 )}
               </Button>
-            )}
+            </span>
           </div>
         </div>
 
@@ -692,12 +762,16 @@ export function CapturesTab() {
 
             {/* Bottom actions */}
             <div className="flex items-center gap-2 mt-4 flex-wrap">
-              <div className="inline-flex">
+              <div className="inline-flex" title={playAsBlockedReason}>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => handlePlayAs()}
-                  disabled={!playAsVoice || playAsMutation.isPending}
+                  disabled={
+                    !playAsVoice ||
+                    playAsMutation.isPending ||
+                    (playAsLanguageBlocked && playbackState !== 'playing')
+                  }
                   className={cn(
                     'gap-2 rounded-r-none border-r-0 pr-3 pl-2 transition-colors',
                     playbackState !== 'idle' &&
@@ -735,7 +809,7 @@ export function CapturesTab() {
                         playbackState !== 'idle' &&
                           'border-accent/50 bg-accent/10 hover:bg-accent/15 hover:text-foreground hover:border-accent/50',
                       )}
-                      disabled={!profiles || !profiles.length}
+                      disabled={!profiles || !profiles.length || playAsLanguageBlocked}
                     >
                       <ChevronDown className="h-3.5 w-3.5 opacity-70" />
                     </Button>
@@ -808,6 +882,14 @@ export function CapturesTab() {
                   <DropdownMenuItem onClick={handleExportMarkdown}>
                     <FileText className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
                     {t('captures.actions.exportMarkdown')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExportSubtitles('srt')}>
+                    <Subtitles className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                    {t('captures.actions.exportSrt')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExportSubtitles('vtt')}>
+                    <Subtitles className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                    {t('captures.actions.exportVtt')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

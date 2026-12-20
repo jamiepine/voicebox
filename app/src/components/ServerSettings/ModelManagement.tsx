@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import {
   ChevronDown,
   ChevronRight,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { ModelLicenceBadge } from '@/components/ModelLicenceBadge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +45,10 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api/client';
 import type { ActiveDownloadTask, HuggingFaceModelInfo, ModelStatus } from '@/lib/api/types';
+import { useEngineCapabilities } from '@/lib/hooks/useEngineCapabilities';
 import { useModelDownloadToast } from '@/lib/hooks/useModelDownloadToast';
+import { READINESS_QUERY_KEY } from '@/lib/hooks/useReadiness';
+import { type EngineCapabilityFilter, engineHas } from '@/lib/utils/engineCapabilities';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
 
@@ -70,7 +76,9 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   kokoro:
     'Kokoro 82M by hexgrad. Tiny 82M-parameter TTS that runs at CPU realtime. Supports 8 languages with pre-built voice styles. Apache 2.0 licensed.',
   omnivoice:
-    'OmniVoice by k2-fsa. Zero-shot voice cloning via a diffusion language model, plus attribute-based voice design (gender, age, pitch, accent). The model covers 600+ languages; Voicebox exposes the 23 in its own language list. 24kHz output. NON-COMMERCIAL: the weights are CC-BY-NC (code is Apache 2.0; the bundled Higgs Audio V2 codec is under the Boson community licence), so do not use output commercially.',
+    'OmniVoice by k2-fsa. Zero-shot voice cloning via a diffusion language model, plus attribute-based voice design (gender, age, pitch, accent). The model covers 600+ languages; Voicebox exposes 24 in the speech generation picker. 24kHz output. NON-COMMERCIAL: the weights are CC-BY-NC (code is Apache 2.0; the bundled Higgs Audio V2 codec is under the Boson community licence), so do not use output commercially.',
+  'zonos3-mini':
+    "ZONOS3-Mini by Zyphra (experimental). Zero-shot voice cloning from a reference clip in 22 of Voicebox's languages (the model covers 43), 44.1kHz output, no phonemizer. Runs through the transformers port: no streaming or emotion steering. Apache 2.0 weights, MIT code.",
   'qwen-custom-voice-1.7B':
     'Qwen3-TTS CustomVoice 1.7B by Alibaba. 9 premium preset voices with instruct-based style control for tone, emotion, and prosody. Supports 10 languages.',
   'qwen-custom-voice-0.6B':
@@ -87,6 +95,8 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
     'Whisper Large (1.5B parameters). Best accuracy for speech-to-text across multiple languages.',
   'whisper-turbo':
     'Whisper Large v3 Turbo. Pruned for significantly faster inference while maintaining near-large accuracy.',
+  'parakeet-tdt-0.6b-v3':
+    'NVIDIA Parakeet TDT 0.6B v3. Fast, accurate transcription with word timestamps for 25 European languages (Bulgarian to Ukrainian); use Whisper for any other language. Runs on MLX on Apple Silicon and on the CPU elsewhere. CC-BY-4.0 weights by NVIDIA.',
   'qwen3-0.6b':
     'Qwen3 0.6B — smallest of the Qwen3 instruct family. Very fast on CPU, runs at ~400 MB quantized on Apple Silicon. Good for dictation refinement and short completions.',
   'qwen3-1.7b':
@@ -129,8 +139,20 @@ function formatBytes(bytes: number): string {
   return `${(bytes / k ** i).toFixed(1)} ${sizes[i]}`;
 }
 
-export function ModelManagement() {
+/** Descriptions that go through i18n, keyed by model name. */
+const MODEL_DESCRIPTION_KEYS: Record<string, string> = {
+  'zonos3-mini': 'models.detail.zonos3Description',
+  'parakeet-tdt-0.6b-v3': 'models.detail.parakeetDescription',
+};
+
+function modelDescription(modelName: string, t: TFunction): string | undefined {
+  const key = MODEL_DESCRIPTION_KEYS[modelName];
+  return key ? t(key) : MODEL_DESCRIPTIONS[modelName];
+}
+
+export function ModelManagement({ capability }: { capability?: EngineCapabilityFilter } = {}) {
   const { t } = useTranslation();
+  const engineCaps = useEngineCapabilities();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const platform = usePlatform();
@@ -357,6 +379,7 @@ export function ModelManagement() {
       setModelToDelete(null);
       setDetailOpen(false);
       setSelectedModel(null);
+      await queryClient.invalidateQueries({ queryKey: READINESS_QUERY_KEY });
       await queryClient.invalidateQueries({ queryKey: ['modelStatus'], refetchType: 'all' });
       await queryClient.refetchQueries({ queryKey: ['modelStatus'] });
     },
@@ -410,7 +433,7 @@ export function ModelManagement() {
     setDetailOpen(true);
   };
 
-  const voiceModels =
+  const allVoiceModels =
     modelStatus?.models.filter(
       (m) =>
         m.model_name.startsWith('qwen-tts') ||
@@ -420,17 +443,35 @@ export function ModelManagement() {
         m.model_name.startsWith('chatterbox') ||
         m.model_name.startsWith('tada') ||
         m.model_name.startsWith('kokoro') ||
-        m.model_name.startsWith('omnivoice'),
+        m.model_name.startsWith('omnivoice') ||
+        m.model_name.startsWith('zonos3'),
     ) ?? [];
-  const whisperModels = modelStatus?.models.filter((m) => m.model_name.startsWith('whisper')) ?? [];
+  // A capability filter (from the Generate box's "which engines can?" links)
+  // narrows the list to voice models whose engine has it.
+  const capabilityModelNames = capability
+    ? new Set(
+        [...engineCaps.values()]
+          .filter((caps) => engineHas(caps, capability))
+          .flatMap((caps) => caps.models.map((m) => m.model_name)),
+      )
+    : null;
+  const voiceModels = capabilityModelNames
+    ? allVoiceModels.filter((m) => capabilityModelNames.has(m.model_name))
+    : allVoiceModels;
+  const transcriptionModels =
+    modelStatus?.models.filter(
+      (m) => m.model_name.startsWith('whisper') || m.model_name.startsWith('parakeet'),
+    ) ?? [];
   const llmModels = modelStatus?.models.filter((m) => m.model_name.startsWith('qwen3-')) ?? [];
 
   // Build sections
-  const sections: { label: string; models: ModelStatus[] }[] = [
-    { label: t('models.sections.voiceGeneration'), models: voiceModels },
-    { label: t('models.sections.transcription'), models: whisperModels },
-    { label: t('models.sections.languageModels'), models: llmModels },
-  ];
+  const sections: { label: string; models: ModelStatus[] }[] = capability
+    ? [{ label: t('models.sections.voiceGeneration'), models: voiceModels }]
+    : [
+        { label: t('models.sections.voiceGeneration'), models: voiceModels },
+        { label: t('models.sections.transcription'), models: transcriptionModels },
+        { label: t('models.sections.languageModels'), models: llmModels },
+      ];
 
   // Get detail modal state for selected model
   const selectedState = selectedModel ? getModelState(selectedModel) : null;
@@ -442,10 +483,11 @@ export function ModelManagement() {
       ? modelStatus.models.find((m) => m.model_name === selectedModel.model_name) || selectedModel
       : selectedModel;
 
-  // Derive license from HF data
+  // Derive license from HF data unless the backend already names the weights licence
   const license =
-    hfModelInfo?.cardData?.license ||
-    hfModelInfo?.tags?.find((tag) => tag.startsWith('license:'))?.replace('license:', '');
+    !freshSelectedModel?.licence &&
+    (hfModelInfo?.cardData?.license ||
+      hfModelInfo?.tags?.find((tag) => tag.startsWith('license:'))?.replace('license:', ''));
 
   return (
     <div className="flex flex-col h-full">
@@ -537,6 +579,16 @@ export function ModelManagement() {
         </div>
       ) : modelStatus ? (
         <div className="flex-1 min-h-0 overflow-y-auto space-y-6 pb-6">
+          {capability && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm">
+              <span>{t(`models.capabilityFilter.${capability}`)}</span>
+              <Button variant="ghost" size="sm" className="h-7 text-xs" asChild>
+                <Link to="/models" search={{}}>
+                  {t('models.capabilityFilter.showAll')}
+                </Link>
+              </Button>
+            </div>
+          )}
           {sections.map((section) => (
             <div key={section.label}>
               <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1 px-1">
@@ -569,7 +621,13 @@ export function ModelManagement() {
 
                       {/* Name + inline progress */}
                       <div className="flex-1 min-w-0">
-                        <span className="text-sm font-medium">{model.display_name}</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-sm font-medium">{model.display_name}</span>
+                          <ModelLicenceBadge
+                            licence={model.licence}
+                            commercialUse={model.commercial_use}
+                          />
+                        </div>
                         {model.unavailable_reason && (
                           <div className="text-xs text-muted-foreground">
                             {model.unavailable_reason}
@@ -710,6 +768,11 @@ export function ModelManagement() {
               <div className="space-y-4 pt-2">
                 {/* Status badges */}
                 <div className="flex items-center gap-2 flex-wrap">
+                  <ModelLicenceBadge
+                    licence={freshSelectedModel.licence}
+                    commercialUse={freshSelectedModel.commercial_use}
+                    className="h-5 text-xs"
+                  />
                   {freshSelectedModel.loaded && (
                     <Badge className="text-xs bg-accent/15 text-accent border-accent/30 hover:bg-accent/15">
                       <CircleCheck className="h-3 w-3 mr-1" />
@@ -733,9 +796,9 @@ export function ModelManagement() {
                 )}
 
                 {/* Description */}
-                {MODEL_DESCRIPTIONS[freshSelectedModel.model_name] && (
+                {modelDescription(freshSelectedModel.model_name, t) && (
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    {MODEL_DESCRIPTIONS[freshSelectedModel.model_name]}
+                    {modelDescription(freshSelectedModel.model_name, t)}
                   </p>
                 )}
 

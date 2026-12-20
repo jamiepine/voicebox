@@ -220,6 +220,9 @@ async def list_generations(
         DBGeneration.profile_id == DBVoiceProfile.id
     )
     
+    # Dub takes live in their dub project, not in History.
+    q = q.filter(DBGeneration.source != "dub")
+
     # Apply profile filter
     if query.profile_id:
         q = q.filter(DBGeneration.profile_id == query.profile_id)
@@ -267,6 +270,8 @@ async def list_generations(
             error=generation.error,
             is_favorited=bool(generation.is_favorited),
             created_at=generation.created_at,
+            generation_seconds=generation.generation_seconds,
+            sample_rate=generation.sample_rate,
             versions=versions,
             active_version_id=active_version_id,
         ))

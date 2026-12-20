@@ -26,6 +26,13 @@ class STTBackend(Protocol):
         language: Optional[str] = None,
         model_size: Optional[str] = None,
     ) -> str: ...
+    async def transcribe_timed(
+        self,
+        audio_path: str,
+        language: Optional[str] = None,
+        model_size: Optional[str] = None,
+        word_timestamps: bool = False,
+    ) -> TimedTranscript: ...
     def unload_model(self) -> None: ...
     def is_loaded(self) -> bool: ...
 ```
@@ -85,11 +92,25 @@ Whisper expects mono 16 kHz audio. The audio utility in `backend/utils/audio.py`
 
 Files longer than Whisper's 30-second window are handled by the underlying library's chunking logic — no explicit splitting in Voicebox code.
 
+## Timed Transcripts
+
+`transcribe_timed()` returns a `TimedTranscript` (`backend/utils/transcript.py`): the text, the detected or requested language, the clip duration, and a list of segments. Each segment has `id`, `start`, `end` (seconds) and `text`; with `word_timestamps=True` it also has `words`, each with `word`, `start` and `end`.
+
+- Segment times are Whisper's own timestamp tokens, on both backends.
+- Word times come from Whisper's cross-attention alignment (DTW). PyTorch uses `return_token_timestamps`; MLX uses mlx-audio's `word_timestamps`. If a checkpoint can't be aligned, the segments come back without `words`.
+- `condition_on_previous_text` stays off on both paths, so long audio doesn't loop on its last window.
+
+`backend/utils/transcript.py` also renders SRT, WebVTT and plain text. Cues are ordered, never overlap (a cue that runs into the next one ends where the next starts), segments with no text are dropped, and hours are always written, so clips longer than an hour export correctly.
+
+Captures store their segments in `captures.transcript_segments`. Captures made before timed transcripts export as one cue spanning the clip.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/transcribe` | Transcribe an uploaded audio file |
+| GET | `/captures/{id}/transcript?format=json\|srt\|vtt\|txt` | A capture's raw transcript with segment times |
+| POST | `/v1/audio/transcriptions` | OpenAI-compatible; `verbose_json`, `srt` and `vtt` carry segment times, `timestamp_granularities[]=word` adds word times |
 
 ### Request
 
@@ -101,10 +122,16 @@ Content-Type: multipart/form-data
 
 file: <audio_file>
 language: en         # optional
-model_size: base     # optional (default: "base")
+model: turbo         # optional (default: the configured size)
+timestamps: none     # optional: none (default) | segments | words
+format: json         # optional: json (default) | srt | vtt | txt
 ```
 
+`srt` and `vtt` always use segment times, even with `timestamps=none`.
+
 ### Response
+
+With the defaults, text only:
 
 ```json
 {
@@ -112,6 +139,30 @@ model_size: base     # optional (default: "base")
   "duration": 3.5
 }
 ```
+
+With `timestamps=words`:
+
+```json
+{
+  "text": "Hello, this is a test transcription.",
+  "duration": 3.5,
+  "language": "en",
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 3.2,
+      "text": "Hello, this is a test transcription.",
+      "words": [
+        { "word": " Hello,", "start": 0.0, "end": 0.42 },
+        { "word": " this", "start": 0.42, "end": 0.6 }
+      ]
+    }
+  ]
+}
+```
+
+`format=srt` returns `application/x-subrip`; `format=vtt` returns `text/vtt`.
 
 ## Use Cases
 

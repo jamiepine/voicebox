@@ -13,9 +13,13 @@ export function SettingSection({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1">
-      {title && <h3 className="text-lg font-semibold">{title}</h3>}
-      {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    <div className="space-y-1" data-setting-section>
+      {(title || description) && (
+        <div className="space-y-1" data-setting-section-head>
+          {title && <h3 className="text-lg font-semibold">{title}</h3>}
+          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        </div>
+      )}
       <div className={`${title || description ? 'pt-3' : ''} space-y-0 divide-y divide-border/60`}>
         {children}
       </div>
@@ -43,7 +47,7 @@ export function SettingRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="py-3">
+    <div className="py-3" data-setting-row>
       <div className="flex items-center justify-between gap-8">
         <div className="min-w-0">
           <label

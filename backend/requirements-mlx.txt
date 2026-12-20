@@ -9,6 +9,14 @@ mlx>=0.30.0
 # M1 installs with `ModuleNotFoundError: miniaudio` (issue #505).
 miniaudio>=1.59
 
+# Runtime dep of parakeet-mlx (Parakeet speech-to-text on Apple Silicon),
+# which is installed --no-deps for the same kind of reason as mlx-audio below:
+# it declares numpy>=2.2.5 while requirements.txt caps numpy<2. The code only
+# uses numpy APIs that 1.26 has. Install it via
+# `pip install --no-deps parakeet-mlx==0.8.1` after this file (justfile and
+# .github/workflows/release.yml).
+dacite>=1.9.2
+
 # NOTE: mlx-audio is intentionally not listed here. From 0.3.1 onward it
 # declares `transformers==5.0.0rc3` / `>=5.0.0`, which conflicts with the
 # `transformers<=4.57.6` cap in requirements.txt and breaks CI's clean

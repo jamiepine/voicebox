@@ -5,25 +5,14 @@ MLX backend implementation for TTS and STT using mlx-audio.
 from typing import Optional, List, Tuple
 import asyncio
 import logging
+import traceback
 import numpy as np
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
 
 logger = logging.getLogger(__name__)
 
-# MLX's Metal backend keeps a per-thread stream registry. Loading a model on
-# one worker thread (via asyncio.to_thread, which round-robins across the
-# default executor's pool) and then generating on a different worker thread
-# raises "There is no Stream(gpu, N) in current thread." All MLX calls in
-# this module must therefore run on the SAME OS thread for the process
-# lifetime — route them through this single-worker executor instead of
-# asyncio.to_thread's shared multi-worker pool.
-_mlx_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx-worker")
-
-
-def _run_on_mlx_thread(func, *args):
-    loop = asyncio.get_running_loop()
-    return loop.run_in_executor(_mlx_executor, func, *args)
+# All MLX calls run on one worker thread; see mlx_thread.py.
+from .mlx_thread import _mlx_executor, _run_on_mlx_thread  # noqa: E402,F401
 
 # PATCH: Import and apply offline patch BEFORE any huggingface_hub usage
 # This prevents mlx_audio from making network requests when models are cached
@@ -40,6 +29,7 @@ from .base import (  # noqa: E402
     empty_mlx_cache,
 )
 from ..utils.cache import get_cache_key, get_cached_voice_prompt, cache_voice_prompt  # noqa: E402
+from ..utils.transcript import TimedTranscript, normalize_segments, whisper_language  # noqa: E402
 
 
 class MLXTTSBackend:
@@ -120,6 +110,9 @@ class MLXTTSBackend:
 
     def _load_model_sync(self, model_size: str):
         """Synchronous model loading."""
+        from ..services.accelerator import apply_mlx_device
+
+        apply_mlx_device()
         model_path = self._get_model_path(model_size)
         model_name = f"qwen-tts-{model_size}"
         is_cached = self._is_model_cached(model_size)
@@ -239,7 +232,7 @@ class MLXTTSBackend:
             """Run synchronous generation in thread pool."""
             # Bind the model once so an inline unload_model() from another
             # thread mid-generation cannot turn a later self.model read into
-            # None (the fallback path below runs seconds into a request).
+            # None (generation runs for seconds).
             model = self.model
             try:
                 # MLX generate() returns a generator yielding GenerationResult objects
@@ -258,45 +251,33 @@ class MLXTTSBackend:
                 ref_audio = voice_prompt.get("ref_audio") or voice_prompt.get("ref_audio_path")
                 ref_text = voice_prompt.get("ref_text", "")
 
-                # Validate that the audio file exists
+                # A cloned voice must never fall back to the model's own voice:
+                # the result sounds like a stranger with no error to explain it
+                # (issue #1453). Fail the generation instead.
                 if ref_audio and not Path(ref_audio).exists():
-                    logger.warning("Audio file not found: %s", ref_audio)
-                    logger.warning("This may be due to a cached voice prompt referencing a deleted temp file.")
-                    logger.warning("Regenerating without voice prompt.")
-                    ref_audio = None
+                    raise FileNotFoundError(
+                        "Reference audio for this voice is missing. "
+                        "Retry the generation; if it still fails, check the voice's samples."
+                    )
 
                 # Inference runs with the process's default HF_HUB_OFFLINE
                 # state. Forcing offline here (previously used to avoid lazy
                 # mlx_audio lookups hanging when the network drops mid-inference,
                 # issue #462) regressed online users because libraries make
                 # legitimate metadata calls during generation.
-                try:
-                    if ref_audio:
-                        # Check if generate accepts ref_audio parameter
-                        import inspect
+                if ref_audio:
+                    import inspect
 
-                        sig = inspect.signature(model.generate)
-                        if "ref_audio" in sig.parameters:
-                            # Generate with voice cloning
-                            for result in model.generate(text, ref_audio=ref_audio, ref_text=ref_text, lang_code=lang):
-                                audio_chunks.append(np.array(result.audio))
-                                sample_rate = result.sample_rate
-                        else:
-                            # Fallback: generate without voice cloning
-                            for result in model.generate(text, lang_code=lang):
-                                audio_chunks.append(np.array(result.audio))
-                                sample_rate = result.sample_rate
-                    else:
-                        # No voice prompt, generate normally
-                        for result in model.generate(text, lang_code=lang):
-                            audio_chunks.append(np.array(result.audio))
-                            sample_rate = result.sample_rate
-                except Exception as e:
-                    # If voice cloning fails, try without it
-                    logger.warning("Voice cloning failed, generating without voice prompt: %s", e)
-                    for result in model.generate(text, lang_code=lang):
-                        audio_chunks.append(np.array(result.audio))
-                        sample_rate = result.sample_rate
+                    if "ref_audio" not in inspect.signature(model.generate).parameters:
+                        raise RuntimeError(
+                            "This MLX model can't clone voices: its generate() takes no reference audio."
+                        )
+                    results = model.generate(text, ref_audio=ref_audio, ref_text=ref_text, lang_code=lang)
+                else:
+                    results = model.generate(text, lang_code=lang)
+                for result in results:
+                    audio_chunks.append(np.array(result.audio))
+                    sample_rate = result.sample_rate
 
                 # Concatenate all chunks
                 if audio_chunks:
@@ -306,6 +287,13 @@ class MLXTTSBackend:
                     audio = np.array([], dtype=np.float32)
 
                 return audio, sample_rate
+            except BaseException as exc:
+                # The failed generator's frame still holds the model as `self`;
+                # clear the unwound frames so an unload that landed mid-call can
+                # free the weights at the caller's drain, not at the next one.
+                results = None
+                traceback.clear_frames(exc.__traceback__)
+                raise
             finally:
                 # Drop the local binding here, inside the frame a propagating
                 # traceback would keep alive, so the caller's drain can
@@ -381,6 +369,9 @@ class MLXSTTBackend:
 
     def _load_model_sync(self, model_size: str):
         """Synchronous model loading."""
+        from ..services.accelerator import apply_mlx_device
+
+        apply_mlx_device()
         progress_model_name = f"whisper-{model_size}"
         is_cached = self._is_model_cached(model_size)
 
@@ -431,9 +422,11 @@ class MLXSTTBackend:
             # The generate method accepts audio path directly
             model = self.model
             try:
-                decode_options = {}
+                # Feeding the previous window's text back in makes Whisper loop on the
+                # short, silence-padded final window of long audio.
+                decode_options = {"condition_on_previous_text": False}
                 if language:
-                    decode_options["language"] = language
+                    decode_options["language"] = whisper_language(language)
 
                 # Inference runs with the process's default HF_HUB_OFFLINE
                 # state — see the comment in MLXTTSBackend.generate for the
@@ -473,3 +466,101 @@ class MLXSTTBackend:
 
         async with self._op_lock:
             return await _run_on_mlx_thread(_reload_and_transcribe_sync)
+
+    async def transcribe_timed(
+        self,
+        audio_path: str,
+        language: Optional[str] = None,
+        model_size: Optional[str] = None,
+        word_timestamps: bool = False,
+    ) -> TimedTranscript:
+        """Transcribe with segment times, and word times when ``word_timestamps`` is set.
+
+        mlx_audio's Whisper always returns timed segments. Its word timing reads
+        ``model.alignment_heads``, but 0.4.1 only stores ``_alignment_heads``, so
+        word timestamps raise AttributeError on every checkpoint (turbo included).
+        We alias the attribute before asking for words, and fall back to segment
+        times if word alignment still fails.
+        """
+        resolved_size = model_size if model_size is not None else self.model_size
+
+        def _generate(model, words: bool):
+            # Feeding the previous window's text back in makes Whisper loop on the
+            # short, silence-padded final window of long audio.
+            decode_options = {"condition_on_previous_text": False}
+            if language:
+                decode_options["language"] = whisper_language(language)
+            if words:
+                decode_options["word_timestamps"] = True
+            return model.generate(str(audio_path), **decode_options)
+
+        def _transcribe_sync() -> TimedTranscript:
+            model = self.model
+            try:
+                want_words = word_timestamps and _ensure_alignment_heads(model)
+                try:
+                    result = _generate(model, want_words)
+                except AttributeError as exc:
+                    if not want_words:
+                        raise
+                    logger.warning("MLX Whisper word alignment failed (%s); returning segment times only", exc)
+                    result = _generate(model, False)
+                return _timed_from_mlx_result(result, language, _audio_duration(audio_path))
+            finally:
+                del model
+
+        def _reload_and_transcribe_sync():
+            if self.model is None or self.model_size != resolved_size:
+                self._load_model_sync(resolved_size)
+            try:
+                return _transcribe_sync()
+            finally:
+                if self.model is None:
+                    empty_mlx_cache()
+
+        async with self._op_lock:
+            return await _run_on_mlx_thread(_reload_and_transcribe_sync)
+
+
+def _ensure_alignment_heads(model) -> bool:
+    """Make ``model.alignment_heads`` readable for mlx_audio's word timing."""
+    if getattr(model, "alignment_heads", None) is not None:
+        return True
+    heads = getattr(model, "_alignment_heads", None)
+    if heads is None:
+        return False
+    try:
+        model.alignment_heads = heads
+    except AttributeError:
+        return False
+    return True
+
+
+def _audio_duration(audio_path: str) -> Optional[float]:
+    try:
+        import soundfile as sf
+
+        return float(sf.info(str(audio_path)).duration)
+    except Exception:
+        return None
+
+
+def _timed_from_mlx_result(result, language: Optional[str], duration: Optional[float]) -> TimedTranscript:
+    if isinstance(result, str):
+        text, segments, detected = result, [], None
+    elif isinstance(result, dict):
+        text, segments, detected = result.get("text", ""), result.get("segments") or [], result.get("language")
+    else:
+        text = getattr(result, "text", "") or ""
+        segments = getattr(result, "segments", None) or []
+        detected = getattr(result, "language", None)
+    text = str(text).strip()
+    raw_segments = [dict(seg) for seg in segments if isinstance(seg, dict)]
+    if not raw_segments and text:
+        raw_segments = [{"start": 0.0, "end": duration or 0.0, "text": text}]
+    return TimedTranscript(
+        text=text,
+        segments=normalize_segments(raw_segments, duration),
+        language=language or detected,
+        duration=round(duration, 3) if duration is not None else None,
+    )

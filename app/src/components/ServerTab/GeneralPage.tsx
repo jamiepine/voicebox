@@ -11,9 +11,12 @@ import { Progress } from '@/components/ui/progress';
 import { Toggle } from '@/components/ui/toggle';
 import { useToast } from '@/components/ui/use-toast';
 import { useAutoUpdater } from '@/hooks/useAutoUpdater';
+import { useNavLabels } from '@/lib/hooks/useNavLabels';
 import { useServerHealth } from '@/lib/hooks/useServer';
 import { usePlatform } from '@/platform/PlatformContext';
 import { useServerStore } from '@/stores/serverStore';
+import { useSetupStore } from '@/stores/setupStore';
+import { useUIStore } from '@/stores/uiStore';
 import { CloudSection } from './CloudSection';
 import { LanguageSelect } from './LanguageSelect';
 import { SettingRow, SettingSection } from './SettingRow';
@@ -36,6 +39,9 @@ export function GeneralPage() {
   const setKeepServerRunningOnClose = useServerStore((state) => state.setKeepServerRunningOnClose);
   const mode = useServerStore((state) => state.mode);
   const setMode = useServerStore((state) => state.setMode);
+  const openSetup = useSetupStore((state) => state.openSetup);
+  const showNavLabels = useNavLabels();
+  const setShowNavLabels = useUIStore((state) => state.setShowNavLabels);
   const { toast } = useToast();
   const { data: health, isLoading, error: healthError } = useServerHealth();
 
@@ -205,6 +211,29 @@ export function GeneralPage() {
           title={t('settings.theme.label')}
           description={t('settings.theme.description')}
           action={<ThemeSelect />}
+        />
+
+        <SettingRow
+          title={t('settings.general.showLabels.title')}
+          description={t('settings.general.showLabels.description')}
+          htmlFor="showNavLabels"
+          action={
+            <Toggle
+              id="showNavLabels"
+              checked={showNavLabels}
+              onCheckedChange={(checked: boolean) => setShowNavLabels(checked)}
+            />
+          }
+        />
+
+        <SettingRow
+          title={t('settings.general.runSetup.title')}
+          description={t('settings.general.runSetup.description')}
+          action={
+            <Button variant="outline" size="sm" onClick={openSetup}>
+              {t('settings.general.runSetup.action')}
+            </Button>
+          }
         />
       </SettingSection>
 

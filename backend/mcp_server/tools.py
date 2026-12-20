@@ -21,6 +21,8 @@ from .. import models
 from ..database import get_db
 from ..services import captures as captures_service
 from ..services import profiles as profiles_service
+from ..utils.speakable import to_speakable
+from ..utils.transcript import render as render_transcript
 from . import events as mcp_events
 from .context import current_client_id, request_is_loopback
 from .resolve import resolve_profile
@@ -31,6 +33,7 @@ logger = logging.getLogger(__name__)
 # Absolute-path transcribes are bounded to keep a bad client from
 # asking us to ingest a 20 GB file.
 MAX_TRANSCRIBE_BYTES = 200 * 1024 * 1024  # 200 MB
+MCP_TRANSCRIBE_FORMATS = ("text", "json", "srt", "vtt")
 
 
 def register_tools(mcp: FastMCP) -> None:
@@ -41,7 +44,9 @@ def register_tools(mcp: FastMCP) -> None:
         description=(
             "Speak text in a Voicebox voice profile. Returns a generation id "
             "the caller can poll at /generate/{id}/status. Audio plays on the "
-            "user's speakers and is saved to the Captures / History tab."
+            "user's speakers and is saved to the Captures / History tab. "
+            "Markdown (headings, emphasis, links, lists, code fences) is "
+            "converted to plain speech first."
         ),
     )
     async def voicebox_speak(
@@ -71,6 +76,10 @@ def register_tools(mcp: FastMCP) -> None:
         "0.6B") is faster and avoids reloading a heavier model between calls.
         """
         from ..database.models import MCPClientBinding
+
+        speakable = to_speakable(text)
+        if not speakable:
+            raise ValueError("Nothing left to speak after removing markdown formatting.")
 
         db = next(get_db())
         try:
@@ -103,7 +112,7 @@ def register_tools(mcp: FastMCP) -> None:
             return await _speak(
                 profile_id=vp.id,
                 profile_name=vp.name,
-                text=text,
+                text=speakable,
                 engine=resolved_engine,
                 language=language or vp.language,
                 personality=use_persona,
@@ -116,9 +125,12 @@ def register_tools(mcp: FastMCP) -> None:
     @mcp.tool(
         name="voicebox_transcribe",
         description=(
-            "Transcribe an audio clip to text using Voicebox's local Whisper. "
+            "Transcribe an audio clip to text using Voicebox's local Whisper, or Parakeet "
+            "when `model` is `parakeet-v3` (25 European languages). "
             "Pass exactly one of `audio_base64` (bytes as base64) or "
-            "`audio_path` (absolute local file path — loopback callers only)."
+            "`audio_path` (absolute local file path — loopback callers only). "
+            "`format` is `text` (default), `json` (adds timed `segments`), "
+            "`srt` or `vtt` (adds the subtitle file as `subtitles`)."
         ),
     )
     async def voicebox_transcribe(
@@ -126,10 +138,15 @@ def register_tools(mcp: FastMCP) -> None:
         audio_path: str | None = None,
         language: str | None = None,
         model: str | None = None,
+        format: Literal["text", "json", "srt", "vtt"] = "text",  # noqa: A002
     ) -> dict[str, Any]:
         if bool(audio_base64) == bool(audio_path):
             raise ValueError(
                 "Pass exactly one of `audio_base64` or `audio_path`."
+            )
+        if format not in MCP_TRANSCRIBE_FORMATS:
+            raise ValueError(
+                f"Invalid format '{format}'. Must be one of: {', '.join(MCP_TRANSCRIBE_FORMATS)}."
             )
 
         # Absolute-path mode: validate and transcribe in place. Restricted
@@ -150,7 +167,7 @@ def register_tools(mcp: FastMCP) -> None:
                 raise ValueError(
                     f"File exceeds {MAX_TRANSCRIBE_BYTES // (1024 * 1024)} MB limit."
                 )
-            return await _transcribe_file(path, language, model)
+            return await _transcribe_file(path, language, model, format)
 
         # Base64 mode: decode into a temp file, transcribe, clean up.
         try:
@@ -167,7 +184,7 @@ def register_tools(mcp: FastMCP) -> None:
             tmp.write(raw)
             tmp_path = Path(tmp.name)
         try:
-            return await _transcribe_file(tmp_path, language, model)
+            return await _transcribe_file(tmp_path, language, model, format)
         finally:
             tmp_path.unlink(missing_ok=True)
 
@@ -296,37 +313,54 @@ def _speak_response(
 
 
 async def _transcribe_file(
-    path: Path, language: str | None, model: str | None
+    path: Path, language: str | None, model: str | None, fmt: str = "text"
 ) -> dict[str, Any]:
-    from ..backends import WHISPER_HF_REPOS, load_stt_model
+    from ..backends import STT_MODEL_SIZES, load_stt_model, stt_language_error, stt_model_loaded
     from ..services import transcribe as transcribe_service
     from ..utils.audio import load_audio
 
     whisper = transcribe_service.get_whisper_model()
     model_size = model or whisper.model_size
-    valid = list(WHISPER_HF_REPOS.keys())
-    if model_size not in valid:
+    if model_size not in STT_MODEL_SIZES:
         raise ValueError(
-            f"Invalid STT model '{model_size}'. Must be one of: {', '.join(valid)}"
+            f"Invalid STT model '{model_size}'. Must be one of: {', '.join(STT_MODEL_SIZES)}"
         )
+    language_problem = stt_language_error(model_size, language)
+    if language_problem:
+        raise ValueError(language_problem)
 
     # load_audio is sync; keep the event loop responsive.
     audio, sr = await asyncio.to_thread(load_audio, str(path))
     duration = len(audio) / sr
 
-    if (
-        not whisper.is_loaded() or whisper.model_size != model_size
-    ) and not whisper._is_model_cached(model_size):
+    if not stt_model_loaded(whisper, model_size) and not whisper._is_model_cached(model_size):
         raise ValueError(
-            f"Whisper model '{model_size}' is not yet downloaded. Open "
+            f"Transcription model '{model_size}' is not yet downloaded. Open "
             "Voicebox → Settings → Models to download it first."
         )
 
     await load_stt_model(whisper, model_size)
-    text = await whisper.transcribe(str(path), language, model_size)
-    return {
-        "text": text,
+    if fmt == "text":
+        text = await whisper.transcribe(str(path), language, model_size)
+        return {
+            "text": text,
+            "duration": duration,
+            "language": language,
+            "model": model_size,
+        }
+
+    transcript = await whisper.transcribe_timed(str(path), language, model_size)
+    transcript.duration = round(duration, 3)
+    result: dict[str, Any] = {
+        "text": transcript.text,
         "duration": duration,
-        "language": language,
+        "language": transcript.language or language,
         "model": model_size,
     }
+    if fmt == "json":
+        result["segments"] = [
+            seg.model_dump(exclude_none=True) for seg in transcript.segments
+        ]
+    else:
+        result["subtitles"] = render_transcript(transcript, fmt)
+    return result

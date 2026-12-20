@@ -1,10 +1,15 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CapturePill } from '@/components/CapturePill/CapturePill';
 import { apiClient } from '@/lib/api/client';
 import type { FocusSnapshot } from '@/lib/api/types';
 import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSession';
+import { cn } from '@/lib/utils/cn';
+import { deliverDictation } from '@/lib/utils/dictateDelivery';
+
+const IS_LINUX = typeof navigator !== 'undefined' && navigator.userAgent.includes('Linux');
 
 /**
  * Floating dictate surface shown in a separate transparent Tauri window.
@@ -22,6 +27,7 @@ import { useCaptureRecordingSession } from '@/lib/hooks/useCaptureRecordingSessi
  *      ``dictate:hide`` so Rust tucks the window away.
  */
 export function DictateWindow() {
+  const { t } = useTranslation();
   // Force the host document chrome to be transparent so the Tauri window
   // takes on the pill's own shape.
   useEffect(() => {
@@ -39,7 +45,11 @@ export function DictateWindow() {
   // Rust on the ``dictate:start`` payload. Held in a ref so it survives
   // the 1–2 s transcribe + refine window — the paste only fires once the
   // final text comes back.
-  const focusRef = useRef<FocusSnapshot | null>(null);
+  const focusRef = useRef<FocusSnapshot | null | undefined>(null);
+
+  // True when the last transcript had no paste target and was copied to the
+  // clipboard instead; relabels the "Done" pill so the user knows to paste.
+  const [copiedNotice, setCopiedNotice] = useState(false);
 
   const session = useCaptureRecordingSession({
     onFinalText: async (text, _capture, allowAutoPaste) => {
@@ -47,21 +57,23 @@ export function DictateWindow() {
       // Consume-once: a second chord before this fires would overwrite
       // focusRef, but nulling it here guards against the late-arriving
       // refine-result firing a paste after the user has moved on.
-      focusRef.current = null;
-      if (!allowAutoPaste) return;
-      if (!focus || !text.trim()) return;
-      try {
-        await invoke('paste_final_text', { text, focus });
-      } catch (err) {
-        // Surface accessibility failures to the main window so it can prompt
-        // the user to grant permission. Other errors stay swallowed —
-        // the transcription still landed in the captures list.
-        const msg = err instanceof Error ? err.message : String(err);
-        if (/accessibility/i.test(msg)) {
+      // ``undefined`` marks the snapshot as consumed, distinct from ``null``
+      // (the chord genuinely had no paste target), so an overlapping capture
+      // that finds it consumed skips delivery instead of overwriting the
+      // clipboard.
+      focusRef.current = undefined;
+      if (focus === undefined || !allowAutoPaste) return;
+      const result = await deliverDictation(text, focus, {
+        invoke,
+        writeClipboard: (value) => navigator.clipboard.writeText(value),
+        onAccessibilityMissing: () => {
+          // Surface accessibility failures to the main window so it can prompt
+          // the user to grant permission. Other errors stay swallowed —
+          // the transcription still landed in the captures list.
           emit('system:accessibility-missing').catch(() => {});
-        }
-        console.warn('[dictate] paste_final_text failed:', err);
-      }
+        },
+      });
+      setCopiedNotice(result === 'copied');
     },
   });
 
@@ -76,6 +88,7 @@ export function DictateWindow() {
     unlistens.push(
       listen<{ focus: FocusSnapshot | null }>('dictate:start', (event) => {
         focusRef.current = event.payload?.focus ?? null;
+        setCopiedNotice(false);
         sessionRef.current.startRecording();
       }),
     );
@@ -281,12 +294,18 @@ export function DictateWindow() {
 
   return (
     <div
-      className="h-screen w-screen flex items-center justify-center px-3"
+      className={cn(
+        'h-screen w-screen flex items-center justify-center px-3',
+        IS_LINUX && 'dictate-full-repaint',
+      )}
       style={{ background: 'transparent' }}
     >
       {effectiveState !== 'hidden' ? (
         <CapturePill
           state={effectiveState}
+          labelOverride={
+            copiedNotice && effectiveState === 'completed' ? t('captures.pill.copied') : undefined
+          }
           elapsedMs={effectiveElapsed}
           errorMessage={session.errorMessage}
           onDismiss={session.dismissError}

@@ -7,6 +7,10 @@ Takes the PyInstaller --onedir output directory and splits it into
   2. cuda-libs-{platform}-{version}.tar.gz   — NVIDIA runtime libraries only
   3. cuda-libs.json                          — version manifest for the CUDA libs
 
+An archive larger than RELEASE_PART_BYTES (1900 MiB) is replaced by
+<archive>.part001, .part002, ... because GitHub rejects release assets of
+2 GiB or more. Its .sha256 still covers the whole archive.
+
 Usage:
     python scripts/package_cuda.py backend/dist/voicebox-server-cuda/
     python scripts/package_cuda.py backend/dist/voicebox-server-cuda/ --output release-assets/
@@ -43,6 +47,12 @@ NVIDIA_DLL_PREFIXES = (
     "caffe2_nvrtc",
 )
 
+# NVIDIA libraries that ship in the server core rather than the libs archive.
+# libnvrtc-builtins was missing from cuda-libs cu128-v1 on Linux (#1377); in the
+# core, which every app update downloads, it reaches installs that already
+# have those libs without bumping CUDA_LIBS_VERSION and a 2.8 GB redownload.
+NVIDIA_LIB_PREFIXES_IN_CORE = ("libnvrtc-builtins",)
+
 # Files to keep in the server core even if they match NVIDIA prefixes.
 # These are small Python modules or stubs, not the large runtime DLLs.
 NVIDIA_KEEP_IN_CORE = {
@@ -62,6 +72,8 @@ def is_nvidia_file(rel_path: str) -> bool:
 
     # Never split out Python source files or small stubs
     if rel_lower in NVIDIA_KEEP_IN_CORE:
+        return False
+    if rel_lower.rsplit("/", 1)[-1].startswith(NVIDIA_LIB_PREFIXES_IN_CORE):
         return False
 
     # Files under nvidia/ subdirectory tree (older torch layout)
@@ -101,6 +113,42 @@ def sha256_file(path: Path) -> str:
                 break
             h.update(chunk)
     return h.hexdigest()
+
+
+# GitHub rejects release assets of 2 GiB or more. Archives above this size are
+# published as numbered parts that the app joins back together before
+# checking the whole archive's .sha256 (backend/utils/release_assets.py).
+RELEASE_PART_BYTES = 1900 * 1024**2
+
+
+def split_for_release(archive: Path, part_bytes: int = RELEASE_PART_BYTES) -> list[Path]:
+    """Split ``archive`` into ``<name>.part001``, ``.part002``, ... when it is too
+    large for a GitHub release asset, removing the whole file. Returns the
+    files to upload in place of ``archive``."""
+    if archive.stat().st_size <= part_bytes:
+        return [archive]
+    parts = []
+    with open(archive, "rb") as src:
+        while True:
+            data = src.read(part_bytes)
+            if not data:
+                break
+            part = archive.with_name(f"{archive.name}.part{len(parts) + 1:03d}")
+            part.write_bytes(data)
+            parts.append(part)
+    archive.unlink()
+    print(f"  Split {archive.name} into {len(parts)} parts for upload")
+    return parts
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+# GPL-3.0 text, notices and source offer ship inside every backend archive.
+LEGAL_FILES = [
+    ("legal/GPL-3.0.txt", "legal/GPL-3.0.txt"),
+    ("legal/SOURCE_OFFER.md", "legal/SOURCE_OFFER.md"),
+    ("THIRD_PARTY_NOTICES.md", "legal/THIRD_PARTY_NOTICES.md"),
+]
 
 
 def package(
@@ -154,6 +202,8 @@ def package(
     with tarfile.open(server_archive, "w:gz") as tar:
         for rel_str, full_path in core_files:
             tar.add(full_path, arcname=rel_str)
+        for src, arc in LEGAL_FILES:
+            tar.add(REPO_ROOT / src, arcname=arc)
     server_sha = sha256_file(server_archive)
     (output_dir / f"{server_name}.sha256").write_text(
         f"{server_sha}  {server_name}\n"
@@ -199,6 +249,9 @@ def package(
     print(
         f"CUDA libs:    {cuda_libs_archive.stat().st_size / (1024**2):.1f} MB (cached until CUDA toolkit bump)"
     )
+
+    split_for_release(server_archive)
+    split_for_release(cuda_libs_archive)
 
 
 def main():

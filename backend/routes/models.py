@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..backends.stt_router import STTModelBusyError
 from ..utils.platform_detect import get_backend_type
 from ..services.task_queue import create_background_task
 from ..utils.progress import get_progress_manager
@@ -134,6 +135,8 @@ async def unload_model(request: models.ModelLoadRequest | None = None):
         config = _resolve_model_config(requested_name)
         try:
             was_loaded = unload_model_by_config(config)
+        except STTModelBusyError as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e)) from e
         if not was_loaded:
@@ -161,6 +164,8 @@ async def unload_model_by_name(model_name: str):
         if not was_loaded:
             return {"message": f"Model {model_name} is not loaded"}
         return {"message": f"Model {model_name} unloaded successfully"}
+    except STTModelBusyError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
 
@@ -316,7 +321,12 @@ async def get_model_status():
     except ImportError:
         use_scan_cache = False
 
-    from ..backends import check_model_loaded, engine_unavailable_reason, get_all_model_configs
+    from ..backends import (
+        check_model_loaded,
+        engine_unavailable_reason,
+        get_all_model_configs,
+        licence_allows_commercial_use,
+    )
     from ..backends.base import ANY_WEIGHT_EXTENSIONS, is_model_cached
     from ..utils.download_state import repo_cache_dir
 
@@ -327,6 +337,8 @@ async def get_model_status():
             "display_name": cfg.display_name,
             "hf_repo_id": cfg.hf_repo_id,
             "aux_hf_repo_ids": cfg.aux_hf_repo_ids,
+            "licence": cfg.licence or None,
+            "commercial_use": licence_allows_commercial_use(cfg.licence),
             "model_size": cfg.model_size,
             "engine": cfg.engine,
             "unavailable_reason": engine_unavailable_reason(cfg.engine),
@@ -394,6 +406,8 @@ async def get_model_status():
                     model_name=config["model_name"],
                     display_name=config["display_name"],
                     hf_repo_id=config["hf_repo_id"],
+                    licence=config["licence"],
+                    commercial_use=config["commercial_use"],
                     downloaded=downloaded,
                     downloading=is_downloading,
                     size_mb=size_mb,
@@ -416,6 +430,8 @@ async def get_model_status():
                     model_name=config["model_name"],
                     display_name=config["display_name"],
                     hf_repo_id=config["hf_repo_id"],
+                    licence=config["licence"],
+                    commercial_use=config["commercial_use"],
                     downloaded=False,
                     downloading=is_downloading,
                     size_mb=None,
@@ -519,5 +535,7 @@ async def delete_model(model_name: str):
 
     except HTTPException:
         raise
+    except STTModelBusyError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to delete model: {str(e)}")

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS } from '@/lib/utils/referenceAudio';
 import { usePlatform } from '@/platform/PlatformContext';
 
 interface UseSystemAudioCaptureOptions {
@@ -11,7 +12,7 @@ interface UseSystemAudioCaptureOptions {
  * Uses ScreenCaptureKit on macOS and WASAPI loopback on Windows.
  */
 export function useSystemAudioCapture({
-  maxDurationSeconds = 29,
+  maxDurationSeconds = REFERENCE_AUDIO_RECORDING_LIMIT_SECONDS,
   onRecordingComplete,
 }: UseSystemAudioCaptureOptions = {}) {
   const platform = usePlatform();

@@ -39,11 +39,15 @@ class VoiceProfile(Base):
     preset_voice_id = Column(String, nullable=True)  # e.g. "am_adam" — only for preset
     design_prompt = Column(Text, nullable=True)      # text description — only for designed
     default_engine = Column(String, nullable=True)   # auto-selected engine, locked for preset
+    default_model_size = Column(String, nullable=True)  # e.g. "0.6B", "1.7B", "1B", "3B"
     # Free-form character prompt used by the compose button and the
     # personality-rewrite path on /generate. Describes *what* this voice
     # says and how, orthogonal to how it sounds (handled by the preset /
     # cloning metadata above).
     personality = Column(Text, nullable=True)
+    # Set on a voice cloned by a dub project; such profiles stay out of the
+    # Voices list until the user saves them as a voice.
+    dub_project_id = Column(String, nullable=True, index=True)
 
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
@@ -83,6 +87,11 @@ class Generation(Base):
     # profile's personality LLM before TTS. Future sources (bulk import,
     # agent replies, etc.) can extend this.
     source = Column(String, nullable=False, default="manual")
+    # Seconds the last successful run took, from leaving the queue to saved
+    # audio (includes loading the model when it had to be loaded).
+    generation_seconds = Column(Float, nullable=True)
+    # Sample rate of the engine's output for the last successful run, in Hz.
+    sample_rate = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
 
 
@@ -240,6 +249,8 @@ class GenerationSettings(Base):
     crossfade_ms = Column(Integer, nullable=False, default=50)
     normalize_audio = Column(Boolean, nullable=False, default=True)
     autoplay_on_generate = Column(Boolean, nullable=False, default=True)
+    # auto | cpu | cuda | xpu | directml | mps | mlx; read by services/accelerator.
+    device_preference = Column(String, nullable=False, default="auto")
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
@@ -289,6 +300,26 @@ class MCPClientBinding(Base):
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
+class SetupState(Base):
+    """Singleton row recording whether first-run setup has been finished or skipped.
+
+    ``completed_at`` stays null until the user finishes or skips the setup
+    wizard. Installs that already hold profiles, generations or captures when
+    this row is first created are treated as returning users and marked
+    ``existing_install`` so they never see the wizard.
+    """
+
+    __tablename__ = "setup_state"
+
+    id = Column(Integer, primary_key=True, default=1)
+    completed_at = Column(DateTime, nullable=True)
+    outcome = Column(String, nullable=True)  # finished | skipped | existing_install
+    starter_tier = Column(String, nullable=True)
+    starter_profile_id = Column(String, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+
 class Capture(Base):
     """A single voice input capture (dictation, recording, or uploaded file).
 
@@ -305,6 +336,7 @@ class Capture(Base):
     language = Column(String, nullable=True)
     duration_ms = Column(Integer, nullable=True)
     transcript_raw = Column(Text, nullable=False, default="")
+    transcript_segments = Column(Text, nullable=True)  # JSON list of timed segments
     transcript_refined = Column(Text, nullable=True)
     stt_model = Column(String, nullable=True)
     llm_model = Column(String, nullable=True)

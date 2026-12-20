@@ -5,7 +5,7 @@ description: "Download and install Voicebox on macOS, Windows, or Linux"
 
 ## Download
 
-Voicebox is available for macOS and Windows, with Linux builds coming soon.
+Voicebox is available for macOS, Windows and Linux (x86_64).
 
 <Cards>
   <Card title="macOS" icon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2c-1.5 0-2.8.4-3.9 1.1A5.5 5.5 0 0 0 4 2.5C2.5 2.5 1 4 1 6c0 3.5 2.5 6 5 7.5C5 16 4 18 4 20c0 1.5.5 2.5 1.5 3C6.5 23.5 8 24 9.5 24c2 0 3.5-.5 5-2 1.5 1.5 3 2 5 2 1.5 0 3-.5 4-1 1-.5 1.5-1.5 1.5-3 0-2-1-4-2-6.5 2.5-1.5 5-4 5-7.5 0-2-1.5-3.5-3-3.5-.9 0-2.1.4-3.1 1.1A6.5 6.5 0 0 0 12 2Z"/></svg>}>
@@ -13,6 +13,9 @@ Voicebox is available for macOS and Windows, with Linux builds coming soon.
   </Card>
   <Card title="Windows" icon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>}>
     Download MSI installer or Setup executable
+  </Card>
+  <Card title="Linux" icon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>}>
+    Download the AppImage or the deb package
   </Card>
 </Cards>
 
@@ -60,9 +63,29 @@ Voicebox is available for macOS and Windows, with Linux builds coming soon.
 
 ### Linux
 
-<Callout type="info">
-  Linux builds are coming soon. Currently blocked by GitHub runner disk space limitations.
-</Callout>
+Download `Voicebox_<version>_amd64.AppImage` or `Voicebox_<version>_amd64.deb` from the [latest release](https://github.com/jamiepine/voicebox/releases/latest). Both are built for x86_64 and bundle the CPU server. Install the CUDA or ROCm backend from **Settings → GPU** (see [GPU Acceleration](/overview/gpu-acceleration)).
+
+<Tabs items={["AppImage", "Debian / Ubuntu"]}>
+  <Tab value="AppImage">
+    Runs on any distribution with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora, Arch).
+
+    ```bash
+    chmod +x Voicebox_*_amd64.AppImage
+    ./Voicebox_*_amd64.AppImage
+    ```
+
+    The AppImage updates itself from inside the app. If it fails to mount because FUSE is not available (common in containers), run it with `APPIMAGE_EXTRACT_AND_RUN=1`.
+  </Tab>
+  <Tab value="Debian / Ubuntu">
+    ```bash
+    sudo apt install ./Voicebox_*_amd64.deb
+    ```
+
+    Then start **Voicebox** from your application menu, or run `voicebox`. The app updates a deb install too: it downloads the next `.deb` and installs it with `dpkg`, asking for your password through `pkexec`.
+  </Tab>
+</Tabs>
+
+To build from source instead, see [voicebox.sh/linux-install](https://voicebox.sh/linux-install).
 
 ## First Launch
 
@@ -72,7 +95,7 @@ When you launch Voicebox for the first time:
 2. **Data Directory** — Voice profiles and generated audio are stored in:
    - macOS: `~/Library/Application Support/sh.voicebox.app/`
    - Windows: `%APPDATA%/sh.voicebox.app/`
-   - Linux: `~/.config/sh.voicebox.app/`
+   - Linux: `~/.local/share/sh.voicebox.app/`
 
 3. **Backend Server** — The bundled Python server starts automatically
 

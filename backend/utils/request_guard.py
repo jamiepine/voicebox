@@ -76,6 +76,20 @@ def _arrived_on_loopback(scope: Scope) -> bool:
     return address.is_loopback
 
 
+def _rejection_body(path: str, reason: str) -> dict:
+    """OpenAI's error envelope under ``/v1`` (SDK clients parse it), FastAPI's shape elsewhere."""
+    if path == "/v1" or path.startswith("/v1/"):
+        return {
+            "error": {
+                "message": f"{reason}. Allow it with VOICEBOX_ALLOWED_HOSTS or VOICEBOX_CORS_ORIGINS.",
+                "type": "invalid_request_error",
+                "param": None,
+                "code": "forbidden_host" if reason.startswith("Host") else "forbidden_origin",
+            }
+        }
+    return {"detail": reason}
+
+
 class RequestGuardMiddleware:
     """Pure ASGI middleware, so streaming and SSE responses pass through untouched."""
 
@@ -124,7 +138,7 @@ class RequestGuardMiddleware:
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1008})
                 return
-            body = json.dumps({"detail": reason}).encode()
+            body = json.dumps(_rejection_body(scope.get("path", ""), reason)).encode()
             await send(
                 {
                     "type": "http.response.start",

@@ -21,11 +21,11 @@ This page is for the cases where it doesn't:
 | **macOS Apple Silicon**     | MLX (Metal)               | 4-5x faster than PyTorch via Apple Neural Engine     |
 | **macOS Intel**             | PyTorch CPU               | No GPU acceleration available; PyTorch ≥ 2.2 only    |
 | **Windows + NVIDIA**        | PyTorch CUDA (cu128)      | Auto-downloads the CUDA backend binary on first use  |
-| **Windows + Intel Arc**     | PyTorch XPU (IPEX)        | New in 0.4 — works with Arc A-series and B-series    |
-| **Windows generic GPU**     | DirectML                  | Universal Windows GPU support; slower than CUDA      |
-| **Linux + NVIDIA**          | PyTorch CUDA (cu128)      | Use a local/remote Python backend with CUDA PyTorch  |
-| **Linux + AMD**             | PyTorch ROCm              | Auto-configures `HSA_OVERRIDE_GFX_VERSION`           |
-| **Linux + Intel Arc**       | PyTorch XPU (IPEX)        |                                                      |
+| **Windows + Intel Arc**     | PyTorch XPU               | From source only; not in the installers (see below)  |
+| **Windows generic GPU**     | DirectML                  | From source only; not in the installers (see below)  |
+| **Linux + NVIDIA**          | PyTorch CUDA (cu128)      | Download the CUDA backend from Settings → GPU        |
+| **Linux + AMD**             | PyTorch ROCm              | Download the ROCm backend from Settings → GPU        |
+| **Linux + Intel Arc**       | PyTorch XPU               | From source only; not in the installers (see below)  |
 | **Any (no GPU)**            | PyTorch CPU               | Works everywhere; expect 5-50x slower than GPU       |
 
 The detected backend is shown in Settings → GPU. Logs at startup also print the chosen backend and the device name.
@@ -87,11 +87,11 @@ If you're on an RTX 5070 / 5080 / 5090 and you see "no kernel image is available
 
 ## Intel Arc (XPU)
 
-New in 0.4. Works with both Arc A-series (Alchemist: A380, A580, A750, A770) and B-series (Battlemage).
+Arc A-series (Alchemist: A380, A580, A750, A770) and B-series (Battlemage) work only when you [run Voicebox from source](/docs/developer/setup) with an XPU build of PyTorch. The downloadable installers ship CPU, CUDA and (on Linux) ROCm builds only, so an installed Voicebox runs on the CPU on an Arc machine.
 
 ### Setup
 
-Voicebox auto-detects Arc GPUs and routes through Intel's PyTorch XPU backend (powered by IPEX — Intel Extension for PyTorch). No extra installation step beyond the standard Voicebox install.
+From a source checkout, install PyTorch from Intel's XPU index (`pip install torch torchaudio --index-url https://download.pytorch.org/whl/xpu`) in the backend's virtual environment. PyTorch 2.5 and newer includes XPU support natively; Intel Extension for PyTorch is only needed on older builds. Voicebox then detects the GPU and routes engines through it.
 
 Verify it's working:
 - Settings → GPU should show **XPU** followed by your Arc model name (e.g. `XPU (Intel Arc A770)`)
@@ -103,13 +103,13 @@ All PyTorch-based engines work on XPU. Performance is generally between CPU and 
 
 ## DirectML
 
-The fallback for Windows users with non-NVIDIA, non-Intel-Arc GPUs (older AMD discrete, integrated GPUs, etc.). Slower than CUDA and XPU but provides some acceleration over CPU.
+A fallback for Windows machines with non-NVIDIA GPUs (older AMD discrete, integrated GPUs, etc.), available only when you [run Voicebox from source](/docs/developer/setup) and install the `torch-directml` package into the backend's virtual environment. The downloadable installers don't include it, so an installed Voicebox on such a machine runs on the CPU.
 
-Auto-selected when no other GPU backend is available.
+Once installed, it is auto-selected when no other GPU backend is available. Slower than CUDA and XPU but provides some acceleration over CPU.
 
 ## AMD ROCm (Linux)
 
-ROCm provides PyTorch GPU acceleration on AMD discrete GPUs. Voicebox auto-configures `HSA_OVERRIDE_GFX_VERSION` for common cards that need the override.
+ROCm provides PyTorch GPU acceleration on AMD discrete GPUs. The Linux desktop app ships a CPU server. On a host with the AMD ROCm driver (`/dev/kfd`), **Settings → GPU** offers a download of the native Linux ROCm backend. Voicebox auto-configures `HSA_OVERRIDE_GFX_VERSION` for common cards that need the override.
 
 ### Verifying
 
@@ -131,6 +131,10 @@ Common values:
 - `11.0.0` — RX 7000 series (RDNA 3)
 - `9.0.0` — Older Vega cards
 
+### RX 5000 series (RDNA 1) is not supported
+
+The ROCm backend has no kernels for RDNA 1 GPUs (`gfx1010`–`gfx1012`: RX 5500, 5600 and 5700), and no override makes them work: `10.3.0` presents the card as RDNA 2, whose instructions it can't run, and the GPU crashes the server with `HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION`. On these cards Voicebox skips the override, its GPU self-test reports the card as unsupported, and it runs on CPU. If the machine also has a supported AMD GPU, set `ROCR_VISIBLE_DEVICES` to that GPU's index before launching Voicebox; unlike `HIP_VISIBLE_DEVICES`, it also hides the RX 5000 card from `rocminfo`, so Voicebox picks the override for the remaining GPU.
+
 ## GPU Compatibility Warnings
 
 Voicebox 0.4 added a runtime check that compares your GPU's compute capability against the architectures the bundled PyTorch was compiled for. If they don't match, you'll see:
@@ -151,6 +155,16 @@ The most common trigger is a brand-new GPU architecture that pre-built PyTorch w
    ```
    Then point Voicebox at that environment via [Remote Mode](/overview/remote-mode) until stable PyTorch catches up.
 4. **Fall back to CPU** temporarily — set `VOICEBOX_FORCE_CPU=1` before launching
+
+## GPU Self-Test
+
+At startup Voicebox runs a short self-test on every GPU it detects: a capability check (compute capability against the build's supported architectures, bf16 support, free VRAM) and a tiny matrix multiply with a 30-second timeout. If the test fails, Voicebox loads engines on CPU instead of crashing, and Settings → GPU shows the reason and a suggested fix. The full result is available from `GET /system/accelerator` and in the `accelerator` field of `/health`; `POST /system/accelerator/self-test` runs it again.
+
+To pick the device yourself:
+
+- `VOICEBOX_FORCE_CPU=1` forces CPU and overrides everything else.
+- `VOICEBOX_DEVICE` accepts `auto`, `cpu`, `cuda` (also used by ROCm), `xpu`, `directml`, `mps` or `mlx`.
+- The `device_preference` field of `PUT /settings/generation` stores the same choice. The environment variables win over it, and models that are already loaded keep their device until they reload.
 
 ## CPU-Only Fallback
 
@@ -187,7 +201,7 @@ Three places to check that the right backend is being used:
 <AccordionGroup>
   <Accordion title="Settings shows CPU instead of my GPU">
     - On NVIDIA: install the CUDA backend (Settings → GPU)
-    - On Intel Arc: confirm IPEX detection in startup logs; restart the app after a driver update
+    - On Intel Arc: the installers have no XPU support, so run from source with an XPU build of PyTorch and check the startup logs for `GPU: XPU (...)`; restart after a driver update
     - On AMD Linux: check `HSA_OVERRIDE_GFX_VERSION` is set
   </Accordion>
 

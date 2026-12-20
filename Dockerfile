@@ -16,7 +16,8 @@ FROM oven/bun:1 AS frontend
 WORKDIR /build
 
 # Copy workspace config and frontend source
-COPY package.json bun.lock CHANGELOG.md ./
+COPY package.json bun.lock CHANGELOG.md THIRD_PARTY_NOTICES.md ./
+COPY legal/ ./legal/
 COPY app/ ./app/
 COPY web/ ./web/
 
@@ -105,6 +106,10 @@ COPY --from=backend-builder /install /usr/local
 
 # Copy backend application code
 COPY --chown=voicebox:voicebox backend/ /app/backend/
+
+# GPL-3.0 text, source offer and third-party notices
+COPY legal/ /app/legal/
+COPY THIRD_PARTY_NOTICES.md /app/legal/THIRD_PARTY_NOTICES.md
 
 # Copy built frontend from frontend stage
 COPY --from=frontend --chown=voicebox:voicebox /build/web/dist /app/frontend/

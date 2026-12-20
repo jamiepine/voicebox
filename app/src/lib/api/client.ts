@@ -5,9 +5,11 @@ import type {
   ApplyEffectsRequest,
   AvailableEffectsResponse,
   CudaStatus,
+  DesignStartingPoint,
   EffectConfig,
   EffectPresetCreate,
   EffectPresetResponse,
+  EngineCapabilities,
   GenerationExportFormat,
   GenerationRequest,
   GenerationResponse,
@@ -18,10 +20,15 @@ import type {
   HistoryResponse,
   ModelDownloadRequest,
   ModelStatusListResponse,
+  ReadinessResponse,
   PresetVoice,
   PersonalityTextResponse,
   ProfileSampleResponse,
   RocmStatus,
+  SetupCheck,
+  SetupCompleteRequest,
+  SetupStatus,
+  SetupTierId,
   StoryCreate,
   StoryDetailResponse,
   StoryItemBatchUpdate,
@@ -35,10 +42,12 @@ import type {
   StoryItemVersionUpdate,
   StoryItemVolumeUpdate,
   StoryResponse,
+  TranscriptFileFormat,
   TranscriptionResponse,
+  VoiceDescriptionReading,
   VoiceProfileCreate,
   VoiceProfileResponse,
-  WhisperModelSize,
+  SttModel,
   CaptureListResponse,
   CaptureResponse,
   CaptureCreateResponse,
@@ -112,6 +121,29 @@ class ApiClient {
     return this.request<HealthResponse>('/health');
   }
 
+  // First-run setup
+  async getSetupStatus(): Promise<SetupStatus> {
+    return this.request<SetupStatus>('/setup/status');
+  }
+
+  async getSetupCheck(refresh = false): Promise<SetupCheck> {
+    return this.request<SetupCheck>(`/setup/check${refresh ? '?refresh=true' : ''}`);
+  }
+
+  async createStarterProfile(tier: SetupTierId): Promise<VoiceProfileResponse> {
+    return this.request<VoiceProfileResponse>('/setup/starter-profile', {
+      method: 'POST',
+      body: JSON.stringify({ tier }),
+    });
+  }
+
+  async completeSetup(data: SetupCompleteRequest): Promise<SetupStatus> {
+    return this.request<SetupStatus>('/setup/complete', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   // Profiles
   async createProfile(data: VoiceProfileCreate): Promise<VoiceProfileResponse> {
     return this.request<VoiceProfileResponse>('/profiles', {
@@ -130,6 +162,23 @@ class ApiClient {
 
   async listPresetVoices(engine: string): Promise<{ engine: string; voices: PresetVoice[] }> {
     return this.request<{ engine: string; voices: PresetVoice[] }>(`/profiles/presets/${engine}`);
+  }
+
+  async listEngines(): Promise<{ engines: EngineCapabilities[] }> {
+    return this.request<{ engines: EngineCapabilities[] }>('/engines');
+  }
+
+  async listDesignStartingPoints(): Promise<{ starting_points: DesignStartingPoint[] }> {
+    return this.request<{ starting_points: DesignStartingPoint[] }>(
+      '/profiles/design/starting-points',
+    );
+  }
+
+  async describeVoice(description: string): Promise<VoiceDescriptionReading> {
+    return this.request<VoiceDescriptionReading>('/profiles/design/describe', {
+      method: 'POST',
+      body: JSON.stringify({ description }),
+    });
   }
 
   async updateProfile(profileId: string, data: VoiceProfileCreate): Promise<VoiceProfileResponse> {
@@ -325,6 +374,17 @@ class ApiClient {
     return this.request<HistoryResponse>(`/history/${generationId}`);
   }
 
+  /** Like getGeneration, but resolves to null when the take no longer exists (404). Other failures still throw. */
+  async findGeneration(generationId: string): Promise<HistoryResponse | null> {
+    const response = await fetch(`${this.getBaseUrl()}/history/${generationId}`);
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: response.statusText }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+    return response.json();
+  }
+
   async deleteGeneration(generationId: string): Promise<void> {
     await this.request<void>(`/history/${generationId}`, {
       method: 'DELETE',
@@ -412,7 +472,7 @@ class ApiClient {
   async transcribeAudio(
     file: File,
     language?: LanguageCode,
-    model?: WhisperModelSize,
+    model?: SttModel,
   ): Promise<TranscriptionResponse> {
     const formData = new FormData();
     formData.append('file', file);
@@ -455,7 +515,7 @@ class ApiClient {
     options?: {
       source?: CaptureSource;
       language?: LanguageCode;
-      sttModel?: WhisperModelSize;
+      sttModel?: SttModel;
     },
   ): Promise<CaptureCreateResponse> {
     const formData = new FormData();
@@ -503,6 +563,18 @@ class ApiClient {
 
   getCaptureAudioUrl(captureId: string): string {
     return `${this.getBaseUrl()}/captures/${captureId}/audio`;
+  }
+
+  async getCaptureTranscriptFile(captureId: string, format: TranscriptFileFormat): Promise<string> {
+    const url = `${this.getBaseUrl()}/captures/${captureId}/transcript?format=${format}`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({
+        detail: response.statusText,
+      }));
+      throw new Error(formatErrorDetail(error.detail, `HTTP error! status: ${response.status}`));
+    }
+    return response.text();
   }
 
   // Settings
@@ -556,6 +628,11 @@ class ApiClient {
   }
 
   // Model Management
+  async getReadiness(speechModel?: string): Promise<ReadinessResponse> {
+    const query = speechModel ? `?speech_model=${encodeURIComponent(speechModel)}` : '';
+    return this.request<ReadinessResponse>(`/system/readiness${query}`);
+  }
+
   async getModelStatus(): Promise<ModelStatusListResponse> {
     return this.request<ModelStatusListResponse>('/models/status');
   }

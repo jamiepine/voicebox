@@ -10,6 +10,10 @@ repo cache gets a small ``.voicebox`` directory (ignored by
 - ``verified-<revision>.json``: the snapshot's file list, recorded after the
   model loaded successfully. Every listed file must exist for the model to
   count as installed.
+
+Revisions default to ``main``, or to the commit a backend pins in
+``backends.PINNED_HF_REVISIONS``, so every caller that only knows the repo id
+tracks the same snapshot the loader fetched.
 """
 
 import json
@@ -26,6 +30,13 @@ def repo_cache_dir(hf_repo: str) -> Path:
     from huggingface_hub import constants as hf_constants
 
     return Path(hf_constants.HF_HUB_CACHE) / ("models--" + hf_repo.replace("/", "--"))
+
+
+def pinned_revision(hf_repo: str) -> str:
+    """The revision Voicebox downloads for *hf_repo*: a pinned commit, else ``main``."""
+    from ..backends import PINNED_HF_REVISIONS
+
+    return PINNED_HF_REVISIONS.get(hf_repo, DEFAULT_REVISION)
 
 
 def _marker_path(hf_repo: str, revision: str) -> Path:
@@ -45,22 +56,24 @@ def _resolve_commit(hf_repo: str, revision: str) -> str | None:
     return None
 
 
-def mark_download_started(hf_repo: str, revision: str = DEFAULT_REVISION) -> None:
+def mark_download_started(hf_repo: str, revision: str | None = None) -> None:
+    revision = revision or pinned_revision(hf_repo)
     marker = _marker_path(hf_repo, revision)
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch()
 
 
-def is_download_in_progress(hf_repo: str, revision: str = DEFAULT_REVISION) -> bool:
-    return _marker_path(hf_repo, revision).exists()
+def is_download_in_progress(hf_repo: str, revision: str | None = None) -> bool:
+    return _marker_path(hf_repo, revision or pinned_revision(hf_repo)).exists()
 
 
-def mark_download_verified(hf_repo: str, revision: str = DEFAULT_REVISION) -> bool:
+def mark_download_verified(hf_repo: str, revision: str | None = None) -> bool:
     """Record the snapshot's file list and clear the in-progress marker.
 
     Returns False (leaving any marker in place) when there is no snapshot
     for *revision* to record.
     """
+    revision = revision or pinned_revision(hf_repo)
     commit = _resolve_commit(hf_repo, revision)
     snapshot = repo_cache_dir(hf_repo) / "snapshots" / commit if commit else None
     if snapshot is None or not snapshot.is_dir():
@@ -75,15 +88,19 @@ def mark_download_verified(hf_repo: str, revision: str = DEFAULT_REVISION) -> bo
     return True
 
 
-def verified_snapshot_complete(hf_repo: str, revision: str = DEFAULT_REVISION) -> bool | None:
+def verified_snapshot_complete(hf_repo: str, revision: str | None = None) -> bool | None:
     """Whether every recorded file exists in the snapshot *revision* points at.
 
     Returns None when no record exists (e.g. a model downloaded by an older
-    Voicebox), so callers can fall back to their own heuristic.
+    Voicebox), so callers can fall back to their own heuristic. A pinned
+    commit has no older downloads to grandfather in, so without a record its
+    snapshot counts as incomplete (False) until a load verifies it.
     """
+    pinned = pinned_revision(hf_repo)
+    revision = revision or pinned
     record = _record_path(hf_repo, revision)
     if not record.exists():
-        return None
+        return False if pinned != DEFAULT_REVISION else None
     try:
         data = json.loads(record.read_text())
         commit = _resolve_commit(hf_repo, revision) or data["commit"]

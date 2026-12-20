@@ -203,7 +203,7 @@ Keep block comments tight. Two to three lines is normal. If you need a paragraph
 Always add a reason after `noqa` and `type: ignore`:
 
 ```python
-import intel_extension_for_pytorch  # noqa: F401 -- side-effect import enables XPU
+import intel_extension_for_pytorch  # noqa: F401 -- side-effect import enables XPU on older torch
 _queue: asyncio.Queue = None  # type: ignore[assignment]  # initialized at startup
 ```
 

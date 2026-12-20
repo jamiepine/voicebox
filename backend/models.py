@@ -6,12 +6,21 @@ from pydantic import BaseModel, Field, model_validator
 from typing import Any, Literal, Optional, List
 from datetime import datetime
 
+from .utils.transcript import TranscriptSegment
 from .utils.capture_chords import (
     default_push_to_talk_chord,
     default_toggle_to_talk_chord,
 )
 
-GenerationSource = Literal["mcp", "rest", "manual", "import", "personality_speak"]
+GenerationSource = Literal["mcp", "rest", "manual", "import", "personality_speak", "dub"]
+
+
+# Languages a capture retranscription may name: the voice-profile languages plus
+# the rest of Parakeet's 25 (Whisper transcribes all of them).
+STT_LANGUAGE_PATTERN = (
+    "^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr"
+    "|bg|cs|et|hr|hu|lt|lv|mt|ro|sk|sl|uk)$"
+)
 
 
 class VoiceProfileCreate(BaseModel):
@@ -27,6 +36,7 @@ class VoiceProfileCreate(BaseModel):
     preset_voice_id: Optional[str] = Field(None, max_length=100)
     design_prompt: Optional[str] = Field(None, max_length=2000)
     default_engine: Optional[str] = Field(None, max_length=50)
+    default_model_size: Optional[str] = Field(None, max_length=20)
     personality: Optional[str] = Field(None, max_length=2000)
 
 
@@ -44,6 +54,7 @@ class VoiceProfileResponse(BaseModel):
     preset_voice_id: Optional[str] = None
     design_prompt: Optional[str] = None
     default_engine: Optional[str] = None
+    default_model_size: Optional[str] = None
     personality: Optional[str] = None
     generation_count: int = 0
     sample_count: int = 0
@@ -58,6 +69,12 @@ class ProfileSampleCreate(BaseModel):
     """Request model for adding a sample to a profile."""
 
     reference_text: str = Field(..., min_length=1, max_length=1000)
+
+
+class DescribeVoiceRequest(BaseModel):
+    """A voice description to read into attributes without saving anything."""
+
+    description: str = Field(..., max_length=2000)
 
 
 class ProfileSampleUpdate(BaseModel):
@@ -83,11 +100,14 @@ class GenerationRequest(BaseModel):
 
     profile_id: str
     text: str = Field(..., min_length=1, max_length=50000)
-    language: str = Field(default="en", pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr)$")
+    language: str = Field(
+        default="en",
+        pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sl|sv|sw|tr)$",
+    )
     seed: Optional[int] = Field(None, ge=0)
     model_size: Optional[str] = Field(default="1.7B", pattern="^(1\\.7B|0\\.6B|1B|3B)$")
     instruct: Optional[str] = Field(None, max_length=500)
-    engine: Optional[str] = Field(default=None, pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice)$")
+    engine: Optional[str] = Field(default=None, pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice|zonos3)$")
     personality: bool = Field(
         default=False,
         description="When true and the profile has a personality prompt, the input text is rewritten in-character before TTS.",
@@ -99,6 +119,13 @@ class GenerationRequest(BaseModel):
         default=50, ge=0, le=500, description="Crossfade duration in ms between chunks (0 for hard cut)"
     )
     normalize: bool = Field(default=True, description="Normalize output audio volume")
+    require_downloaded: bool = Field(
+        default=False,
+        description=(
+            "Return 409 instead of downloading when the model isn't on disk. "
+            "The app sets this so a missing model is shown, never fetched silently."
+        ),
+    )
     effects_chain: Optional[List["EffectConfig"]] = Field(
         None, description="Effects chain to apply after generation (overrides profile default)"
     )
@@ -158,6 +185,12 @@ class HistoryResponse(BaseModel):
     created_at: datetime
     versions: Optional[List["GenerationVersionResponse"]] = None
     active_version_id: Optional[str] = None
+    # How long the last successful run took, in seconds.
+    generation_seconds: Optional[float] = None
+    # Sample rate of the rendered audio in Hz.
+    sample_rate: Optional[int] = None
+    # Jobs ahead of this one in the generation queue; 0 while running.
+    queue_position: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -174,14 +207,20 @@ class TranscriptionRequest(BaseModel):
     """Request model for audio transcription."""
 
     language: Optional[str] = Field(None, pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr)$")
-    model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo)$")
+    model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo|parakeet-v3)$")
 
 
 class TranscriptionResponse(BaseModel):
-    """Response model for transcription."""
+    """Response model for transcription.
+
+    ``segments`` and ``language`` are filled only when the request asked for
+    ``timestamps=segments`` or ``timestamps=words``.
+    """
 
     text: str
     duration: float
+    language: Optional[str] = None
+    segments: Optional[List[TranscriptSegment]] = None
 
 
 class RefinementFlagsModel(BaseModel):
@@ -205,6 +244,7 @@ class CaptureResponse(BaseModel):
     stt_model: Optional[str] = None
     llm_model: Optional[str] = None
     refinement_flags: Optional[RefinementFlagsModel] = None
+    has_timestamps: bool = False
     created_at: datetime
 
     class Config:
@@ -243,14 +283,14 @@ class CaptureRefineRequest(BaseModel):
 class CaptureRetranscribeRequest(BaseModel):
     """Request to re-run STT on a capture's audio with a different model."""
 
-    model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo)$")
-    language: Optional[str] = Field(None, pattern="^(zh|en|ja|ko|de|fr|ru|pt|es|it|he|ar|da|el|fi|hi|ms|nl|no|pl|sv|sw|tr)$")
+    model: Optional[str] = Field(None, pattern="^(base|small|medium|large|turbo|parakeet-v3)$")
+    language: Optional[str] = Field(None, pattern=STT_LANGUAGE_PATTERN)
 
 
 class CaptureSettingsResponse(BaseModel):
     """Server-persisted defaults for the capture / refine flow."""
 
-    stt_model: str = Field(default="turbo", pattern="^(base|small|medium|large|turbo)$")
+    stt_model: str = Field(default="turbo", pattern="^(base|small|medium|large|turbo|parakeet-v3)$")
     language: str = Field(default="auto")
     auto_refine: bool = True
     llm_model: str = Field(default="0.6B", pattern="^(0\\.6B|1\\.7B|4B)$")
@@ -306,7 +346,7 @@ class CaptureSettingsResponse(BaseModel):
 class CaptureSettingsUpdate(BaseModel):
     """Partial update for capture settings — every field is optional."""
 
-    stt_model: Optional[str] = Field(default=None, pattern="^(base|small|medium|large|turbo)$")
+    stt_model: Optional[str] = Field(default=None, pattern="^(base|small|medium|large|turbo|parakeet-v3)$")
     language: Optional[str] = None
     auto_refine: Optional[bool] = None
     llm_model: Optional[str] = Field(default=None, pattern="^(0\\.6B|1\\.7B|4B)$")
@@ -330,6 +370,7 @@ class GenerationSettingsResponse(BaseModel):
     crossfade_ms: int = Field(default=50, ge=0, le=500)
     normalize_audio: bool = True
     autoplay_on_generate: bool = True
+    device_preference: str = "auto"
 
     class Config:
         from_attributes = True
@@ -342,6 +383,7 @@ class GenerationSettingsUpdate(BaseModel):
     crossfade_ms: Optional[int] = Field(default=None, ge=0, le=500)
     normalize_audio: Optional[bool] = None
     autoplay_on_generate: Optional[bool] = None
+    device_preference: Optional[str] = Field(default=None, pattern="^(auto|cpu|cuda|xpu|directml|mps|mlx)$")
 
 
 class MCPClientBindingResponse(BaseModel):
@@ -354,7 +396,7 @@ class MCPClientBindingResponse(BaseModel):
     profile_id: Optional[str] = None
     default_engine: Optional[str] = Field(
         None,
-        pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice)$",
+        pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice|zonos3)$",
     )
     default_personality: bool = False
     last_seen_at: Optional[datetime] = None
@@ -373,7 +415,7 @@ class MCPClientBindingUpsert(BaseModel):
     profile_id: Optional[str] = None
     default_engine: Optional[str] = Field(
         None,
-        pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice)$",
+        pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice|zonos3)$",
     )
     default_personality: bool = False
 
@@ -392,7 +434,7 @@ class SpeakRequest(BaseModel):
     )
     engine: Optional[str] = Field(
         None,
-        pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice)$",
+        pattern="^(qwen|qwen_custom_voice|qwen_voice_design|luxtts|chatterbox|chatterbox_turbo|tada|kokoro|omnivoice|zonos3)$",
     )
     personality: Optional[bool] = Field(
         None,
@@ -483,6 +525,82 @@ class HealthResponse(BaseModel):
     supports_rocm: bool = False  # AMD GPU on Windows or Linux (/dev/kfd) — ROCm backend applicable
     gpu_compatibility_warning: Optional[str] = None  # Warning if GPU arch unsupported
     cloud_enabled: bool = False  # VOICEBOX_CLOUD_ENABLED — the app shows the Cloud section only when true
+    accelerator: Optional["AcceleratorReport"] = None  # GPU self-test result, see services/accelerator
+
+
+class AcceleratorWarning(BaseModel):
+    code: str
+    message: str
+
+
+class AcceleratorDevice(BaseModel):
+    kind: str  # cuda | rocm | xpu | directml | mps | mlx
+    device: str  # the device id the self-test gates
+    name: Optional[str] = None
+
+
+class AcceleratorSelfTest(BaseModel):
+    kind: str
+    device: str
+    name: Optional[str] = None
+    status: str  # pending | passed | failed
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+    duration_ms: Optional[float] = None
+    details: dict = Field(default_factory=dict)
+    warnings: List[AcceleratorWarning] = Field(default_factory=list)
+
+
+class AcceleratorReport(BaseModel):
+    """GPU self-test outcome: what exists, what was picked, and why."""
+
+    available: List[AcceleratorDevice] = Field(default_factory=list)
+    preference: str = "auto"
+    preference_source: str = "default"  # default | settings | env | force_cpu_env
+    selected: str = "cpu"
+    selected_name: Optional[str] = None
+    fallback_to_cpu: bool = False
+    status: str  # not_run | pending | passed | failed | skipped
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+    warnings: List[AcceleratorWarning] = Field(default_factory=list)
+    self_tests: List[AcceleratorSelfTest] = Field(default_factory=list)
+    checked_at: Optional[str] = None
+
+
+class CapabilityReadiness(BaseModel):
+    """One capability's readiness. Stable shape: see services/readiness.py."""
+
+    id: Literal["speech", "dictation", "transcription", "writing_help"]
+    label: str
+    state: Literal["ready", "not_downloaded", "downloading", "loading", "needs_setup", "error"]
+    engine: Optional[str] = None
+    model_name: Optional[str] = None  # id for POST /models/download
+    display_name: Optional[str] = None
+    size_mb: Optional[int] = None  # expected download size
+    progress: Optional[float] = None  # 0-100 while downloading, when known
+    remote: bool = False  # served by a custom endpoint, nothing to download
+    reason: Optional[str] = None  # one sentence for banners and disabled buttons
+    fix: Optional[Literal["download", "retry", "choose_another"]] = None
+
+
+class AcceleratorSummary(BaseModel):
+    selected: str
+    status: str
+    fallback_to_cpu: bool = False
+    reason: Optional[str] = None
+    suggested_fix: Optional[str] = None
+
+
+class ReadinessResponse(BaseModel):
+    schema_version: int
+    capabilities: List[CapabilityReadiness]
+    accelerator: AcceleratorSummary
+
+
+HealthResponse.model_rebuild()
 
 
 class DirectoryCheck(BaseModel):
@@ -509,6 +627,8 @@ class ModelStatus(BaseModel):
     model_name: str
     display_name: str
     hf_repo_id: Optional[str] = None  # HuggingFace repository ID
+    licence: Optional[str] = None  # Weights licence, e.g. "Apache-2.0"
+    commercial_use: Optional[bool] = None  # Whether the licence permits commercial use
     downloaded: bool
     downloading: bool = False  # True if download is in progress
     size_mb: Optional[float] = None

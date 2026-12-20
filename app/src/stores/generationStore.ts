@@ -13,6 +13,10 @@ interface GenerationState {
   removePendingStoryAdd: (generationId: string) => string | undefined;
   setActiveGenerationId: (id: string | null) => void;
   activeGenerationId: string | null;
+  /** Generations sent from the Generate box this session, oldest first, for the queue list. */
+  queueIds: string[];
+  addToQueue: (id: string) => void;
+  removeFromQueue: (ids: readonly string[]) => void;
 }
 
 export const useGenerationStore = create<GenerationState>((set, get) => ({
@@ -55,4 +59,10 @@ export const useGenerationStore = create<GenerationState>((set, get) => ({
   },
 
   setActiveGenerationId: (id) => set({ activeGenerationId: id }),
+
+  queueIds: [],
+  addToQueue: (id) =>
+    set((state) => (state.queueIds.includes(id) ? state : { queueIds: [...state.queueIds, id] })),
+  removeFromQueue: (ids) =>
+    set((state) => ({ queueIds: state.queueIds.filter((id) => !ids.includes(id)) })),
 }));

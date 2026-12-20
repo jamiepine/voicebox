@@ -332,15 +332,18 @@ def test_tada_residency_is_size_aware(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_failed_retry_reraises_original_error_and_keeps_marker(hf_cache):
+async def test_failed_retry_raises_the_online_error_and_keeps_marker(hf_cache):
+    # #1379: the offline miss said nothing about why the online retry failed.
     _write_snapshot(hf_cache, {"model.safetensors": b"weights"})
     errors = iter([OSError("first failure"), OSError("retry failure")])
 
     async def load():
         raise next(errors)
 
-    with pytest.raises(OSError, match="first failure"):
+    with pytest.raises(OSError, match="retry failure") as raised:
         await track_model_download(CONFIG, load)
+
+    assert str(raised.value.__context__) == "first failure"
 
     assert is_download_in_progress(REPO) is True
     assert is_model_cached(REPO) is False

@@ -11,9 +11,8 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from .. import config, models
-from ..services import tts
 from ..database import get_db
-from ..utils.platform_detect import get_backend_type, is_amd_rocm_capable
+from ..utils.platform_detect import get_backend_type, is_amd_rocm_capable, xpu_available
 
 router = APIRouter()
 
@@ -53,38 +52,67 @@ async def watchdog_disable():
     return {"message": "Watchdog disabled"}
 
 
+_GPU_TYPE_LABELS = {
+    "cuda": "CUDA ({name})",
+    "rocm": "ROCm ({name})",
+    "xpu": "XPU ({name})",
+    "directml": "DirectML ({name})",
+    "mps": "MPS (Apple Silicon)",
+    "mlx": "Metal (Apple Silicon via MLX)",
+}
+
+
+def _gpu_fields_from_self_test(report: dict) -> tuple[bool, str | None]:
+    """GPU availability and label from the devices the self-test detected."""
+    for device in report.get("available") or []:
+        label = _GPU_TYPE_LABELS.get(device["kind"])
+        if label:
+            return True, label.format(name=device.get("name") or "GPU")
+    return False, None
+
+
 @router.get("/health", response_model=models.HealthResponse)
 async def health():
-    """Health check endpoint."""
-    from huggingface_hub import constants as hf_constants
-    from pathlib import Path
+    """Health check endpoint.
 
-    tts_model = tts.get_tts_model()
+    Runs off the event loop. While the accelerator self-test is probing, the
+    driver is never touched (CUDA initialisation holds a process-wide lock),
+    so this returns at once with ``accelerator.status == "pending"``.
+    """
+    return await asyncio.to_thread(_collect_health)
+
+
+def _collect_health() -> models.HealthResponse:
+    from huggingface_hub import constants as hf_constants
+
+    from ..services import accelerator
+
+    from ..backends import get_existing_tts_backend
+
+    tts_model = get_existing_tts_backend()
     backend_type = get_backend_type()
 
-    has_cuda = torch.cuda.is_available()
-    has_mps = hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
+    probing = accelerator.self_test_running()
+    accelerator_report = accelerator.get_report()
+
+    has_cuda = not probing and torch.cuda.is_available()
+    has_mps = not probing and hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
 
     has_xpu = False
     xpu_name = None
-    try:
-        import intel_extension_for_pytorch as ipex  # noqa: F401 -- side-effect import enables XPU
-
-        if hasattr(torch, "xpu") and torch.xpu.is_available():
-            has_xpu = True
-            try:
-                xpu_name = torch.xpu.get_device_name(0)
-            except Exception:
-                xpu_name = "Intel GPU"
-    except ImportError:
-        pass
+    if not probing and xpu_available():
+        has_xpu = True
+        try:
+            xpu_name = torch.xpu.get_device_name(0)
+        except Exception:
+            xpu_name = "Intel GPU"
 
     has_directml = False
     directml_name = None
     try:
         import torch_directml
 
-        if torch_directml.device_count() > 0:
+        if not probing and torch_directml.device_count() > 0:
             has_directml = True
             try:
                 directml_name = torch_directml.device_name(0)
@@ -102,7 +130,12 @@ async def health():
     gpu_available = has_cuda or has_mps or has_xpu or has_directml or backend_type == "mlx"
 
     gpu_type = None
-    if has_cuda:
+    if probing:
+        detected, gpu_type = _gpu_fields_from_self_test(accelerator_report)
+        gpu_available = gpu_available or detected
+        if gpu_type is None and backend_type == "mlx":
+            gpu_type = "Metal (Apple Silicon via MLX)"
+    elif has_cuda:
         if hasattr(torch.version, "hip") and torch.version.hip:
             gpu_type = f"ROCm ({torch.cuda.get_device_name(0)})"
         else:
@@ -128,7 +161,7 @@ async def health():
     model_loaded = False
     model_size = None
     try:
-        if tts_model.is_loaded():
+        if tts_model is not None and tts_model.is_loaded():
             model_loaded = True
             model_size = getattr(tts_model, "_current_model_size", None)
             if not model_size:
@@ -168,7 +201,10 @@ async def health():
         pass
 
     default_variant = "cpu"
-    if has_cuda:
+    if probing:
+        kinds = [d["kind"] for d in accelerator_report.get("available") or []]
+        default_variant = next((k for k in kinds if k in ("cuda", "rocm", "xpu")), "cpu")
+    elif has_cuda:
         if hasattr(torch.version, "hip") and torch.version.hip:
             default_variant = "rocm"
         else:
@@ -189,7 +225,39 @@ async def health():
         supports_rocm=is_amd_rocm_capable(),
         gpu_compatibility_warning=gpu_compat_warning,
         cloud_enabled=config.is_cloud_enabled(),
+        accelerator=accelerator_report,
     )
+
+
+@router.get("/system/accelerator", response_model=models.AcceleratorReport)
+async def system_accelerator():
+    """GPU self-test result: available accelerators, the one in use, and why."""
+    from ..services import accelerator
+
+    return accelerator.get_report()
+
+
+@router.get("/system/readiness", response_model=models.ReadinessResponse)
+async def system_readiness(speech_model: str | None = None, db: Session = Depends(get_db)):
+    """Readiness of Speech, Dictation, Transcription and Writing help.
+
+    ``speech_model`` is the TTS model the caller is about to use (the
+    ``model_name`` from /models/status); it defaults to qwen-tts-1.7B.
+    Dictation and Transcription follow the capture STT model, Writing help the
+    capture LLM model or custom endpoint.
+    """
+    from ..services import readiness
+
+    return readiness.get_readiness(db, speech_model)
+
+
+@router.post("/system/accelerator/self-test", response_model=models.AcceleratorReport)
+async def rerun_accelerator_self_test():
+    """Run the GPU self-test again. Engines already loaded keep their device
+    until they reload; the next model load uses the new result."""
+    from ..services import accelerator
+
+    return await asyncio.to_thread(accelerator.run_self_test)
 
 
 @router.get("/health/filesystem", response_model=models.FilesystemHealthResponse)

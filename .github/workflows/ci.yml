@@ -24,3 +24,6 @@ jobs:
 
       - name: Build web smoke test
         run: bun run build:web
+
+      - name: Check THIRD_PARTY_NOTICES.md is current
+        run: python3 scripts/generate-third-party-notices.py --check-inputs

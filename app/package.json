@@ -1,6 +1,6 @@
 {
   "name": "@voicebox/app",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -44,7 +44,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^12.29.0",
-    "i18next": "^26.0.6",
+    "i18next": "^26.3.4",
     "i18next-browser-languagedetector": "^8.2.1",
     "lucide-react": "^0.454.0",
     "motion": "^12.29.0",
@@ -65,6 +65,6 @@
     "@vitejs/plugin-react": "^4.3.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.6.0",
-    "vite": "^5.4.0"
+    "vite": "^6.4.4"
   }
 }

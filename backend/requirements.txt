@@ -61,6 +61,12 @@ torchaudio>=2.2.0,<2.3; sys_platform == "darwin" and platform_machine == "x86_64
 # tensorboardX and webdataset are demo/training-only and deliberately skipped.
 pydub
 
+# ZONOS3-Mini (experimental engine) text normalization: reads numbers, dates,
+# currencies and units aloud in 9 languages. Rust extension, no FST runtime.
+# MIT AND Apache-2.0 AND Unicode-3.0. The model code is vendored under
+# backend/vendor/zonos3_mini and needs only torch and transformers.
+zyphra-textnorm>=0.3.2
+
 # Kokoro TTS (lightweight 82M-param engine)
 kokoro>=0.9.4
 misaki[en,ja,zh]>=0.9.4
@@ -91,6 +97,17 @@ numba>=0.61.0; python_version >= "3.13"
 # upstream fixes it: https://github.com/spotify/pedalboard/issues/454
 pedalboard>=0.9.0,<0.9.21
 
+# Dubbing: ONNX runtime for background separation (UVR-MDX-NET, MIT) and
+# later the speaker-detection models. MIT licensed.
+onnxruntime>=1.20
+# Parakeet TDT 0.6B v3 speech-to-text on ONNX Runtime (MIT). Pure Python; it
+# reuses the onnxruntime above, so it adds no torch or transformers constraint.
+# (Apple Silicon runs Parakeet through parakeet-mlx instead; see requirements-mlx.txt.)
+onnx-asr==0.13.0
+# Dubbing: pitch-preserving time compression to fit dubbed lines (Signalsmith
+# Stretch bindings, MIT). Never Rubber Band or pedalboard's time_stretch (GPL).
+python-stretch>=0.3.1
+
 # HTTP client (for CUDA backend download)
 httpx>=0.27.0
 
@@ -98,7 +115,10 @@ httpx>=0.27.0
 # voicebox_speak / voicebox_transcribe / voicebox_list_captures / voicebox_list_profiles
 fastmcp>=3.0,<4.0
 sse-starlette>=2.0
+# fastapi's telemetry (fastapi/telemetry/_asgi.py) calls _logs.get_logger with
+# a signature opentelemetry-api 1.46.0 rejects; 1.45.x is what release builds ran.
+opentelemetry-api>=1.20.0,<1.46
 
 # Utilities
 python-multipart>=0.0.6
-Pillow>=10.0.0
+Pillow>=13.0.0

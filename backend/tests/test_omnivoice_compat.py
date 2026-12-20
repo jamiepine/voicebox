@@ -360,3 +360,103 @@ def test_ensure_asr_is_a_noop_once_loaded():
     backend._asr_loaded = True
 
     backend._ensure_asr()  # must not raise
+
+
+# ── rope_parameters -> rope_theta / rope_scaling (#1240) ──────────────
+
+
+@pytest.fixture
+def restore_pretrained_config_init():
+    from transformers.configuration_utils import PretrainedConfig
+
+    saved = PretrainedConfig.__init__
+    if getattr(saved, "_voicebox_rope_patched", False):
+        PretrainedConfig.__init__ = saved.__wrapped__
+    yield
+    PretrainedConfig.__init__ = saved
+
+
+def test_patch_rope_parameters_promotes_theta_for_qwen3_rotary(
+    restore_pretrained_config_init,
+):
+    from transformers import Qwen3Config
+    from transformers.models.qwen3.modeling_qwen3 import Qwen3RotaryEmbedding
+
+    assert compat.patch_rope_parameters() is True
+    assert compat.patch_rope_parameters() is False  # idempotent
+
+    cfg = Qwen3Config(
+        hidden_size=64,
+        num_attention_heads=4,
+        num_key_value_heads=4,
+        head_dim=16,
+        rope_parameters={"rope_theta": 1000000, "rope_type": "default"},
+    )
+    assert cfg.rope_theta == 1000000.0
+    assert cfg.rope_scaling is None
+
+    rotary = Qwen3RotaryEmbedding(cfg)
+    expected = Qwen3RotaryEmbedding(
+        Qwen3Config(
+            hidden_size=64,
+            num_attention_heads=4,
+            num_key_value_heads=4,
+            head_dim=16,
+            rope_theta=1000000.0,
+        )
+    )
+    assert torch.allclose(rotary.inv_freq, expected.inv_freq)
+
+
+def test_patch_rope_parameters_promotes_non_default_rope_scaling(
+    restore_pretrained_config_init,
+):
+    from transformers import Qwen3Config
+
+    compat.patch_rope_parameters()
+    cfg = Qwen3Config(
+        hidden_size=64,
+        num_attention_heads=4,
+        num_key_value_heads=4,
+        head_dim=16,
+        rope_parameters={"rope_theta": 500000, "rope_type": "linear", "factor": 2.0},
+    )
+    assert cfg.rope_theta == 500000.0
+    assert cfg.rope_scaling == {"rope_type": "linear", "factor": 2.0}
+
+
+def test_apply_checkpoint_rope_theta_recomputes_stale_rotary_inv_freq():
+    from types import SimpleNamespace
+
+    from transformers import Qwen3Config
+    from transformers.models.qwen3.modeling_qwen3 import Qwen3RotaryEmbedding
+
+    from backend.backends.omnivoice_backend import _apply_checkpoint_rope_theta
+
+    # Construct config and rotary embedding BEFORE any patch (simulating 4.57 fallback to 10000.0)
+    stale_cfg = Qwen3Config(
+        hidden_size=64,
+        num_attention_heads=4,
+        num_key_value_heads=4,
+        head_dim=16,
+        rope_theta=10000.0,
+    )
+    stale_cfg.rope_parameters = {"rope_theta": 1000000, "rope_type": "default"}
+    rotary = Qwen3RotaryEmbedding(stale_cfg)
+    model = SimpleNamespace(llm=SimpleNamespace(config=stale_cfg, rotary_emb=rotary))
+
+    assert _apply_checkpoint_rope_theta(model) is True
+    assert stale_cfg.rope_theta == 1000000.0
+    assert _apply_checkpoint_rope_theta(model) is False  # already matches
+
+    expected = Qwen3RotaryEmbedding(
+        Qwen3Config(
+            hidden_size=64,
+            num_attention_heads=4,
+            num_key_value_heads=4,
+            head_dim=16,
+            rope_theta=1000000.0,
+        )
+    )
+    assert torch.allclose(rotary.inv_freq, expected.inv_freq)
+    assert torch.allclose(rotary.original_inv_freq, expected.inv_freq)

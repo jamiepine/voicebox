@@ -1,18 +1,23 @@
 """Capture (voice input) endpoints."""
 
+import asyncio
 import logging
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from .. import config, models
-from ..backends import get_llm_model_configs, get_stt_model_configs
-from ..backends.base import is_model_cached
+from ..backends import UnsupportedSTTLanguageError, get_llm_model_configs, get_stt_model_configs
+from ..backends.base import ANY_WEIGHT_EXTENSIONS, is_model_cached
 from ..database import Capture as DBCapture, get_db
 from ..services import captures as captures_service
 from ..services import settings as settings_service
 from ..services.refinement import RefinementFlags
+from ..utils import media, upload
+from ..utils.transcript import TRANSCRIPT_FORMATS
+from .transcription import transcript_response
 
 logger = logging.getLogger(__name__)
 
@@ -30,10 +35,29 @@ async def create_capture_endpoint(
     db: Session = Depends(get_db),
 ):
     """Upload audio, run STT, persist the capture."""
-    chunks = []
-    while chunk := await file.read(UPLOAD_CHUNK_SIZE):
-        chunks.append(chunk)
-    audio_bytes = b"".join(chunks)
+    filename = file.filename or "capture.wav"
+    suffix = Path(filename).suffix.lower()
+    audio_bytes = None
+    if upload.is_video_candidate(suffix):
+        try:
+            src = await upload.save_upload(file, suffix)
+        except upload.UploadTooLargeError as exc:
+            raise HTTPException(status_code=413, detail=str(exc))
+        dst = f"{src}.audio.wav"
+        try:
+            await asyncio.to_thread(upload.extract_speech_wav, src, dst)
+            audio_bytes = await asyncio.to_thread(Path(dst).read_bytes)
+            filename = f"{Path(filename).stem}.wav"
+        except media.MediaError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        finally:
+            Path(src).unlink(missing_ok=True)
+            Path(dst).unlink(missing_ok=True)
+    else:
+        chunks = []
+        while chunk := await file.read(UPLOAD_CHUNK_SIZE):
+            chunks.append(chunk)
+        audio_bytes = b"".join(chunks)
 
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
@@ -48,7 +72,7 @@ async def create_capture_endpoint(
     try:
         capture = await captures_service.create_capture(
             audio_bytes=audio_bytes,
-            filename=file.filename or "capture.wav",
+            filename=filename,
             source=source,
             language=resolved_language,
             stt_model=resolved_stt,
@@ -106,6 +130,24 @@ async def get_capture_audio_endpoint(capture_id: str, db: Session = Depends(get_
         media_type="audio/wav",
         filename=f"capture_{capture_id}.wav",
     )
+
+
+@router.get("/captures/{capture_id}/transcript")
+async def get_capture_transcript_endpoint(
+    capture_id: str,
+    format: str = Query("json", description="json, srt, vtt or txt"),  # noqa: A002
+    db: Session = Depends(get_db),
+):
+    """The raw transcript with segment times, as JSON or as SRT/VTT/TXT."""
+    if format not in TRANSCRIPT_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid format '{format}'. Must be one of: {', '.join(TRANSCRIPT_FORMATS)}",
+        )
+    transcript = captures_service.get_capture_transcript(capture_id, db)
+    if transcript is None:
+        raise HTTPException(status_code=404, detail="Capture not found")
+    return transcript_response(transcript, format, filename=f"capture_{capture_id[:8]}")
 
 
 @router.delete("/captures/{capture_id}")
@@ -184,7 +226,7 @@ async def capture_readiness_endpoint(db: Session = Depends(get_db)):
 
     return models.CaptureReadinessResponse(
         stt=models.ModelReadiness(
-            ready=is_model_cached(stt_cfg.hf_repo_id),
+            ready=is_model_cached(stt_cfg.hf_repo_id, weight_extensions=ANY_WEIGHT_EXTENSIONS),
             model_name=stt_cfg.model_name,
             display_name=stt_cfg.display_name,
             size=stt_cfg.model_size,
@@ -240,6 +282,8 @@ async def retranscribe_capture_endpoint(
         )
     except FileNotFoundError as e:
         raise HTTPException(status_code=410, detail=str(e))
+    except UnsupportedSTTLanguageError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception("Retranscribe failed for capture %s", capture_id)
         raise HTTPException(status_code=500, detail=str(e))
