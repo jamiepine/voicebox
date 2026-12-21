@@ -266,11 +266,14 @@ def test_sample_rate_is_recorded_and_listed(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_lenient_agent_paths_still_refuse_slovene_for_other_engines(generations_route, test_db):
+@pytest.mark.parametrize("language", ["sl", "lt"])
+async def test_lenient_agent_paths_refuse_omnivoice_only_languages_for_other_engines(
+    generations_route, test_db, language
+):
     profile = await _kokoro_profile(test_db)
-    request = GenerationRequest(profile_id=profile.id, text="hi", engine="kokoro", language="sl")
+    request = GenerationRequest(profile_id=profile.id, text="hi", engine="kokoro", language=language)
     with pytest.raises(HTTPException) as exc:
         await generations_route.generate_speech(request, test_db, source="mcp")
     assert exc.value.status_code == 400
-    assert "can't speak language 'sl'" in exc.value.detail
+    assert f"can't speak language '{language}'" in exc.value.detail
     assert test_db.query(DBGeneration).count() == 0
