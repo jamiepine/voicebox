@@ -11,6 +11,7 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityNotice } from '@/components/AccessibilityGate/AccessibilityGate';
@@ -46,6 +47,7 @@ import { useServerStore } from '@/stores/serverStore';
 import { useUIStore } from '@/stores/uiStore';
 import { cn } from '@/lib/utils/cn';
 import { defaultChordKeys, displayLabelForKey, modifierSideHint } from '@/lib/utils/keyCodes';
+import { apiClient } from '@/lib/api/client';
 import type { Qwen3ModelSize, SttModel, VoiceProfileResponse } from '@/lib/api/types';
 import { PARAKEET_MODEL, sttSupportsLanguage, TRANSCRIPTION_LANGUAGE_CODES } from '@/lib/constants/stt';
 import { SettingRow, SettingSection } from './SettingRow';
@@ -147,6 +149,13 @@ function transcriptionLanguageOptions(locale: string): { code: string; label: st
   }).sort((a, b) => a.label.localeCompare(b.label, locale));
 }
 
+function formatQwen3DownloadSize(sizeMb: number): string {
+  if (sizeMb >= 1000) {
+    return `${(sizeMb / 1000).toFixed(1).replace(/\.0$/, '')} GB`;
+  }
+  return `${Math.round(sizeMb)} MB`;
+}
+
 export function CapturesPage() {
   const { t, i18n } = useTranslation();
   const platform = usePlatform();
@@ -155,6 +164,17 @@ export function CapturesPage() {
   const { data: profiles } = useProfiles();
   const { toast } = useToast();
   const readiness = useDictationReadiness();
+  const { data: modelStatus } = useQuery({
+    queryKey: ['modelStatus'],
+    queryFn: () => apiClient.getModelStatus(),
+  });
+  const qwen3SizeLabel = (size: Qwen3ModelSize, tail: string): string => {
+    const modelName = `qwen3-${size.toLowerCase()}`;
+    const sizeMb = modelStatus?.models.find((m) => m.model_name === modelName)?.size_mb;
+    return sizeMb
+      ? `Qwen3 · ${size} · ${formatQwen3DownloadSize(sizeMb)} · ${tail}`
+      : `Qwen3 · ${size} · ${tail}`;
+  };
   const sttModel = settings?.stt_model ?? 'turbo';
   const language = settings?.language ?? 'auto';
   const autoRefine = settings?.auto_refine ?? true;
@@ -491,13 +511,13 @@ export function CapturesPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="0.6B">
-                  {t('settings.captures.refinement.model.size06', { tail: t('settings.captures.refinement.model.tail.veryFast') })}
+                  {qwen3SizeLabel('0.6B', t('settings.captures.refinement.model.tail.veryFast'))}
                 </SelectItem>
                 <SelectItem value="1.7B">
-                  {t('settings.captures.refinement.model.size17', { tail: t('settings.captures.refinement.model.tail.fast') })}
+                  {qwen3SizeLabel('1.7B', t('settings.captures.refinement.model.tail.fast'))}
                 </SelectItem>
                 <SelectItem value="4B">
-                  {t('settings.captures.refinement.model.size40', { tail: t('settings.captures.refinement.model.tail.fullQuality') })}
+                  {qwen3SizeLabel('4B', t('settings.captures.refinement.model.tail.fullQuality'))}
                 </SelectItem>
               </SelectContent>
             </Select>
