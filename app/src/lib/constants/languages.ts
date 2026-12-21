@@ -36,7 +36,7 @@ const PROFILE_LANGUAGES = {
 } as const;
 
 /** Languages available in the speech generation form. */
-export const ALL_LANGUAGES = { ...PROFILE_LANGUAGES, sl: 'Slovene' } as const;
+export const ALL_LANGUAGES = { ...PROFILE_LANGUAGES, lt: 'Lithuanian', sl: 'Slovene' } as const;
 
 export type LanguageCode = keyof typeof ALL_LANGUAGES;
 
@@ -74,8 +74,7 @@ export const ENGINE_LANGUAGES: Record<string, readonly LanguageCode[]> = {
   kokoro: ['en', 'es', 'fr', 'hi', 'it', 'pt', 'ja', 'zh'],
   qwen_custom_voice: ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it'],
   qwen_voice_design: ['zh', 'en', 'ja', 'ko', 'de', 'fr', 'ru', 'pt', 'es', 'it'],
-  // ZONOS3-Mini covers 43 languages; these are the ones ALL_LANGUAGES knows
-  // (all but Swahili and Slovene).
+  // ZONOS3-Mini supports these profile languages.
   zonos3: [
     'ar',
     'da',
@@ -115,6 +114,7 @@ export const ENGINE_LANGUAGES: Record<string, readonly LanguageCode[]> = {
     'it',
     'ja',
     'ko',
+    'lt',
     'ms',
     'nl',
     'no',
