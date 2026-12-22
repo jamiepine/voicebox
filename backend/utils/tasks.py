@@ -23,6 +23,13 @@ class GenerationTask:
     profile_id: str
     text_preview: str  # First 50 chars of text
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    stage: str = "queued"
+    chunks_done: int = 0
+    chunks_total: int = 0
+    tokens_generated: int = 0
+    generated_seconds: float = 0.0
+    expected_seconds: Optional[float] = None
+    progress_pct: Optional[float] = None
 
 
 class TaskManager:
@@ -63,6 +70,57 @@ class TaskManager:
         """Mark a generation as complete."""
         if task_id in self._active_generations:
             del self._active_generations[task_id]
+
+    def update_generation_progress(
+        self,
+        task_id: str,
+        *,
+        chunks_done: Optional[int] = None,
+        chunks_total: Optional[int] = None,
+        tokens_generated: Optional[int] = None,
+        generated_seconds: Optional[float] = None,
+        expected_seconds: Optional[float] = None,
+        progress_pct: Optional[float] = None,
+        stage: Optional[str] = None,
+    ) -> None:
+        """Update live per-chunk / per-token progress for an active generation."""
+        task = self._active_generations.get(task_id)
+        if task is None:
+            return
+        if stage is not None:
+            task.stage = stage
+        if chunks_total is not None:
+            task.chunks_total = max(0, int(chunks_total))
+        if chunks_done is not None:
+            task.chunks_done = max(0, int(chunks_done))
+        if tokens_generated is not None:
+            task.tokens_generated = max(0, int(tokens_generated))
+        if generated_seconds is not None:
+            task.generated_seconds = round(max(0.0, float(generated_seconds)), 1)
+        if expected_seconds is not None:
+            task.expected_seconds = round(max(0.1, float(expected_seconds)), 1)
+        if progress_pct is not None:
+            task.progress_pct = round(min(100.0, max(0.0, float(progress_pct))), 1)
+        elif task.chunks_total > 0:
+            task.progress_pct = round(
+                min(100.0, max(0.0, (task.chunks_done / task.chunks_total) * 100.0)),
+                1,
+            )
+
+    def get_generation_progress(self, task_id: str) -> Optional[Dict]:
+        """Return live progress dict for an active generation, if tracked."""
+        task = self._active_generations.get(task_id)
+        if task is None:
+            return None
+        return {
+            "stage": task.stage,
+            "chunks_done": task.chunks_done,
+            "chunks_total": task.chunks_total,
+            "tokens_generated": task.tokens_generated,
+            "generated_seconds": task.generated_seconds,
+            "expected_seconds": task.expected_seconds,
+            "progress_pct": task.progress_pct,
+        }
     
     def get_active_downloads(self) -> List[DownloadTask]:
         """Get all active downloads."""

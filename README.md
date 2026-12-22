@@ -429,6 +429,7 @@ Full API documentation available at `http://127.0.0.1:17493/docs`.
 
 | Feature                            | Description                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------ |
+| **Live generation progress**       | Real-time progress bar during voice generation — per-chunk status surfaced in the UI as each sentence renders |
 | **Windows / Linux auto-paste**     | Dictation paste parity — `SendInput` on Windows, `uinput` / AT-SPI on Linux |
 | **STT engine expansion**           | Qwen3-ASR joining Whisper and Parakeet — better CJK quality              |
 | **Pipeline routing**               | Configurable source → transform → sink chains with webhook + MCP sinks and a preset editor |
