@@ -167,6 +167,14 @@ export interface GenerationResponse {
   queue_position?: number | null;
   /** Sample rate of the rendered audio in Hz. */
   sample_rate?: number | null;
+  /** Live per-chunk / per-token generation progress while active (0-100). */
+  progress_pct?: number | null;
+  chunks_done?: number | null;
+  chunks_total?: number | null;
+  tokens_generated?: number | null;
+  generated_seconds?: number | null;
+  expected_seconds?: number | null;
+  stage?: string | null;
 }
 
 export interface HistoryQuery {

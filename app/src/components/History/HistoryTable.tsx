@@ -92,6 +92,17 @@ export function HistoryTable() {
   const [effectsChain, setEffectsChain] = useState<EffectConfig[]>([]);
   const [applyingEffects, setApplyingEffects] = useState(false);
   const [expandedVersionsId, setExpandedVersionsId] = useState<string | null>(null);
+  const [liveProgress, setLiveProgress] = useState<{
+    id: string;
+    status: string;
+    stage?: string | null;
+    progress_pct?: number | null;
+    chunks_done?: number | null;
+    chunks_total?: number | null;
+    tokens_generated?: number | null;
+    generated_seconds?: number | null;
+    expected_seconds?: number | null;
+  } | null>(null);
   const limit = 20;
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -138,6 +149,67 @@ export function HistoryTable() {
   const currentAudioId = usePlayerStore((state) => state.audioId);
   const isPlaying = usePlayerStore((state) => state.isPlaying);
   const audioUrl = usePlayerStore((state) => state.audioUrl);
+  const historySource = historyData?.items ?? allHistory;
+  const activeGeneration =
+    historySource.filter(isRunning).find((g) => (g.queue_position ?? 0) === 0) ??
+    historySource.find(isRunning) ??
+    null;
+  const activeGenerationId = activeGeneration?.id ?? null;
+
+  // Subscribe to real-time SSE progress for the currently running generation.
+  useEffect(() => {
+    if (!activeGenerationId) {
+      setLiveProgress(null);
+      return;
+    }
+    // Reset cleanly to 0% when a new generation starts.
+    setLiveProgress({
+      id: activeGenerationId,
+      status: activeGeneration?.status ?? 'generating',
+      stage: activeGeneration?.stage ?? activeGeneration?.status ?? 'generating',
+      progress_pct: 0,
+      chunks_done: activeGeneration?.chunks_done ?? 0,
+      chunks_total: activeGeneration?.chunks_total ?? 0,
+      tokens_generated: activeGeneration?.tokens_generated ?? 0,
+      generated_seconds: activeGeneration?.generated_seconds ?? 0,
+      expected_seconds: activeGeneration?.expected_seconds ?? null,
+    });
+
+    const source = new EventSource(apiClient.getGenerationStatusUrl(activeGenerationId));
+    source.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.status === 'completed' || data.status === 'failed' || data.status === 'not_found') {
+          source.close();
+          setLiveProgress(null);
+          queryClient.invalidateQueries({ queryKey: ['history'] });
+          return;
+        }
+        setLiveProgress({
+          id: data.id,
+          status: data.status,
+          stage: data.stage ?? data.status,
+          progress_pct: typeof data.progress_pct === 'number' ? data.progress_pct : null,
+          chunks_done: typeof data.chunks_done === 'number' ? data.chunks_done : null,
+          chunks_total: typeof data.chunks_total === 'number' ? data.chunks_total : null,
+          tokens_generated:
+            typeof data.tokens_generated === 'number' ? data.tokens_generated : null,
+          generated_seconds:
+            typeof data.generated_seconds === 'number' ? data.generated_seconds : null,
+          expected_seconds:
+            typeof data.expected_seconds === 'number' ? data.expected_seconds : null,
+        });
+      } catch {
+        // Ignore malformed SSE frames
+      }
+    };
+    source.onerror = () => {
+      source.close();
+    };
+    return () => {
+      source.close();
+    };
+  }, [activeGenerationId, queryClient]);
   const isPlayerVisible = !!audioUrl;
 
   // Update accumulated history when new data arrives
@@ -518,6 +590,139 @@ export function HistoryTable() {
         </div>
       ) : (
         <>
+          {(() => {
+            const totalCount = Math.max(total, history.length);
+            const completedCount = history.filter((g) => g.status === 'completed').length;
+            const activeItems = history.filter(isRunning);
+            const currentItem =
+              activeItems.find((g) => (g.queue_position ?? 0) === 0) ?? activeItems[0] ?? null;
+            const failedItemsCount = history.filter((g) => g.status === 'failed').length;
+            const remainingCount = Math.max(0, totalCount - completedCount - failedItemsCount);
+            const live =
+              currentItem && liveProgress?.id === currentItem.id ? liveProgress : currentItem;
+            const chunksDone = live?.chunks_done ?? null;
+            const chunksTotal = live?.chunks_total ?? null;
+            const tokensGen = live?.tokens_generated ?? null;
+            const genSec = live?.generated_seconds ?? null;
+            const expSec = live?.expected_seconds ?? null;
+            const hasLivePct = currentItem != null && typeof live?.progress_pct === 'number';
+            const currentPct = currentItem
+              ? hasLivePct
+                ? Math.min(100, Math.max(0, live.progress_pct as number))
+                : 0
+              : completedCount > 0 && remainingCount === 0
+                ? 100
+                : 0;
+            const currentStage = currentItem
+              ? (live?.stage ?? currentItem.stage ?? currentItem.status)
+              : failedItemsCount > 0 && completedCount === 0
+                ? 'failed'
+                : 'completed';
+            const statusLabel =
+              currentStage === 'loading_model'
+                ? 'Loading Model'
+                : currentStage === 'generating'
+                  ? 'Generating'
+                  : currentStage === 'failed'
+                    ? 'Failed'
+                    : 'Completed';
+            return (
+              <div className="mb-2.5 rounded-md border border-border/80 bg-card px-3.5 py-3 text-xs space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold tracking-wider uppercase text-foreground">
+                      Voice Generation
+                    </span>
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium border',
+                        (statusLabel === 'Generating' || statusLabel === 'Loading Model') &&
+                          'bg-accent/15 text-accent border-accent/35',
+                        statusLabel === 'Completed' &&
+                          'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                        statusLabel === 'Failed' &&
+                          'bg-destructive/15 text-destructive border-destructive/30',
+                      )}
+                    >
+                      {(statusLabel === 'Generating' || statusLabel === 'Loading Model') && (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      )}
+                      {statusLabel}
+                    </span>
+                  </div>
+                  <span className="font-semibold tabular-nums text-accent">
+                    {currentItem && currentStage === 'loading_model'
+                      ? 'Loading…'
+                      : currentItem && currentStage === 'generating'
+                        ? `~${currentPct.toFixed(0)}%`
+                        : `${currentPct.toFixed(0)}%`}
+                  </span>
+                </div>
+
+                {/* Current audio live progress bar */}
+                <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    className={cn(
+                      'h-full rounded-full bg-accent transition-all duration-300 ease-out',
+                      currentItem && currentStage === 'loading_model' && 'w-1/5 animate-pulse',
+                    )}
+                    style={
+                      currentItem && currentStage === 'loading_model'
+                        ? undefined
+                        : { width: `${Math.min(100, Math.max(0, currentPct))}%` }
+                    }
+                  />
+                </div>
+
+                {/* Current file details */}
+                {currentItem ? (
+                  <div className="space-y-1 text-[11px] text-muted-foreground">
+                    <div className="truncate">
+                      Current file:{' '}
+                      <strong className="text-foreground">{currentItem.profile_name}</strong> —{' '}
+                      {currentItem.text}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums">
+                      <span>
+                        Generated:{' '}
+                        <strong className="text-foreground">
+                          {genSec != null
+                            ? `${currentStage === 'generating' ? '~' : ''}${genSec.toFixed(1)}s`
+                            : '0.0s'}
+                        </strong>
+                        {expSec != null ? ` / ~${expSec.toFixed(1)}s est.` : ''}
+                        {chunksTotal != null && chunksTotal > 0
+                          ? ` · Chunk ${chunksDone ?? 0} / ${chunksTotal}`
+                          : ''}
+                        {tokensGen != null && tokensGen > 0 ? ` · ${tokensGen} tokens` : ''}
+                      </span>
+                      <span>
+                        Overall batch:{' '}
+                        <strong className="text-foreground">
+                          {completedCount} / {totalCount} files
+                        </strong>
+                        {remainingCount > 0 ? ` (${remainingCount} remaining)` : ''}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
+                    <span>
+                      {failedItemsCount > 0 && completedCount === 0
+                        ? 'Last generation failed.'
+                        : 'Ready for next voice generation.'}
+                    </span>
+                    <span>
+                      Overall batch:{' '}
+                      <strong className="text-foreground">
+                        {completedCount} / {totalCount} files
+                      </strong>
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
           <div className="flex items-center justify-between gap-2 px-1 pb-2">
             <span className="text-xs text-muted-foreground">
               {selectMode

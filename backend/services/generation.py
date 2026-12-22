@@ -84,6 +84,7 @@ async def run_generation(
         tts_model = get_tts_backend_for_engine(engine)
 
         if not tts_model.is_loaded():
+            task_manager.update_generation_progress(generation_id, stage="loading_model")
             await history.update_generation_status(generation_id, "loading_model", bg_db)
 
         await load_engine_model(engine, model_size)
@@ -95,6 +96,9 @@ async def run_generation(
             engine=engine,
         )
 
+        if task_manager.get_generation_progress(generation_id) is None:
+            task_manager.start_generation(generation_id, profile_id, text)
+        task_manager.update_generation_progress(generation_id, stage="generating")
         await history.update_generation_status(generation_id, "generating", bg_db)
         trim_fn = trim_tts_output if engine_needs_trim(engine) else None
         runaway_detector = has_tts_runaway if engine_retries_runaway(engine) else None
@@ -105,6 +109,13 @@ async def run_generation(
             instruct=instruct,
             trim_fn=trim_fn,
             runaway_detector=runaway_detector,
+            on_progress=lambda done, total, **extra: task_manager.update_generation_progress(
+                generation_id,
+                chunks_done=done,
+                chunks_total=total,
+                stage="generating",
+                **extra,
+            ),
         )
         if max_chunk_chars is not None:
             gen_kwargs["max_chunk_chars"] = max_chunk_chars

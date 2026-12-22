@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from .. import config, models
 from ..services import export_import, history
 from ..services.task_queue import get_queue_position
+from ..utils.tasks import get_task_manager
 from ..utils.ffmpeg import encode_audio
 from ..utils.http import safe_content_disposition
 from ..database import Generation as DBGeneration, VoiceProfile as DBVoiceProfile, get_db
@@ -36,8 +37,18 @@ async def list_history(
         offset=offset,
     )
     result = await history.list_generations(query, db)
+    tm = get_task_manager()
     for item in result.items:
         item.queue_position = get_queue_position(item.id)
+        prog = tm.get_generation_progress(item.id)
+        if prog is not None:
+            item.progress_pct = prog["progress_pct"]
+            item.chunks_done = prog["chunks_done"]
+            item.chunks_total = prog["chunks_total"]
+            item.tokens_generated = prog["tokens_generated"]
+            item.generated_seconds = prog["generated_seconds"]
+            item.expected_seconds = prog["expected_seconds"]
+            item.stage = prog["stage"]
     return result
 
 
@@ -95,6 +106,7 @@ async def get_generation(
         raise HTTPException(status_code=404, detail="Generation not found")
 
     gen, profile_name = result
+    prog = get_task_manager().get_generation_progress(gen.id)
     return models.HistoryResponse(
         id=gen.id,
         profile_id=gen.profile_id,
@@ -114,6 +126,13 @@ async def get_generation(
         generation_seconds=gen.generation_seconds,
         sample_rate=gen.sample_rate,
         queue_position=get_queue_position(gen.id),
+        progress_pct=prog["progress_pct"] if prog is not None else None,
+        chunks_done=prog["chunks_done"] if prog is not None else None,
+        chunks_total=prog["chunks_total"] if prog is not None else None,
+        tokens_generated=prog["tokens_generated"] if prog is not None else None,
+        generated_seconds=prog["generated_seconds"] if prog is not None else None,
+        expected_seconds=prog["expected_seconds"] if prog is not None else None,
+        stage=prog["stage"] if prog is not None else None,
     )
 
 

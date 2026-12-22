@@ -213,6 +213,7 @@ class PyTorchTTSBackend:
         language: str = "en",
         seed: Optional[int] = None,
         instruct: Optional[str] = None,
+        on_token_progress=None,
     ) -> Tuple[np.ndarray, int]:
         """
         Generate audio from text using voice prompt.
@@ -223,6 +224,7 @@ class PyTorchTTSBackend:
             language: Language code (en or zh)
             seed: Random seed for reproducibility
             instruct: Natural language instruction for speech delivery control
+            on_token_progress: Optional callback invoked with live generated codec token count
 
         Returns:
             Tuple of (audio_array, sample_rate)
@@ -232,20 +234,48 @@ class PyTorchTTSBackend:
 
         def _generate_sync():
             """Run synchronous generation in thread pool."""
+            import time as _time
+
             # Set seed if provided
             if seed is not None:
                 manual_seed(seed, self.device)
 
-            # See _create_prompt_sync comment — inference runs with the
-            # process's default HF_HUB_OFFLINE state (issue #462).
-            with torch.inference_mode():
-                wavs, sample_rate = self.model.generate_voice_clone(
-                    text=text,
-                    voice_clone_prompt=voice_prompt,
-                    language=LANGUAGE_CODE_TO_NAME.get(language, "auto"),
-                    instruct=instruct,
-                )
-            return wavs[0], sample_rate
+            hook_handle = None
+            if on_token_progress is not None:
+                talker = getattr(getattr(self.model, "model", None), "talker", None)
+                if talker is not None and hasattr(talker, "register_forward_hook"):
+                    state = {"tokens": 0, "last_ts": 0.0}
+
+                    def _talker_hook(_module, _args, kwargs_or_out):
+                        # Count each autoregressive decode step (skip initial prefill batch if needed).
+                        state["tokens"] += 1
+                        now = _time.monotonic()
+                        if now - state["last_ts"] >= 0.25 or state["tokens"] == 1:
+                            state["last_ts"] = now
+                            try:
+                                on_token_progress(state["tokens"])
+                            except Exception:
+                                pass
+
+                    try:
+                        hook_handle = talker.register_forward_hook(_talker_hook)
+                    except Exception:
+                        hook_handle = None
+
+            try:
+                # See _create_prompt_sync comment — inference runs with the
+                # process's default HF_HUB_OFFLINE state (issue #462).
+                with torch.inference_mode():
+                    wavs, sample_rate = self.model.generate_voice_clone(
+                        text=text,
+                        voice_clone_prompt=voice_prompt,
+                        language=LANGUAGE_CODE_TO_NAME.get(language, "auto"),
+                        instruct=instruct,
+                    )
+                return wavs[0], sample_rate
+            finally:
+                if hook_handle is not None:
+                    hook_handle.remove()
 
         # Run blocking inference in thread pool to avoid blocking event loop
         audio, sample_rate = await asyncio.to_thread(_generate_sync)

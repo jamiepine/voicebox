@@ -12,7 +12,12 @@ export function useHistory(query?: HistoryQuery) {
     queryKey: ['history', query],
     queryFn: () => apiClient.listHistory(query),
     refetchInterval: (q) =>
-      q.state.data?.items.some((item) => (item.queue_position ?? 0) > 0)
+      q.state.data?.items.some(
+        (item) =>
+          (item.queue_position ?? 0) > 0 ||
+          item.status === 'generating' ||
+          item.status === 'loading_model',
+      )
         ? QUEUED_REFETCH_MS
         : false,
   });

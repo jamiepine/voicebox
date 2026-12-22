@@ -191,6 +191,14 @@ class HistoryResponse(BaseModel):
     sample_rate: Optional[int] = None
     # Jobs ahead of this one in the generation queue; 0 while running.
     queue_position: Optional[int] = None
+    # Live per-chunk / per-token generation progress while active (None when finished/untracked).
+    progress_pct: Optional[float] = None
+    chunks_done: Optional[int] = None
+    chunks_total: Optional[int] = None
+    tokens_generated: Optional[int] = None
+    generated_seconds: Optional[float] = None
+    expected_seconds: Optional[float] = None
+    stage: Optional[str] = None
 
     class Config:
         from_attributes = True

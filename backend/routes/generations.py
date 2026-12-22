@@ -351,10 +351,12 @@ async def cancel_generation(generation_id: str, db: Session = Depends(get_db)):
 
 @router.get("/generate/{generation_id}/status")
 async def get_generation_status(generation_id: str, db: Session = Depends(get_db)):
-    """SSE endpoint that streams generation status updates."""
+    """SSE endpoint that streams generation status and live synthesis progress."""
     import json
+    from ..utils.tasks import get_task_manager
 
     async def event_stream():
+        tm = get_task_manager()
         try:
             while True:
                 db.expire_all()
@@ -363,21 +365,30 @@ async def get_generation_status(generation_id: str, db: Session = Depends(get_db
                     yield f"data: {json.dumps({'status': 'not_found', 'id': generation_id})}\n\n"
                     return
 
+                status = gen.status or "completed"
+                prog = tm.get_generation_progress(generation_id)
                 payload = {
                     "id": gen.id,
-                    "status": gen.status or "completed",
+                    "status": status,
                     "duration": gen.duration,
                     "error": gen.error,
                     # Agent-originated sources ("mcp", "rest") skip main-window
                     # autoplay — the floating pill plays those directly.
                     "source": gen.source,
+                    "stage": prog["stage"] if prog is not None else status,
+                    "progress_pct": prog["progress_pct"] if prog is not None else (100.0 if status == "completed" else None),
+                    "chunks_done": prog["chunks_done"] if prog is not None else None,
+                    "chunks_total": prog["chunks_total"] if prog is not None else None,
+                    "tokens_generated": prog["tokens_generated"] if prog is not None else None,
+                    "generated_seconds": prog["generated_seconds"] if prog is not None else gen.duration,
+                    "expected_seconds": prog["expected_seconds"] if prog is not None else None,
                 }
                 yield f"data: {json.dumps(payload)}\n\n"
 
-                if (gen.status or "completed") in ("completed", "failed"):
+                if status in ("completed", "failed"):
                     return
 
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.4)
         except (BrokenPipeError, ConnectionResetError, asyncio.CancelledError):
             logger.debug("SSE client disconnected for generation %s", generation_id)
 
