@@ -1,5 +1,6 @@
 """LuxTTS turns the vocoder's short-input crash into a readable error (#1046)."""
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -8,6 +9,9 @@ from backend.backends.luxtts_backend import LuxTTSBackend
 
 
 class _FakeModel:
+    # One token per character: a phonemizer that still has its data.
+    tokenizer = SimpleNamespace(texts_to_token_ids=lambda texts: [list(range(len(t))) for t in texts])
+
     def __init__(self, error: Exception) -> None:
         self.error = error
 
