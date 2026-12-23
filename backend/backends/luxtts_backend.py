@@ -27,6 +27,29 @@ logger = logging.getLogger(__name__)
 # HuggingFace repo for model weight detection
 LUXTTS_HF_REPO = "YatharthS/LuxTTS"
 
+# espeak returns a phoneme for nearly every letter of the probe. Once its data
+# files are gone it returns none, without raising.
+_PHONEMIZER_PROBE = "hello world"
+_MIN_PHONEMES = 4
+
+
+def _check_phonemizer(model) -> None:
+    """Raise if espeak lost its data files while the server was running.
+
+    The onefile build unpacks them to a temp folder, and macOS deletes temp
+    files that go unused for a few days. LuxTTS then speaks babble instead of
+    failing (#1051).
+    """
+    tokens = model.tokenizer.texts_to_token_ids([_PHONEMIZER_PROBE])
+    if len(tokens[0]) < _MIN_PHONEMES:
+        raise RuntimeError("LuxTTS lost its pronunciation data. Quit Voicebox and its server, then start it again.")
+
+
+def _is_degenerate_prompt(voice_prompt: dict) -> bool:
+    """Whether a cached prompt was encoded after espeak lost its data (#1051)."""
+    tokens = voice_prompt.get("prompt_tokens")
+    return isinstance(tokens, list) and bool(tokens) and len(tokens[0]) < _MIN_PHONEMES
+
 
 def _prompt_on_device(voice_prompt: dict, device: str) -> dict:
     """Move a voice prompt's tensors onto the model's device.
@@ -139,10 +162,11 @@ class LuxTTSBackend:
 
         if cache_key:
             cached = get_cached_voice_prompt(cache_key)
-            if cached is not None and isinstance(cached, dict):
+            if cached is not None and isinstance(cached, dict) and not _is_degenerate_prompt(cached):
                 return cached, True
 
         def _encode_sync():
+            _check_phonemizer(self.model)
             return self.model.encode_prompt(
                 prompt_audio=str(audio_path),
                 duration=5,
@@ -183,6 +207,8 @@ class LuxTTSBackend:
         await self.load_model()
 
         def _generate_sync():
+            _check_phonemizer(self.model)
+
             if seed is not None:
                 manual_seed(seed, self.device)
 

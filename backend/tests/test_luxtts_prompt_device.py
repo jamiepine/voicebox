@@ -6,6 +6,7 @@ to be on the same device". The ``meta`` device stands in for the GPU so this
 runs on a CPU-only torch.
 """
 
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -16,6 +17,9 @@ from backend.backends.luxtts_backend import LuxTTSBackend
 
 
 class _RecordingModel:
+    # One token per character: a phonemizer that still has its data.
+    tokenizer = SimpleNamespace(texts_to_token_ids=lambda texts: [list(range(len(t))) for t in texts])
+
     def __init__(self) -> None:
         self.encode_dict: dict[str, Any] | None = None
 
