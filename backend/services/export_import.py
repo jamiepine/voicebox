@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..models import VoiceProfileResponse
 from ..database import VoiceProfile as DBVoiceProfile, ProfileSample as DBProfileSample, Generation as DBGeneration, GenerationVersion as DBGenerationVersion
-from .profiles import create_profile, add_profile_sample
+from .profiles import CLONING_ENGINES, create_profile, add_profile_sample, model_size_valid_for_engine
 from ..models import VoiceProfileCreate
 from .. import config
 
@@ -40,6 +40,29 @@ def _get_unique_profile_name(name: str, db: Session) -> str:
         
         name = f"{base_name} ({counter})"
         counter += 1
+
+
+def _importable_default_engine(profile_data: dict) -> tuple[str | None, str | None]:
+    """The (default_engine, default_model_size) an imported profile may keep.
+
+    Import always creates a cloned profile, so only a cloning engine that is
+    switched on in this install can come across; anything else (an engine
+    from a newer version, an experimental engine that is off here, a
+    designed/preset engine, or a malformed manifest value) is dropped
+    rather than failing the whole import. The model size only comes across
+    when the engine actually ships it.
+    """
+    engine = profile_data.get("default_engine")
+    if not isinstance(engine, str) or engine not in CLONING_ENGINES:
+        return None, None
+    from ..backends import is_tts_engine_enabled
+
+    if not is_tts_engine_enabled(engine):
+        return None, None
+    model_size = profile_data.get("default_model_size")
+    if not isinstance(model_size, str) or not model_size_valid_for_engine(engine, model_size):
+        model_size = None
+    return engine, model_size
 
 
 def export_profile_to_zip(profile_id: str, db: Session) -> bytes:
@@ -87,6 +110,8 @@ def export_profile_to_zip(profile_id: str, db: Session) -> bytes:
                 "name": profile.name,
                 "description": profile.description,
                 "language": profile.language,
+                "default_engine": getattr(profile, "default_engine", None),
+                "default_model_size": getattr(profile, "default_model_size", None),
             },
             "has_avatar": has_avatar,
         }
@@ -168,11 +193,15 @@ async def import_profile_from_zip(file_bytes: bytes, db: Session) -> VoiceProfil
             original_name = profile_data.get("name", "Imported Profile")
             unique_name = _get_unique_profile_name(original_name, db)
             
-            # Create profile
+            # Create profile, keeping the exported default engine when this
+            # install can actually use it (see _importable_default_engine).
+            default_engine, default_model_size = _importable_default_engine(profile_data)
             profile_create = VoiceProfileCreate(
                 name=unique_name,
                 description=profile_data.get("description"),
                 language=profile_data.get("language", "en"),
+                default_engine=default_engine,
+                default_model_size=default_model_size,
             )
             
             profile = await create_profile(profile_create, db)
@@ -309,6 +338,8 @@ def export_generation_to_zip(generation_id: str, db: Session) -> bytes:
                 "name": profile.name,
                 "description": profile.description,
                 "language": profile.language,
+                "default_engine": getattr(profile, "default_engine", None),
+                "default_model_size": getattr(profile, "default_model_size", None),
             },
             "versions": version_entries,
         }
