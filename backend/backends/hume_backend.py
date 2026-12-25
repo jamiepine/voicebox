@@ -47,10 +47,6 @@ TADA_MODEL_REPOS = {
 }
 
 # Key weight files for cache detection
-_TADA_MODEL_WEIGHT_FILES = [
-    "model.safetensors",
-]
-
 _TADA_CODEC_WEIGHT_FILES = [
     "encoder/model.safetensors",
 ]
@@ -87,7 +83,7 @@ class HumeTadaBackend:
 
     def _is_model_cached(self, model_size: str = "1B") -> bool:
         repo = TADA_MODEL_REPOS.get(model_size, TADA_1B_REPO)
-        model_cached = is_model_cached(repo, required_files=_TADA_MODEL_WEIGHT_FILES)
+        model_cached = is_model_cached(repo)  # any weights: 1B is one file, 3B comes in shards
         codec_cached = is_model_cached(TADA_CODEC_REPO, required_files=_TADA_CODEC_WEIGHT_FILES)
         tokenizer_cached = is_model_cached(TADA_TOKENIZER_REPO, required_files=_TADA_TOKENIZER_FILES)
         return model_cached and codec_cached and tokenizer_cached
