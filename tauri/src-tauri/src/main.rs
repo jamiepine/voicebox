@@ -14,6 +14,7 @@ mod input_monitoring;
 mod key_codes;
 mod keyboard_layout;
 mod mic_capture;
+mod redirection_guard;
 mod speak_monitor;
 mod synthetic_keys;
 
@@ -1839,6 +1840,11 @@ fn updater_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry, tauri_plugin_updat
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    if redirection_guard::relaunch_if_tainted() {
+        return;
+    }
+
     #[cfg(target_os = "linux")]
     default_webkit_renderer();
 

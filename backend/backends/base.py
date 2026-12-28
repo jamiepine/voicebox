@@ -17,7 +17,10 @@ import numpy as np
 
 from ..utils.audio import normalize_audio, load_audio
 from ..utils.download_state import is_download_in_progress, verified_snapshot_complete
-from ..utils.hf_offline_patch import force_offline_if_cached
+from ..utils.hf_offline_patch import (
+    force_offline_if_cached,
+    is_windows_redirection_trust_enforced,
+)
 from ..utils.progress import get_progress_manager
 from ..utils.hf_progress import HFProgressTracker, create_hf_progress_callback
 from ..utils.tasks import get_task_manager
@@ -343,6 +346,29 @@ def model_load_error(model_name: str) -> Optional[str]:
     return _model_load_errors.get(model_name)
 
 
+_REDIRECTION_GUARD_ERROR_MARKERS = (
+    "Should have a `model_type` key",
+    "Can't load feature extractor",
+    "does not appear to have a file named",
+    "untrusted mount point",
+)
+
+_REDIRECTION_GUARD_HINT = (
+    "Windows RedirectionGuard (EnforceRedirectionTrust) is blocking Hugging Face "
+    "cache symlinks in this process (typically inherited when Voicebox is launched "
+    "directly from the MSI installer). Fully quit Voicebox and relaunch it from the "
+    "Start Menu."
+)
+
+
+def _looks_like_redirection_guard_failure(exc: BaseException, message: str, chain: list[BaseException]) -> bool:
+    if any(getattr(item, "winerror", None) == 448 for item in chain):
+        return True
+    if any(type(item).__name__ == "LocalEntryNotFoundError" for item in chain):
+        return True
+    return any(marker in message for marker in _REDIRECTION_GUARD_ERROR_MARKERS)
+
+
 def hub_error_message(exc: BaseException) -> str:
     """``str(exc)``, plus the underlying cause when the Hugging Face hub couldn't be reached.
 
@@ -351,13 +377,21 @@ def hub_error_message(exc: BaseException) -> str:
     cached files", whether the load ran offline or the network failed. The
     actual reason (offline mode, a DNS, proxy or TLS error, a timeout) is only
     in the exception chain, so append its innermost link (#1379).
+
+    When Windows RedirectionGuard (EnforceRedirectionTrust) is active on the
+    process, prepend a clear relaunch hint if the error matches the cache
+    symlink traversal failures it triggers.
     """
     message = str(exc)
-    chain = []
+    chain: list[BaseException] = []
     link: Optional[BaseException] = exc
     while link is not None and link not in chain:
         chain.append(link)
         link = link.__cause__
+
+    if is_windows_redirection_trust_enforced() and _looks_like_redirection_guard_failure(exc, message, chain):
+        return f"{_REDIRECTION_GUARD_HINT}\nDetails: {message}"
+
     if not any(type(item).__name__ == "LocalEntryNotFoundError" for item in chain):
         return message
     root = chain[-1]
