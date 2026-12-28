@@ -6,6 +6,7 @@ are already downloaded. Must be imported BEFORE mlx_audio.
 
 import logging
 import os
+import sys
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -228,6 +229,98 @@ def force_offline_if_cached(is_cached: bool, model_label: str = ""):
 
 
 _mistral_regex_patched = False
+_redirection_guard_patched = False
+
+_PROCESS_REDIRECTION_TRUST_POLICY = 16
+_ENFORCE_REDIRECTION_TRUST_BIT = 0x1
+
+
+def is_windows_redirection_trust_enforced() -> bool:
+    """Return True when Windows RedirectionGuard (EnforceRedirectionTrust) is active.
+
+    On Windows 11, ``msiexec.exe`` runs with ``ProcessRedirectionTrustPolicy``
+    enforced and child processes launched directly by the MSI installer inherit
+    it. Under this policy the kernel rejects traversal of non-admin symlinks
+    with ``WinError 448`` (``ERROR_UNTRUSTED_MOUNT_POINT``), breaking Hugging
+    Face Hub's relative cache symlinks (``snapshots/<rev>/<file> -> ../../blobs/...``).
+    """
+    if sys.platform != "win32":
+        return False
+
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.GetProcessMitigationPolicy.argtypes = [
+            wintypes.HANDLE,
+            wintypes.DWORD,
+            ctypes.c_void_p,
+            ctypes.c_size_t,
+        ]
+        kernel32.GetProcessMitigationPolicy.restype = wintypes.BOOL
+
+        flags = wintypes.DWORD(0)
+        ok = kernel32.GetProcessMitigationPolicy(
+            kernel32.GetCurrentProcess(),
+            _PROCESS_REDIRECTION_TRUST_POLICY,
+            ctypes.byref(flags),
+            ctypes.sizeof(flags),
+        )
+        return bool(ok and (flags.value & _ENFORCE_REDIRECTION_TRUST_BIT))
+    except Exception:
+        logger.debug("GetProcessMitigationPolicy check failed", exc_info=True)
+        return False
+
+
+def patch_huggingface_hub_redirection_guard() -> bool:
+    """Disable huggingface_hub symlink creation when Windows RedirectionGuard is active.
+
+    ``huggingface_hub.file_download.are_symlinks_supported()`` only checks that
+    ``os.symlink()`` succeeds — it never verifies that traversing the created
+    symlink succeeds. Under Windows RedirectionGuard + Developer Mode, creating
+    a symlink succeeds while reading it fails with ``WinError 448``. Returning
+    ``False`` forces plain-file storage in the cache as defense-in-depth when
+    the sidecar was still launched from a tainted process.
+
+    Returns:
+        True if the patch was installed (or already active), False otherwise.
+    """
+    global _redirection_guard_patched
+    if _redirection_guard_patched:
+        return True
+
+    if not is_windows_redirection_trust_enforced():
+        return False
+
+    logger.warning(
+        "[redirection-guard] Windows EnforceRedirectionTrust is active on this process "
+        "(typically inherited when launched directly from the MSI installer). "
+        "Disabling Hugging Face cache symlinks for this session; quit and relaunch "
+        "Voicebox from the Start Menu for full cache symlink compatibility."
+    )
+
+    try:
+        import huggingface_hub
+        import huggingface_hub.file_download as fd
+
+        def _symlinks_disabled(cache_dir: str | Path | None = None) -> bool:
+            return False
+
+        if hasattr(fd, "_are_symlinks_supported_in_dir"):
+            fd._are_symlinks_supported_in_dir.clear()
+        fd.are_symlinks_supported = _symlinks_disabled
+        if hasattr(huggingface_hub, "are_symlinks_supported"):
+            huggingface_hub.are_symlinks_supported = _symlinks_disabled
+        _redirection_guard_patched = True
+        return True
+    except ImportError:
+        logger.debug("huggingface_hub not available, skipping redirection-guard patch")
+        return False
+    except Exception:
+        logger.exception("failed to patch huggingface_hub for Windows RedirectionGuard")
+        return False
 
 
 def patch_transformers_mistral_regex():
@@ -351,5 +444,6 @@ def ensure_original_qwen_config_cached():
 
 if os.environ.get("VOICEBOX_OFFLINE_PATCH", "1") != "0":
     patch_huggingface_hub_offline()
+    patch_huggingface_hub_redirection_guard()
     patch_transformers_mistral_regex()
     ensure_original_qwen_config_cached()
