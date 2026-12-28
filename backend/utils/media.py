@@ -59,6 +59,7 @@ ISO639_2 = {
     "it": "ita",
     "ja": "jpn",
     "ko": "kor",
+    "mr": "mar",
     "ms": "may",
     "nl": "dut",
     "no": "nor",

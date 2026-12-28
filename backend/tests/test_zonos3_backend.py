@@ -102,7 +102,7 @@ def test_enabled_engine_registers(flag_on):
     assert not cfg.supports_instruct
     assert cfg.needs_trim
     assert "sw" not in cfg.languages
-    assert {"en", "es", "ja", "de", "fr", "zh", "he", "ar"} <= set(cfg.languages)
+    assert {"en", "es", "ja", "de", "fr", "zh", "he", "ar", "mr"} <= set(cfg.languages)
 
     entry = {e["engine"]: e for e in caps.build_engine_capabilities()}["zonos3"]
     assert entry["voice_types"] == ["cloned"]

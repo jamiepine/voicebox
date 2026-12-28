@@ -679,6 +679,7 @@ def _get_experimental_tts_configs() -> list[ModelConfig]:
                     "el",
                     "fi",
                     "hi",
+                    "mr",
                     "ms",
                     "nl",
                     "no",

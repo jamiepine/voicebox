@@ -132,8 +132,8 @@ async def generate_speech(
 
     if strict_controls:
         _check_controls(data, profile, engine, model_size)
-    elif data.language == "sl":
-        # Slovene is only accepted by the request schema for engines that speak it;
+    elif data.language in ("sl", "mr"):
+        # Slovene and Marathi are only accepted by the request schema for engines that speak it;
         # lenient agent paths (MCP, /speak) must not queue it for an engine that ignores it.
         _check_controls(
             data.model_copy(update={"instruct": None, "personality": False}), profile, engine, model_size

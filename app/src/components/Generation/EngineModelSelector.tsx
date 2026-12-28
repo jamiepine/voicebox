@@ -129,7 +129,7 @@ const ENGINE_DESCRIPTIONS: Record<string, string> = {
   tada: 'HumeAI, 700s+ coherent audio',
   kokoro: '82M params, CPU realtime, 8 langs',
   omnivoice: '24 languages, voice design. CC-BY-NC weights: non-commercial use only',
-  zonos3: 'Experimental. 22 languages, 44.1 kHz, Apache-2.0 weights',
+  zonos3: 'Experimental. 23 languages, 44.1 kHz, Apache-2.0 weights',
 };
 
 /** Options that tend to run out of memory on GPUs under SMALL_GPU_VRAM_MB. */
