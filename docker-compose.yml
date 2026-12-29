@@ -1,4 +1,5 @@
-# Voicebox — CPU build (default)
+# Voicebox — default build. PyTorch comes from PyPI, which on x86_64 is the
+# CUDA build; it runs on CPU unless you give the container an NVIDIA GPU.
 # For AMD ROCm GPU acceleration use the overlay:
 #   docker compose -f docker-compose.yml -f docker-compose.rocm.yml up --build
 
