@@ -123,6 +123,9 @@ def split_text_into_chunks(
             split_pos = _find_last_clause_boundary(segment)
         if split_pos == -1:
             split_pos = segment.rfind(" ")
+            # The closing bracket of a tag like [clear throat] can be beyond the budget.
+            if split_pos != -1 and "[" in segment and _inside_bracket_tag(remaining, split_pos):
+                split_pos = -1
         if split_pos == -1:
             # Absolute fallback: hard cut but avoid splitting inside a tag
             split_pos = _safe_hard_cut(remaining, len(segment))

@@ -126,6 +126,16 @@ def test_hard_cut_does_not_split_tag_straddling_budget():
     assert chunks[1].startswith("[noise]")
 
 
+@pytest.mark.parametrize(("prefix", "measure"), [("pause", len), ("稍等", chunked_tts.utf8_byte_length)])
+def test_whitespace_split_keeps_multiword_tag_atomic(prefix, measure):
+    text = f"{prefix} [clear throat] now"
+    budget = measure(f"{prefix} [clear th")
+
+    chunks = chunked_tts.split_text_into_chunks(text, budget, measure=measure)
+
+    assert chunks == [prefix, "[clear throat]", "now"]
+
+
 def test_hard_cut_keeps_boundary_starting_tag_atomic():
     chunks = chunked_tts.split_text_into_chunks(BOUNDARY_TAG_TEXT, HARD_CUT_BUDGET)
 
