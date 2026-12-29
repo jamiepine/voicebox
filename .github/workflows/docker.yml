@@ -1,0 +1,153 @@
+name: Docker
+
+# Builds the CPU and CUDA images, starts each one and checks it, then, on a
+# version tag only, publishes them to GitHub Container Registry:
+#
+#   ghcr.io/<owner>/voicebox:0.8.0        :0.8        :latest         (CPU)
+#   ghcr.io/<owner>/voicebox:0.8.0-cuda   :0.8-cuda   :latest-cuda    (NVIDIA)
+#
+# Pull requests that touch the image and manual runs build and test the
+# images but never push them. Pre-release tags (v0.8.0-rc.1) publish only
+# their exact version and leave :latest and :0.8 alone.
+
+on:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "scripts/rocm-entrypoint.sh"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io
+  # Local-only tag for the image under test; never pushed.
+  TEST_IMAGE: voicebox:ci
+
+jobs:
+  image:
+    name: ${{ matrix.variant }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: cpu
+            suffix: ""
+          - variant: cuda
+            suffix: "-cuda"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The CUDA image is several GB and exists twice during the job (build
+      # cache + the copy loaded for the test), which does not fit on a stock
+      # runner.
+      - name: Free up disk space
+        timeout-minutes: 15
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}
+          # latest=auto: only a stable semver tag moves :latest / :latest-cuda.
+          flavor: |
+            latest=auto
+            suffix=${{ matrix.suffix }},onlatest=true
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build image for testing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: |
+            PYTORCH_VARIANT=${{ matrix.variant }}
+          load: true
+          tags: ${{ env.TEST_IMAGE }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Check the PyTorch build matches the variant
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          docker image ls "$TEST_IMAGE"
+          out=$(docker run --rm --entrypoint python "$TEST_IMAGE" -c \
+            "import torch; print(torch.__version__, torch.version.cuda)")
+          echo "torch: $out"
+          case "$VARIANT:${out##* }" in
+            cpu:None) ;;
+            cpu:*) echo "::error::cpu image ships a CUDA build of PyTorch"; exit 1 ;;
+            cuda:None) echo "::error::cuda image ships a CPU-only build of PyTorch"; exit 1 ;;
+          esac
+
+      - name: Start the container and wait for /health
+        run: |
+          docker run -d --name voicebox -p 127.0.0.1:17493:17493 "$TEST_IMAGE"
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:17493/health; then
+              echo
+              # The web UI must be in the image too, not only the API.
+              curl -fsS -H 'Accept: text/html' http://127.0.0.1:17493/ | grep -qi '<!doctype html'
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' voicebox)" != "true" ]; then
+              break
+            fi
+            sleep 5
+          done
+          echo "::error::container did not become healthy"
+          docker logs voicebox
+          exit 1
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f voicebox || true
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Same inputs as the test build, so every layer comes from the builder's
+      # cache and the pushed image is the one that was just tested.
+      - name: Push image
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: |
+            PYTORCH_VARIANT=${{ matrix.variant }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

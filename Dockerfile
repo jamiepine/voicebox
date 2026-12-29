@@ -2,13 +2,17 @@
 # Voicebox — Local TTS Server with Web UI
 # 3-stage build: Frontend → Python deps → Runtime
 #
-# Build variants:
-#   CPU (default):  docker compose up --build
-#   ROCm (AMD GPU): docker compose -f docker-compose.yml -f docker-compose.rocm.yml up --build
+# Build variants (PYTORCH_VARIANT):
+#   cuda (default): docker compose up --build
+#                   PyTorch from PyPI. On x86_64 that is the CUDA build, which
+#                   also runs on CPU; on arm64 it is CPU-only.
+#   cpu:            docker build --build-arg PYTORCH_VARIANT=cpu .
+#                   CPU-only PyTorch wheels, a much smaller image.
+#   rocm (AMD GPU): docker compose -f docker-compose.yml -f docker-compose.rocm.yml up --build
 # ============================================================
 
 # Top-level ARG so it is visible to all stages.
-ARG PYTORCH_VARIANT=cpu
+ARG PYTORCH_VARIANT=cuda
 
 # === Stage 1: Build frontend ===
 FROM oven/bun:1 AS frontend
@@ -36,7 +40,7 @@ RUN cd web && bunx --bun vite build
 FROM python:3.12-slim AS backend-builder
 
 # Re-declare ARG inside the stage (Docker scoping requirement).
-ARG PYTORCH_VARIANT=cpu
+ARG PYTORCH_VARIANT=cuda
 
 WORKDIR /build
 
@@ -53,14 +57,20 @@ COPY backend/requirements.txt backend/requirements-nodeps.txt ./
 # (the CVE-2026-24747 floor in requirements.txt); the 6.x indexes stop at 2.9.1.
 ARG ROCM_VERSION=7.2
 
-# For ROCm, make the PyTorch ROCm index primary so every install below resolves
-# torch to ROCm wheels instead of the default CUDA build.
-RUN if [ "$PYTORCH_VARIANT" = "rocm" ]; then \
-      pip install --no-cache-dir --prefix=/install \
-        --index-url "https://download.pytorch.org/whl/rocm${ROCM_VERSION}" \
-        "torch>=2.10.0" "torchaudio>=2.10.0" && \
-      printf '[global]\nindex-url = https://download.pytorch.org/whl/rocm%s\nextra-index-url = https://pypi.org/simple\n' "$ROCM_VERSION" > /etc/pip.conf; \
-    fi
+# For ROCm and CPU, make the matching PyTorch index primary so every install
+# below resolves torch to those wheels instead of the default CUDA build.
+RUN case "$PYTORCH_VARIANT" in \
+      cuda) ;; \
+      cpu) \
+        printf '[global]\nindex-url = https://download.pytorch.org/whl/cpu\nextra-index-url = https://pypi.org/simple\n' > /etc/pip.conf ;; \
+      rocm) \
+        pip install --no-cache-dir --prefix=/install \
+          --index-url "https://download.pytorch.org/whl/rocm${ROCM_VERSION}" \
+          "torch>=2.10.0" "torchaudio>=2.10.0" && \
+        printf '[global]\nindex-url = https://download.pytorch.org/whl/rocm%s\nextra-index-url = https://pypi.org/simple\n' "$ROCM_VERSION" > /etc/pip.conf ;; \
+      *) \
+        echo "Unknown PYTORCH_VARIANT '$PYTORCH_VARIANT' (expected cuda, cpu or rocm)" >&2; exit 1 ;; \
+    esac
 
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 RUN pip install --no-cache-dir --prefix=/install --no-deps -r requirements-nodeps.txt

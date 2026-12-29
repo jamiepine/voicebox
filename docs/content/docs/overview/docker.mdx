@@ -144,7 +144,7 @@ services:
 
 ### CPU Only
 
-The default configuration runs on CPU. This works fine but generation will be slower. LuxTTS is the fastest engine on CPU (150x realtime).
+Without a GPU the container runs on CPU. This works fine but generation will be slower. LuxTTS is the fastest engine on CPU (150x realtime).
 
 ## Security
 
@@ -228,18 +228,42 @@ ports:
   - "127.0.0.1:8080:17493"
 ```
 
-## Prebuilt Images (Coming Soon)
+## Prebuilt Images
 
-We plan to publish prebuilt Docker images to GitHub Container Registry so you won't need to build locally:
+Each tagged release publishes images to GitHub Container Registry, so you don't have to build locally:
+
+| Tag | PyTorch build | Use it for |
+|-----|---------------|------------|
+| `ghcr.io/jamiepine/voicebox:latest` | CPU-only | Machines without an NVIDIA GPU |
+| `ghcr.io/jamiepine/voicebox:latest-cuda` | CUDA | NVIDIA GPUs (needs the NVIDIA Container Toolkit) |
+
+`latest` follows the newest stable release. To stay on one version, use its number instead: `0.8.0` / `0.8.0-cuda` for an exact release, or `0.8` / `0.8-cuda` for the newest patch of 0.8. The images are built for `linux/amd64`.
 
 ```bash
-# Not available yet — coming in a future release
-docker run -p 17493:17493 ghcr.io/jamiepine/voicebox:latest
+# CPU
+docker run -p 127.0.0.1:17493:17493 \
+  -v voicebox-data:/app/data \
+  -v huggingface-cache:/home/voicebox/.cache/huggingface \
+  ghcr.io/jamiepine/voicebox:latest
+
+# NVIDIA GPU
+docker run --gpus all -p 127.0.0.1:17493:17493 \
+  -v voicebox-data:/app/data \
+  -v huggingface-cache:/home/voicebox/.cache/huggingface \
+  ghcr.io/jamiepine/voicebox:latest-cuda
 ```
 
-The CPU image will be ~3-4 GB (Python + PyTorch + TTS packages). A separate CUDA tag (~6-8 GB) will be available for NVIDIA GPU users. This is normal for ML containers.
+With Docker Compose, replace `build: .` with `image: ghcr.io/jamiepine/voicebox:latest` (or `latest-cuda`, together with the GPU reservation from [NVIDIA GPU (CUDA)](#nvidia-gpu-cuda)).
 
-For now, use `docker compose up` to build from source as described above.
+<Callout type="info">
+  Versioned images start with the first release after 0.7.3. For an older version, or for AMD ROCm, build from source as described above.
+</Callout>
+
+A local `docker compose up --build` installs PyTorch from PyPI, which on x86_64 is the same CUDA build as the `-cuda` image. To build the smaller CPU-only image yourself:
+
+```bash
+docker build --build-arg PYTORCH_VARIANT=cpu -t voicebox:cpu .
+```
 
 ## Connecting the Desktop App
 
