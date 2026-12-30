@@ -2,7 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export const $Body_add_profile_sample_profiles__profile_id__samples_post = {
+export const Body_add_profile_sample_profiles__profile_id__samples_post = {
   properties: {
     file: {
       type: 'binary',
