@@ -5,6 +5,8 @@ transformers turns every failed lookup into "We couldn't connect to
 the load ran offline or the network failed; the reason is only in the chain.
 """
 
+import ssl
+
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
 
@@ -37,6 +39,28 @@ def test_network_failure_appends_the_innermost_cause():
     message = hub_error_message(exc)
     assert message.startswith(TRANSFORMERS_MESSAGE)
     assert message.endswith("Cause: ConnectionError: HTTPSConnectionPool(host='huggingface.co', port=443): SSLError")
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        ssl.SSLCertVerificationError("self-signed certificate in certificate chain"),
+        _hub_failure(ConnectionError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")),
+    ],
+)
+def test_certificate_failure_reaches_download_status(exc):
+    with (
+        pytest.raises(OSError, match="certificate verification failed") as raised,
+        model_load_progress("hub-certificate-test", is_cached=False),
+    ):
+        raise exc
+
+    task = next(t for t in get_task_manager().get_active_downloads() if t.model_name == "hub-certificate-test")
+    assert task.status == "error"
+    assert task.error == str(raised.value)
+    assert "proxy or VPN" in task.error
+    assert "CA certificate" in task.error
+    assert raised.value.__cause__ is exc
 
 
 def test_credentials_are_redacted_before_the_cause_is_shortened():

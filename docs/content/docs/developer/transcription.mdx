@@ -192,6 +192,7 @@ A singleton per backend is returned by `get_stt_backend()` — multiple callers 
 | Error | Cause | Solution |
 |-------|-------|----------|
 | Model not found | First run + network failure | Retry; check connectivity |
+| TLS certificate verification failed | The model server certificate could not be verified | If a proxy or VPN inspects HTTPS, check that the Voicebox server trusts the approved CA certificate. Keep certificate verification enabled. |
 | OOM on load | Large model on low-VRAM GPU | Switch to Small or Turbo |
 | Empty result | No speech in audio | Confirm input has voice; check trim |
 | Wrong language | Auto-detect misfired | Pass `language` hint |
