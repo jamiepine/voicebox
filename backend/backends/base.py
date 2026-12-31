@@ -9,6 +9,7 @@ import logging
 import os
 import platform
 import re
+import ssl
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
@@ -344,7 +345,7 @@ def model_load_error(model_name: str) -> Optional[str]:
 
 
 def hub_error_message(exc: BaseException) -> str:
-    """``str(exc)``, plus the underlying cause when the Hugging Face hub couldn't be reached.
+    """Explain certificate failures and surface the cause of failed Hugging Face lookups.
 
     transformers reports every failed hub lookup as "We couldn't connect to
     'https://huggingface.co' to load the files, and couldn't find them in the
@@ -356,6 +357,11 @@ def hub_error_message(exc: BaseException) -> str:
     chain = []
     link: Optional[BaseException] = exc
     while link is not None and link not in chain:
+        if isinstance(link, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(link):
+            return (
+                "TLS certificate verification failed during the model download. "
+                "If a proxy or VPN inspects HTTPS, check that Voicebox trusts its CA certificate."
+            )
         chain.append(link)
         link = link.__cause__
     if not any(type(item).__name__ == "LocalEntryNotFoundError" for item in chain):
