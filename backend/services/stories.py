@@ -2,6 +2,7 @@
 Story management module.
 """
 
+from collections import Counter, defaultdict, deque
 from typing import List, Optional
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -742,11 +743,16 @@ async def reorder_story_items(
         .all()
     )
 
-    # Create maps for quick lookup
-    item_map = {item.generation_id: (item, gen, profile_name) for item, gen, profile_name in items_with_gen}
+    # One generation can back several clips after a split or a duplicate,
+    # so keep a queue per generation, in timeline order, instead of a map
+    # where the last clip silently replaces the others.
+    clips = defaultdict(deque)
+    for item, gen, profile_name in sorted(items_with_gen, key=lambda row: row[0].start_time_ms):
+        clips[item.generation_id].append((item, gen, profile_name))
 
-    # Verify all generation IDs belong to this story
-    if set(generation_ids) != set(item_map.keys()):
+    # Every clip must be listed exactly once. Comparing sets let a request
+    # like [B, A, A] pass while one half of A was never moved.
+    if Counter(generation_ids) != Counter({gid: len(queue) for gid, queue in clips.items()}):
         return None
 
     # Recalculate timecodes based on new order
@@ -754,13 +760,18 @@ async def reorder_story_items(
     updated_items = []
 
     for gen_id in generation_ids:
-        item, generation, profile_name = item_map[gen_id]
+        item, generation, profile_name = clips[gen_id].popleft()
 
         # Update the item's start time
         item.start_time_ms = current_time_ms
 
-        # Calculate the duration in ms
-        duration_ms = int(generation.duration * 1000)
+        # Trimmed duration, as in split/export: the full generation length
+        # left long gaps after trimmed clips.
+        duration_ms = (
+            int(generation.duration * 1000)
+            - (item.trim_start_ms or 0)
+            - (item.trim_end_ms or 0)
+        )
 
         # Move to next position (current end + gap)
         current_time_ms += duration_ms + gap_ms
