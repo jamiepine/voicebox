@@ -168,15 +168,21 @@ def _find_last_sentence_end(text: str) -> int:
         char = text[pos]
         # Skip periods after abbreviations
         if char == ".":
-            # Walk backwards to find the preceding word
+            # Walk backwards to find the preceding word, dots included, so
+            # dotted abbreviations ("p.m", "e.g", "u.s.a") can match
+            # _ABBREVIATIONS instead of only their last letter.
             word_start = pos - 1
-            while word_start >= 0 and text[word_start].isalpha():
+            while word_start >= 0 and (text[word_start].isalpha() or text[word_start] == "."):
                 word_start -= 1
             word = text[word_start + 1 : pos].lower()
             if word in _ABBREVIATIONS:
                 continue
-            # Skip decimal numbers (digit immediately before the period)
-            if word_start >= 0 and text[word_start].isdigit():
+            # A digit before a period at the very end of the slice may be a
+            # decimal cut in half ("3." of "3.5"), so don't split there.
+            # A digit-ending sentence inside the slice ("in 2024. Then")
+            # is a real sentence end: the pattern already requires a space
+            # after the period, which a decimal never has.
+            if pos == len(text) - 1 and pos > 0 and text[pos - 1].isdigit():
                 continue
         # Skip if we're inside a bracket tag
         if _inside_bracket_tag(text, pos):
